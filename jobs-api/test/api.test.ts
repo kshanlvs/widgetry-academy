@@ -652,14 +652,20 @@ test("Google Play user choice: Play purchases verified and consumed; Razorpay ch
   rzpPayments.set("pay_Q1", { id: "pay_Q1", order_id: oid, amount: 249900, status: "captured", method: "upi" });
   r = await call("POST", "/payments/verify", { orderId: oid, paymentId: "pay_Q1", signature: createHmac("sha256", "test_secret").update(`${oid}|pay_Q1`).digest("hex") }, P1);
   assert.equal(r.body.status, "paid");
-  await new Promise(res => setTimeout(res, 50));
+  // The report to Google runs in the background, so wait until it has finished (up to ~5 s)
+  for (let i = 0; i < 100 && reported.length === 0; i++) await new Promise(res => setTimeout(res, 50));
   assert.equal(reported.length, 1);
   assert.equal(reported[0]!.id, oid);
   assert.deepEqual(reported[0]!.body.originalPreTaxAmount, { priceMicros: "2499000000", currency: "INR" });
   assert.deepEqual(reported[0]!.body.userTaxAddress, { regionCode: "IN", administrativeArea: "WEST BENGAL" });
   assert.equal(reported[0]!.body.oneTimeTransaction.externalTransactionToken, "ext-token-abcdef");
-  const [rows] = await pool.query("SELECT reported_at FROM payments WHERE order_id = ?", [oid]) as any;
-  assert.ok(rows[0].reported_at, "marked as reported");
+  let marked = false;
+  for (let i = 0; i < 100 && !marked; i++) {
+    const [rows] = await pool.query("SELECT reported_at FROM payments WHERE order_id = ?", [oid]) as any;
+    marked = !!rows[0]?.reported_at;
+    if (!marked) await new Promise(res => setTimeout(res, 50));
+  }
+  assert.ok(marked, "marked as reported");
 
   setPlayApi(null); setPaymentServices(null, null);
 });
