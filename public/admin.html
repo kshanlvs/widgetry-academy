@@ -169,6 +169,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <button class="tab" data-tab="japp" aria-selected="false">Jobs <span class="c" id="cJobs">0</span></button>
     <button class="tab" data-tab="tapp" aria-selected="false">Talent <span class="c" id="cTal">0</span></button>
     <button class="tab" data-tab="iapp" aria-selected="false">Interviews <span class="c" id="cInt">0</span></button>
+    <button class="tab" data-tab="fapp" aria-selected="false">Feedback <span class="c" id="cFb">0</span></button>
   </div>
 
   <section id="oapp" hidden>
@@ -427,6 +428,10 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <p class="small" style="margin-top:12px">Profiles are private: only you can see them. Verify: check their apps and GitHub (Portfolio checked), then a 20–30 min technical call (Widgetry verified).</p>
   </section>
 
+  <section id="fapp" hidden>
+    <p class="small" style="margin:0 0 12px">Approve a comment to show it in "What students say" on the home page. Hidden comments stay here.</p>
+    <div id="fbList"></div>
+  </section>
   <section id="iapp" hidden>
     <p class="note" id="iOff" hidden></p>
     <h2 style="font-size:17px;margin:0 0 10px">Interviewers</h2>
@@ -1074,6 +1079,30 @@ $("jReload").onclick = loadJobs; $("jStatus").onchange = loadJobs; $("jCat").onc
 $("jq").addEventListener("keydown", e => { if (e.key === "Enter") loadJobs(); });
 
 let titems = [];
+/* ---------- Feedback (approve before it shows on the home page) ---------- */
+async function loadFeedback() {
+  try {
+    const items = (await japi("/admin/feedback")).items;
+    $("cFb").textContent = items.filter(f => !f.approved).length || "";
+    $("fbList").innerHTML = items.length ? items.map(f => {
+      const n = Math.max(1, Math.min(5, Number(f.rating) || 0));
+      return `<div class="ji">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>${"★".repeat(n)}${"☆".repeat(5 - n)} · ${esc(f.course)}</h3><span class="pill">${f.approved ? "Showing on site" : "Hidden"}</span></div>
+        <div class="meta"><span>${esc(f.name || "No name")}</span><span>${esc(new Date(f.created_at).toLocaleDateString("en-IN"))}</span></div>
+        <p style="margin:6px 0">${esc(f.comment)}</p>
+        <div class="acts"><button class="btn" data-fb="${Number(f.id)}" data-on="${f.approved ? 0 : 1}">${f.approved ? "Hide from site" : "Approve"}</button></div>
+      </div>`;
+    }).join("") : `<p class="small">No feedback yet.</p>`;
+  } catch (e) { $("fbList").innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+}
+$("fbList").onclick = async e => {
+  const b = e.target.closest("[data-fb]");
+  if (!b) return;
+  b.disabled = true;
+  try { await japi(`/admin/feedback/${b.dataset.fb}/approve`, { method: "POST", body: { approved: b.dataset.on === "1" } }); loadFeedback(); }
+  catch (err) { alert(err.message); b.disabled = false; }
+};
+
 async function loadTalent() {
   const p = new URLSearchParams(); p.set("network", $("tNet").value); if ($("tVer").value) p.set("verification", $("tVer").value); if ($("tCat").value) p.set("category", $("tCat").value); if ($("tq").value.trim()) p.set("q", $("tq").value.trim());
   try {
@@ -1395,9 +1424,10 @@ function showTab(t) {
   curTab = t;
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
   $("app").hidden = t !== "app"; $("mapp").hidden = t !== "mapp"; $("bapp").hidden = t !== "bapp"; $("capp").hidden = t !== "capp";
-  $("japp").hidden = t !== "japp"; $("tapp").hidden = t !== "tapp"; $("iapp").hidden = t !== "iapp"; $("oapp").hidden = t !== "oapp";
+  $("japp").hidden = t !== "japp"; $("tapp").hidden = t !== "tapp"; $("iapp").hidden = t !== "iapp"; $("oapp").hidden = t !== "oapp"; $("fapp").hidden = t !== "fapp";
   if (t === "oapp") loadOverview();
   if (t === "iapp") loadInterviews();
+  if (t === "fapp") loadFeedback();
   if (t === "bapp") loadBatch();
   if (t === "japp") loadJobs();
   if (t === "tapp") loadTalent();
