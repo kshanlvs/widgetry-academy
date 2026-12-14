@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Share your feedback | Widgetry Academy</title>
+<meta name="description" content="Tell us how your Widgetry Academy course or mentoring went. Rate it and share a comment.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f3f6f4;--ink:#0e1f1a;--muted:#4f6359;--line:#d8e2dc;--accent:#0f6b56;--gold:#f2a900;--deep:#0c2a23;--deep-fg:#eaf3ee;--deep-muted:#b3cbbf;--soft:#e3efe9;--err:#b42318;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;font-size:17px;line-height:1.6}
+a{color:var(--accent)}
+h1,h2{font-family:"Unbounded",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.15}
+.w{max-width:680px;margin:0 auto;padding:0 20px}
+.top{background:radial-gradient(900px 500px at 30% 0%,#1d5a49 0%,transparent 65%),var(--deep);color:var(--deep-fg);padding-bottom:36px}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;flex-wrap:wrap}
+.brand{color:#fff;text-decoration:none;font-family:"Unbounded",sans-serif;font-weight:700;font-size:18px}
+.nav a.l{color:var(--deep-fg);text-decoration:none;font-weight:500;margin-left:16px}
+.top h1{color:#fff;font-size:clamp(26px,4.4vw,40px);margin:18px 0 10px}
+.top p{color:var(--deep-muted);margin:0}
+form{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;margin:28px 0 48px;display:grid;gap:18px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+legend,label.lbl{font-weight:700;font-size:15px;padding:0;margin-bottom:6px}
+.stars{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
+.stars input{position:absolute;opacity:0;width:1px;height:1px}
+.stars label{font-size:40px;line-height:1;color:#c9d6cf;cursor:pointer;padding:2px 4px;border-radius:8px}
+.stars label:hover,.stars label:hover ~ label,.stars input:checked ~ label{color:var(--gold)}
+.stars input:focus-visible + label{outline:3px solid var(--accent);outline-offset:2px}
+.rate-text{font-size:14px;color:var(--muted);margin:0}
+input,select,textarea{font:inherit;font-weight:400;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfdfc;color:var(--ink);width:100%}
+textarea{min-height:130px;resize:vertical}
+.hint{font-size:14px;color:var(--muted);margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;padding:13px 22px;border-radius:12px;border:0;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+.btn:disabled{opacity:.6;cursor:default}
+.err{color:var(--err);font-size:14px;margin:0;display:none}
+.err.show{display:block}
+.thanks{background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px;margin:28px 0 48px;display:none}
+.thanks.show{display:block}
+footer{background:var(--deep);color:var(--deep-muted);padding:22px 0;font-size:14.5px}
+footer a{color:var(--deep-fg)}
+</style>
+</head>
+<body>
+<div class="top"><div class="w">
+  <nav class="nav" aria-label="Main"><a class="brand" href="./">Widgetry Academy</a><span><a class="l" href="app-mentorship.html">Mentorship</a><a class="l" href="contact.html">Contact</a></span></nav>
+  <h1>How was your experience?</h1>
+  <p>Your rating and comment help future students decide. Thank you for taking the time.</p>
+</div></div>
+
+<div class="w">
+  <form id="fb" novalidate>
+    <fieldset>
+      <legend>Your rating</legend>
+      <div class="stars" role="radiogroup" aria-label="Rating out of 5">
+        <input type="radio" id="s5" name="rating" value="5"><label for="s5" title="5 stars" aria-label="5 stars">★</label>
+        <input type="radio" id="s4" name="rating" value="4"><label for="s4" title="4 stars" aria-label="4 stars">★</label>
+        <input type="radio" id="s3" name="rating" value="3"><label for="s3" title="3 stars" aria-label="3 stars">★</label>
+        <input type="radio" id="s2" name="rating" value="2"><label for="s2" title="2 stars" aria-label="2 stars">★</label>
+        <input type="radio" id="s1" name="rating" value="1"><label for="s1" title="1 star" aria-label="1 star">★</label>
+      </div>
+      <p class="rate-text" id="rateText">Tap a star to rate</p>
+    </fieldset>
+
+    <label class="lbl" for="course">What did you take?</label>
+    <select id="course" required>
+      <option value="">Choose one</option>
+      <option value="flutter-10-days">Flutter in 10 Days</option>
+      <option value="bloc-crash-course">Bloc Crash Course</option>
+      <option value="flutter-clean-architecture">Flutter, Bloc &amp; Clean Architecture</option>
+      <option value="app-mentorship">One-to-one app mentorship</option>
+      <option value="mock-interview">Mock interview</option>
+      <option value="other">Something else</option>
+    </select>
+
+    <label class="lbl" for="name">Your name <span class="hint">(optional, shown with your comment)</span></label>
+    <input id="name" maxlength="60" autocomplete="name">
+
+    <label class="lbl" for="comment">Your experience</label>
+    <textarea id="comment" maxlength="1000" placeholder="What did you enjoy? What could we improve?"></textarea>
+    <p class="hint" id="count">0 / 1000</p>
+
+    <p class="err" id="err" role="alert"></p>
+    <div><button class="btn" id="submit" type="submit">Send feedback</button></div>
+  </form>
+
+  <div class="thanks" id="thanks" role="status">
+    <h2 style="font-size:22px;margin:0 0 8px">Thank you!</h2>
+    <p style="margin:0">Your feedback has been received. We read every response, and approved comments may appear on the website.</p>
+  </div>
+</div>
+
+<footer><div class="w"><span>© 2026 Widgetry Academy · Kolkata, India</span><span><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a></span></div></footer>
+
+<script type="module">
+import { JOBS_API } from './jobs-api-url.js';
+
+const $ = id => document.getElementById(id);
+const RATE_WORDS = { 1: "Poor", 2: "Fair", 3: "Good", 4: "Very good", 5: "Excellent" };
+
+function selectedRating() {
+  const r = document.querySelector('input[name="rating"]:checked');
+  return r ? Number(r.value) : 0;
+}
+document.querySelectorAll('input[name="rating"]').forEach(i => i.addEventListener("change", () => {
+  $("rateText").textContent = RATE_WORDS[selectedRating()];
+}));
+$("comment").addEventListener("input", () => { $("count").textContent = $("comment").value.length + " / 1000"; });
+
+function showError(msg) { $("err").textContent = msg; $("err").classList.add("show"); }
+
+$("fb").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("err").classList.remove("show");
+  const rating = selectedRating(), course = $("course").value, comment = $("comment").value.trim();
+  if (!rating) return showError("Please tap a star to rate.");
+  if (!course) return showError("Please choose the course or service.");
+  if (comment.length < 10) return showError("Please write at least 10 characters so we understand your experience.");
+
+  $("submit").disabled = true;
+  try {
+    const r = await fetch(JOBS_API + "/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ rating, course, name: $("name").value.trim() || undefined, comment }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    $("fb").style.display = "none";
+    $("thanks").classList.add("show");
+  } catch (err) {
+    showError(err.message || "We could not send your feedback. Please check your connection and try again.");
+    $("submit").disabled = false;
+  }
+});
+</script>
+</body>
+</html>

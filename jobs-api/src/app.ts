@@ -19,6 +19,7 @@ import { overviewRouter } from "./routes/overview.js";
 import { workshopsRouter, workshopsAdminRouter } from "./routes/workshops.js";
 import { chatRouter } from "./routes/chat.js";
 import { examRouter } from "./routes/exam.js";
+import { feedbackRouter, feedbackAdminRouter } from "./routes/feedback.js";
 import { requireAdmin } from "./auth.js";
 
 export function createApp() {
@@ -71,10 +72,12 @@ export function createApp() {
   api.use(workshopsRouter);
   api.use(chatRouter);
   api.use(examRouter);
+  api.use(feedbackRouter);
   api.use(resumeRouter);
   api.use("/admin", requireAdmin, mockAdminRouter);
   api.use("/admin", requireAdmin, overviewRouter);
   api.use("/admin", requireAdmin, workshopsAdminRouter);
+  api.use("/admin", requireAdmin, feedbackAdminRouter);
   api.use("/admin", adminRouter);
   api.use((_req, res) => res.status(404).json({ error: "Not found." }));
   api.use(errorHandler);
