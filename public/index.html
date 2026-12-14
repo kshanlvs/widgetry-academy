@@ -395,6 +395,13 @@ a.mbadge:hover{border-color:var(--accent)}
 .crs-mentor b{display:block;font-size:15.5px}
 .crs-mentor span{font-size:13.5px;color:var(--muted)}
 .crs-card .btn{align-self:flex-start}
+.students{padding-top:56px}
+.fb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:28px}
+.fb-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:10px;align-content:start}
+.fb-stars{color:var(--accent-2);font-size:20px;letter-spacing:2px}
+.fb-card p{margin:0;color:var(--ink);font-size:15.5px}
+.fb-meta{font-size:13px;color:var(--muted)}
+.fb-more{margin-top:22px;font-size:15px}
 .crs-soon[disabled]{background:transparent;color:var(--accent);border:1.5px dashed var(--accent);cursor:not-allowed;opacity:1}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .crs-status:not(.open){color:var(--accent-2)}}
 :root[data-theme="dark"] .crs-status:not(.open){color:var(--accent-2)}
@@ -996,6 +1003,16 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   </div>
 </section>
 
+<section id="students" class="students" hidden>
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">What students say</p>
+      <h2>Feedback from people who took our courses</h2>
+    </div>
+    <div class="fb-grid" id="fbGrid"></div>
+    <p class="fb-more"><a href="feedback.html">Took a course? Share your experience →</a></p>
+  </div>
+</section>
 <section id="why" class="ww">
   <div class="wrap">
     <div class="head">
@@ -1776,5 +1793,42 @@ render();
 </script>
 
 
+<script type="module">
+import { JOBS_API } from './jobs-api-url.js';
+(function () {
+  var COURSES = {
+    'flutter-10-days': 'Flutter in 10 Days', 'bloc-crash-course': 'Bloc Crash Course',
+    'flutter-clean-architecture': 'Flutter, Bloc & Clean Architecture', 'app-mentorship': 'One-to-one app mentorship',
+    'mock-interview': 'Mock interview', 'other': 'Widgetry Academy'
+  };
+  fetch(JOBS_API + '/feedback/approved')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      var items = (d && d.items) || [];
+      if (!items.length) return;                 // nothing approved yet: keep the section hidden
+      var grid = document.getElementById('fbGrid');
+      items.forEach(function (f) {
+        var card = document.createElement('article');
+        card.className = 'fb-card';
+        var stars = document.createElement('div');
+        stars.className = 'fb-stars';
+        var n = Math.max(1, Math.min(5, Number(f.rating) || 0));
+        stars.textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
+        stars.setAttribute('aria-label', n + ' out of 5');
+        var text = document.createElement('p');
+        text.textContent = f.comment;
+        var meta = document.createElement('div');
+        meta.className = 'fb-meta';
+        var when = new Date(f.created_at);
+        var date = isNaN(when) ? '' : when.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        meta.textContent = (f.name || 'Student') + ' · ' + (COURSES[f.course] || 'Widgetry Academy') + (date ? ' · ' + date : '');
+        card.append(stars, text, meta);
+        grid.appendChild(card);
+      });
+      document.getElementById('students').hidden = false;
+    })
+    .catch(function () { /* the section stays hidden if the API is unreachable */ });
+})();
+</script>
 </body>
 </html>
