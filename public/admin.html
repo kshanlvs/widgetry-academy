@@ -1124,7 +1124,7 @@ function demoMessage(stage, b) {
 }
 
 function stageDone(b, stage) { return b[stage === "day0" ? "day0_at" : stage === "day1" ? "day1_at" : "day3_at"]; }
-function fmtDate(v) { return v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""; }
+function demoDate(v) { return v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""; }
 
 function renderFunnel(counts) {
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -1149,11 +1149,11 @@ function renderDemoList() {
     const phone = String(b.phone || "").replace(/\D/g, "");
     const stages = [["day0", "Same day"], ["day1", "Day 1"], ["day3", "Day 3"]].map(([k, l]) => {
       const done = stageDone(b, k);
-      return `<button class="btn ghost small-btn" data-stage="${k}" data-id="${Number(b.id)}">${done ? "✓ " : ""}${l} message${done ? " · " + esc(fmtDate(done)) : ""}</button>`;
+      return `<button class="btn ghost small-btn" data-stage="${k}" data-id="${Number(b.id)}">${done ? "✓ " : ""}${l} message${done ? " · " + esc(demoDate(done)) : ""}</button>`;
     }).join("");
     return `<article class="ji dm-card">
       <div class="dm-top">
-        <div><h3 style="margin:0">${esc(b.name)}</h3><div class="meta"><span>${esc(DEMO_COURSE_LABEL[b.course] || b.course)}</span><span>Booked ${esc(fmtDate(b.created_at))}</span>${b.preferred_time ? `<span>Prefers: ${esc(b.preferred_time)}</span>` : ""}</div></div>
+        <div><h3 style="margin:0">${esc(b.name)}</h3><div class="meta"><span>${esc(DEMO_COURSE_LABEL[b.course] || b.course)}</span><span>Booked ${esc(demoDate(b.created_at))}</span>${b.preferred_time ? `<span>Prefers: ${esc(b.preferred_time)}</span>` : ""}</div></div>
         <label style="min-width:170px">Status
           <select data-status="${Number(b.id)}">${Object.entries(DEMO_STATUS_LABEL).map(([k, l]) => `<option value="${k}"${k === b.status ? " selected" : ""}>${l}</option>`).join("")}</select>
         </label>
