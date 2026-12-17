@@ -1124,6 +1124,8 @@ function demoMessage(stage, b) {
 }
 
 function stageDone(b, stage) { return b[stage === "day0" ? "day0_at" : stage === "day1" ? "day1_at" : "day3_at"]; }
+function demoWhen(v) { return v ? new Date(v).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) + " IST" : ""; }
+function demoLocalValue(v) { return v ? new Date(v).toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).replace(" ", "T").slice(0, 16) : ""; }
 function demoDate(v) { return v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""; }
 
 function renderFunnel(counts) {
@@ -1159,6 +1161,20 @@ function renderDemoList() {
         </label>
       </div>
       <div class="meta"><a href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener">${esc(b.phone)}</a>${b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ""}${b.background ? `<span>${esc(b.background)}</span>` : ""}</div>
+      ${b.scheduled_at ? `<p class="small" style="margin:6px 0">Demo: <b>${esc(demoWhen(b.scheduled_at))}</b>${b.meeting_link ? ` · <a href="${esc(b.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ""}${b.invite_sent_at ? " · invite emailed" : ""}</p>` : ""}
+      <details class="dm-sched" style="margin:8px 0">
+        <summary class="btn ghost small-btn" style="display:inline-block;cursor:pointer">${b.scheduled_at ? "Reschedule demo" : "Schedule demo"}</summary>
+        <form data-schedule="${Number(b.id)}" style="margin-top:10px;display:grid;gap:8px;max-width:520px">
+          <label>Date and time (India time)
+            <input type="datetime-local" name="scheduledAt" required value="${esc(demoLocalValue(b.scheduled_at))}">
+          </label>
+          <label>Google Meet or meeting link
+            <input type="url" name="meetingLink" required placeholder="https://meet.google.com/..." value="${esc(b.meeting_link || "")}">
+          </label>
+          <p class="small" style="margin:0">Sends an email with the time, the link and a calendar invite${b.email ? "" : " (this booking has no email address)"}. Then opens WhatsApp with the same details for you to send.</p>
+          <div><button class="btn small-btn" type="submit">Save and send</button></div>
+        </form>
+      </details>
       <div class="acts">${stages}</div>
       <label>Notes
         <textarea rows="2" maxlength="500" data-notes="${Number(b.id)}" placeholder="For example: asked about fees, will decide after exams">${esc(b.notes || "")}</textarea>
@@ -1168,6 +1184,22 @@ function renderDemoList() {
 }
 
 $("dmFilter").addEventListener("change", renderDemoList);
+
+$("dmList").addEventListener("submit", async e => {
+  const form = e.target.closest("form[data-schedule]");
+  if (!form) return;
+  e.preventDefault();
+  const id = Number(form.dataset.schedule);
+  const btn = form.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    const r = await japi(`/admin/demos/${id}/schedule`, { method: "POST", body: { scheduledAt: form.scheduledAt.value, meetingLink: form.meetingLink.value.trim() } });
+    const emailNote = r.emailSent ? "The email with the calendar invite has been sent." : `The email was not sent: ${r.emailError}`;
+    window.open(r.whatsappUrl, "_blank", "noopener");
+    alert(`Demo saved. ${emailNote}\n\nWhatsApp has opened with the details. Tap Send there.`);
+    await loadDemos();
+  } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = "Save and send"; }
+});
 
 $("dmList").addEventListener("click", async e => {
   const btn = e.target.closest("[data-stage]");
