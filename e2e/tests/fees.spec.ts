@@ -38,7 +38,9 @@ test("after the booking amount, the student pays the balance", async ({ page }) 
   await expect(page.locator('.paybox[data-pay="regular"]')).toContainText("Booking paid");
 });
 
-test("signed out: register first", async ({ page }) => {
+test("signed out: log in or create an account before paying", async ({ page }) => {
   await page.goto("/#fees");
-  await expect(page.locator('.paybox[data-pay="regular"] button')).toHaveText("Register to pay");
+  const box = page.locator('.paybox[data-pay="regular"]');
+  await expect(box.getByRole("link", { name: "Log in" })).toHaveAttribute("href", /pages\/login\.html/);
+  await expect(box.getByRole("button", { name: "New here? Create account" })).toBeVisible();
 });

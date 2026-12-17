@@ -815,6 +815,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 .payreg{text-align:center;padding:16px;border-radius:12px;background:var(--soft)}
 .payreg .btn{width:100%}
 .payreg p{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.payreg .payhd{margin:0 0 10px;font-weight:700;color:var(--ink);font-size:15px}
+.payreg .payacts{display:grid;gap:8px}
 </style>
 
 </head>
@@ -838,6 +840,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
       <a href="exam.html" class="nav-x">Exam Center</a>
       <a href="#fees">Fees</a>
       <a href="#faq">FAQ</a>
+      <a href="pages/login.html?next=%2F%23fees" id="navLogin" class="navout" hidden>Log in</a>
       <a href="pages/dashboard.html" id="navMine" class="navout" hidden>My courses</a>
       <a href="#" id="navOut" class="navout" hidden>Log out</a>
       <a class="btn" href="#register">Reserve seat</a>
@@ -864,7 +867,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
       </div>
       <div class="ctas">
         <a class="btn" href="#register">Reserve my seat</a>
-        <a class="btn ghost demo-wa" href="#fees">Book free demo</a>
+        <a class="btn ghost demo-wa" href="demo.html">Book free demo</a>
         <a class="btn ghost" href="apps.html">See apps I've built</a>
       </div>
       <div class="batchstrip" id="batchStrip" hidden></div>
@@ -1052,7 +1055,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
       </div>
       <div class="acts">
         <a class="btn" href="#register">Reserve my seat</a>
-        <a class="btn ghost demo-wa" id="wwDemo" href="#fees">Book free demo</a>
+        <a class="btn ghost demo-wa" id="wwDemo" href="demo.html">Book free demo</a>
       </div>
     </div>
   </div>
@@ -1194,7 +1197,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
     <ul class="feeinc">
       <li>10 live online sessions · 20 hours</li><li>Build your own app</li><li>Certificate of completion</li><li>Doubt-solving every class</li>
     </ul>
-    <p class="feenote">Not sure yet? <a class="demo-wa" href="#nextBatch">Book the free demo class</a> first. See our <a href="refund.html">refund policy</a>: full refund before Session 2, 50% before Session 3.</p>
+    <p class="feenote">Not sure yet? <a class="demo-wa" href="demo.html">Book the free demo class</a> first. See our <a href="refund.html">refund policy</a>: full refund before Session 2, 50% before Session 3.</p>
   </div>
 </section>
 
@@ -1494,8 +1497,7 @@ try {
   var fl=document.getElementById('ebFlag'); if(fl){if(fl.dataset.def==null)fl.dataset.def=fl.textContent; fl.textContent=(B.seatsLeft!=null&&B.seatsLeft!=='')?(B.seatsLeft>0?('Only '+B.seatsLeft+' seat'+(B.seatsLeft==1?'':'s')+' left'):'Batch full'):fl.dataset.def;}
   };
   renderBatch(B);
-  var wu=waLink('Hi! I would like to book the free demo class for the Widgetry Academy Flutter workshop.');
-  if(wu)document.querySelectorAll('.demo-wa').forEach(function(a){a.href=wu;a.target='_blank';a.rel='noopener';a.addEventListener('click',function(){window.fbq&&fbq('track','Contact');window.gtag&&gtag('event','book_demo_click');});});
+  document.querySelectorAll('.demo-wa').forEach(function(a){a.addEventListener('click',function(){window.fbq&&fbq('track','Contact');window.gtag&&gtag('event','book_demo_click');});});
 
   // Meta Pixel
   if(/^\d+$/.test(C.metaPixelId||'')){
@@ -1665,7 +1667,7 @@ function finish(msg){
 function render(){
   const r = me.reg;
   document.body.dataset.registered = r ? "1" : "0";
-  const no = $("navOut"); no.hidden = !me.user; $("navMine").hidden = !me.user;
+  const no = $("navOut"); no.hidden = !me.user; $("navMine").hidden = !me.user; $("navLogin").hidden = !!me.user;
   if (me.user) { const first = ((r && r.name) || me.user.displayName || "").split(" ")[0]; no.textContent = "Log out"; no.title = first ? "Signed in as " + first : ""; }
   $("regStart").hidden = !!r; $("pDone").hidden = !r;
   if (r) { $("doneName").textContent = r.name || ""; $("donePhone").textContent = r.phone || ""; $("doneCourse").textContent = r.batch || "Flutter in 10 Days"; }
@@ -1697,7 +1699,7 @@ function drawPay() {
   document.querySelectorAll(".paybox").forEach(box => {
     const kind = box.getAttribute("data-pay");   // "regular" or "booking"
     if (!r) {
-      box.innerHTML = '<div class="payreg"><button class="btn" type="button">Register to pay</button><p>Takes 30 seconds · free</p></div>';
+      box.innerHTML = '<div class="payreg"><p class="payhd">Already registered? Log in to pay.</p><div class="payacts"><a class="btn" href="pages/login.html?next=%2F%23fees">Log in</a><button class="btn ghost" type="button">New here? Create account</button></div><p>Takes 30 seconds · free to register</p></div>';
       box.querySelector("button").onclick = () => openReg("Flutter in 10 Days", () => document.getElementById("fees").scrollIntoView({ behavior: "smooth", block: "start" }), "Register first, then you can pay for your seat.");
       return;
     }
