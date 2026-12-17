@@ -1,0 +1,71 @@
+// Free demo class bookings. The site records each request, then opens WhatsApp
+// with the details filled in, so the team can confirm the time.
+import { Router } from "express";
+import { z } from "zod";
+import { query, exec } from "../db.js";
+import { wrap, HttpError } from "../errors.js";
+
+export const DEMO_COURSES = ["flutter-10-days", "bloc-crash-course", "flutter-clean-architecture"] as const;
+export const DEMO_STATUSES = ["booked", "attended", "no_show", "offered", "enrolled", "declined"] as const;
+
+const demoBody = z.object({
+  name: z.string().trim().min(2, "Please enter your name").max(60, "Name is too long"),
+  phone: z.string().trim()
+    .transform(v => v.replace(/\D/g, ""))
+    .refine(v => v.length >= 10 && v.length <= 15, "Enter a valid WhatsApp number"),
+  email: z.string().trim().max(190).optional().transform(v => (v ? v : null))
+    .refine(v => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Enter a valid email"),
+  course: z.enum(DEMO_COURSES, { message: "Choose a course" }),
+  preferredTime: z.string().trim().max(120).optional().transform(v => v || null),
+  background: z.string().trim().max(160).optional().transform(v => v || null),
+  website: z.string().optional(), // hidden field for bots: must stay empty
+});
+
+export const demosRouter = Router();
+
+// Public: book a demo
+demosRouter.post("/demos", wrap(async (req, res) => {
+  const raw = req.body ?? {};
+  if (typeof raw.website === "string" && raw.website.trim() !== "") {
+    res.status(201).json({ ok: true }); // pretend success for bots
+    return;
+  }
+  const b = demoBody.parse(raw);
+  const result = await exec(
+    "INSERT INTO demo_bookings (name, phone, email, course, preferred_time, background, uid) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [b.name, b.phone, b.email, b.course, b.preferredTime, b.background, req.user?.uid ?? null]);
+  res.status(201).json({ ok: true, id: Number((result as { insertId?: number }).insertId ?? 0) });
+}));
+
+// Admin: every booking, plus counts per status
+export const demosAdminRouter = Router();
+
+demosAdminRouter.get("/demos", wrap(async (_req, res) => {
+  const items = await query(
+    "SELECT id, name, phone, email, course, preferred_time, background, status, day0_at, day1_at, day3_at, notes, created_at FROM demo_bookings ORDER BY created_at DESC LIMIT 500");
+  const counts = await query<{ status: string; n: number }>(
+    "SELECT status, COUNT(*) AS n FROM demo_bookings GROUP BY status");
+  const byStatus: Record<string, number> = Object.fromEntries(DEMO_STATUSES.map(s => [s, 0]));
+  for (const c of counts) byStatus[c.status] = Number(c.n);
+  res.json({ items, counts: byStatus });
+}));
+
+const STAGE_COLUMN = { day0: "day0_at", day1: "day1_at", day3: "day3_at" } as const;
+
+// Admin: change a booking's status, record a follow-up, or save a note
+demosAdminRouter.post("/demos/:id", wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) throw new HttpError(400, "Invalid booking id.");
+  const body = z.object({
+    status: z.enum(DEMO_STATUSES).optional(),
+    stage: z.enum(["day0", "day1", "day3"]).optional(),
+    notes: z.string().trim().max(500).optional(),
+  }).parse(req.body ?? {});
+  if (body.status) await exec("UPDATE demo_bookings SET status = ? WHERE id = ?", [body.status, id]);
+  if (body.stage) {
+    // The column name comes from a fixed map above, never from the request
+    await exec(`UPDATE demo_bookings SET ${STAGE_COLUMN[body.stage]} = COALESCE(${STAGE_COLUMN[body.stage]}, NOW()) WHERE id = ?`, [id]);
+  }
+  if (body.notes !== undefined) await exec("UPDATE demo_bookings SET notes = ? WHERE id = ?", [body.notes || null, id]);
+  res.json({ ok: true });
+}));

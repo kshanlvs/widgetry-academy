@@ -145,6 +145,10 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media (max-width:560px){.row3{grid-template-columns:1fr}}
 .jnote{background:#e8f1ec;border:1px solid #c9ddd2;border-radius:10px;padding:10px 12px;font-size:14px}
 .pitch{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5;white-space:pre-wrap}
+.dm-card{display:grid;gap:10px}
+.dm-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.dm-card .acts{display:flex;flex-wrap:wrap;gap:8px}
+.small-btn{font-size:13px;padding:8px 12px;min-height:36px}
 </style>
 </head>
 <body>
@@ -170,6 +174,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <button class="tab" data-tab="tapp" aria-selected="false">Talent <span class="c" id="cTal">0</span></button>
     <button class="tab" data-tab="iapp" aria-selected="false">Interviews <span class="c" id="cInt">0</span></button>
     <button class="tab" data-tab="fapp" aria-selected="false">Feedback <span class="c" id="cFb">0</span></button>
+    <button class="tab" data-tab="dmapp" aria-selected="false">Demos <span class="c" id="cDemo">0</span></button>
   </div>
 
   <section id="oapp" hidden>
@@ -428,6 +433,23 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <p class="small" style="margin-top:12px">Profiles are private: only you can see them. Verify: check their apps and GitHub (Portfolio checked), then a 20–30 min technical call (Widgetry verified).</p>
   </section>
 
+  <section id="dmapp" hidden>
+    <div class="funnel" id="dmFunnel"></div>
+    <div class="acts" style="margin:14px 0 6px">
+      <label style="min-width:220px">Show
+        <select id="dmFilter">
+          <option value="">All bookings</option>
+          <option value="booked">Booked (waiting)</option>
+          <option value="attended">Attended</option>
+          <option value="offered">Offered a seat</option>
+          <option value="enrolled">Enrolled</option>
+          <option value="no_show">No-show</option>
+          <option value="declined">Declined</option>
+        </select>
+      </label>
+    </div>
+    <div id="dmList"></div>
+  </section>
   <section id="fapp" hidden>
     <p class="small" style="margin:0 0 12px">Approve a comment to show it in "What students say" on the home page. Hidden comments stay here.</p>
     <div id="fbList"></div>
@@ -1079,6 +1101,106 @@ $("jReload").onclick = loadJobs; $("jStatus").onchange = loadJobs; $("jCat").onc
 $("jq").addEventListener("keydown", e => { if (e.key === "Enter") loadJobs(); });
 
 let titems = [];
+
+/* ---------- Demo bookings: follow-up and funnel ---------- */
+const DEMO_STAGES = [["booked", "Booked"], ["attended", "Attended"], ["offered", "Offered a seat"], ["enrolled", "Enrolled"]];
+const DEMO_STATUS_LABEL = { booked: "Booked", attended: "Attended", no_show: "No-show", offered: "Offered a seat", enrolled: "Enrolled", declined: "Declined" };
+const DEMO_COURSE_LABEL = { "flutter-10-days": "Flutter in 10 Days", "bloc-crash-course": "Bloc Crash Course", "flutter-clean-architecture": "Flutter, Bloc & Clean Architecture" };
+let demoItems = [];
+
+function demoMessage(stage, b) {
+  const first = (b.name || "").trim().split(/\s+/)[0] || "there";
+  const course = DEMO_COURSE_LABEL[b.course] || "our course";
+  const attended = b.status === "attended" || b.status === "offered";
+  if (stage === "day0") {
+    return attended
+      ? `Hi ${first}, thank you for joining the ${course} demo today. If you'd like to go ahead, you can enrol here: https://widgetryacademy.in/#register\n\nAny questions about the schedule or fees, just reply here.\n\nKishan, Widgetry Academy`
+      : `Hi ${first}, this is Kishan from Widgetry Academy. Your free demo for ${course} is booked. Which time works best for you this week? I'll send the Google Meet link once it's confirmed.`;
+  }
+  if (stage === "day1") {
+    return `Hi ${first}, following up on the ${course} demo. The next batch's schedule and seats are here: https://widgetryacademy.in/#nextBatch\n\nShall I hold a seat for you?\n\nKishan, Widgetry Academy`;
+  }
+  return `Hi ${first}, a quick check-in. Did you get a chance to think about ${course}? If the fee or timing is a concern, tell me and we can look at options. The fee can also be paid in 2 parts: https://widgetryacademy.in/#fees\n\nKishan, Widgetry Academy`;
+}
+
+function stageDone(b, stage) { return b[stage === "day0" ? "day0_at" : stage === "day1" ? "day1_at" : "day3_at"]; }
+function fmtDate(v) { return v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""; }
+
+function renderFunnel(counts) {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  $("dmFunnel").innerHTML = `<div class="kpis">${DEMO_STAGES.map(([k, l]) => `<div class="kpi"><span>${l}</span><b>${counts[k] || 0}</b></div>`).join("")}</div>` +
+    `<p class="small" style="margin:8px 0 0">${total} bookings in total${counts.no_show ? ` · ${counts.no_show} no-show` : ""}${counts.declined ? ` · ${counts.declined} declined` : ""}</p>`;
+  $("cDemo").textContent = counts.booked || "";
+}
+
+async function loadDemos() {
+  try {
+    const d = await japi("/admin/demos");
+    demoItems = d.items;
+    renderFunnel(d.counts);
+    renderDemoList();
+  } catch (e) { $("dmList").innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+}
+
+function renderDemoList() {
+  const f = $("dmFilter").value;
+  const items = demoItems.filter(b => !f || b.status === f);
+  $("dmList").innerHTML = items.length ? items.map(b => {
+    const phone = String(b.phone || "").replace(/\D/g, "");
+    const stages = [["day0", "Same day"], ["day1", "Day 1"], ["day3", "Day 3"]].map(([k, l]) => {
+      const done = stageDone(b, k);
+      return `<button class="btn ghost small-btn" data-stage="${k}" data-id="${Number(b.id)}">${done ? "✓ " : ""}${l} message${done ? " · " + esc(fmtDate(done)) : ""}</button>`;
+    }).join("");
+    return `<article class="ji dm-card">
+      <div class="dm-top">
+        <div><h3 style="margin:0">${esc(b.name)}</h3><div class="meta"><span>${esc(DEMO_COURSE_LABEL[b.course] || b.course)}</span><span>Booked ${esc(fmtDate(b.created_at))}</span>${b.preferred_time ? `<span>Prefers: ${esc(b.preferred_time)}</span>` : ""}</div></div>
+        <label style="min-width:170px">Status
+          <select data-status="${Number(b.id)}">${Object.entries(DEMO_STATUS_LABEL).map(([k, l]) => `<option value="${k}"${k === b.status ? " selected" : ""}>${l}</option>`).join("")}</select>
+        </label>
+      </div>
+      <div class="meta"><a href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener">${esc(b.phone)}</a>${b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ""}${b.background ? `<span>${esc(b.background)}</span>` : ""}</div>
+      <div class="acts">${stages}</div>
+      <label>Notes
+        <textarea rows="2" maxlength="500" data-notes="${Number(b.id)}" placeholder="For example: asked about fees, will decide after exams">${esc(b.notes || "")}</textarea>
+      </label>
+    </article>`;
+  }).join("") : `<p class="small">No bookings here yet.</p>`;
+}
+
+$("dmFilter").addEventListener("change", renderDemoList);
+
+$("dmList").addEventListener("click", async e => {
+  const btn = e.target.closest("[data-stage]");
+  if (!btn) return;
+  const id = Number(btn.dataset.id), stage = btn.dataset.stage;
+  const b = demoItems.find(x => x.id === id);
+  if (!b) return;
+  const phone = String(b.phone || "").replace(/\D/g, "");
+  // Open WhatsApp with the message ready, then record that it was sent
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(demoMessage(stage, b))}`, "_blank", "noopener");
+  try {
+    await japi(`/admin/demos/${id}`, { method: "POST", body: { stage } });
+    await loadDemos();
+  } catch (err) { alert(err.message); }
+});
+
+$("dmList").addEventListener("change", async e => {
+  const sel = e.target.closest("[data-status]");
+  if (!sel) return;
+  try { await japi(`/admin/demos/${sel.dataset.status}`, { method: "POST", body: { status: sel.value } }); await loadDemos(); }
+  catch (err) { alert(err.message); }
+});
+
+$("dmList").addEventListener("focusout", async e => {
+  const t = e.target.closest("[data-notes]");
+  if (!t) return;
+  const id = Number(t.dataset.notes);
+  const b = demoItems.find(x => x.id === id);
+  if (!b || (b.notes || "") === t.value) return;
+  try { await japi(`/admin/demos/${id}`, { method: "POST", body: { notes: t.value } }); b.notes = t.value; }
+  catch (err) { alert(err.message); }
+});
+
 /* ---------- Feedback (approve before it shows on the home page) ---------- */
 async function loadFeedback() {
   try {
@@ -1424,10 +1546,11 @@ function showTab(t) {
   curTab = t;
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
   $("app").hidden = t !== "app"; $("mapp").hidden = t !== "mapp"; $("bapp").hidden = t !== "bapp"; $("capp").hidden = t !== "capp";
-  $("japp").hidden = t !== "japp"; $("tapp").hidden = t !== "tapp"; $("iapp").hidden = t !== "iapp"; $("oapp").hidden = t !== "oapp"; $("fapp").hidden = t !== "fapp";
+  $("japp").hidden = t !== "japp"; $("tapp").hidden = t !== "tapp"; $("iapp").hidden = t !== "iapp"; $("oapp").hidden = t !== "oapp"; $("fapp").hidden = t !== "fapp"; $("dmapp").hidden = t !== "dmapp";
   if (t === "oapp") loadOverview();
   if (t === "iapp") loadInterviews();
   if (t === "fapp") loadFeedback();
+  if (t === "dmapp") loadDemos();
   if (t === "bapp") loadBatch();
   if (t === "japp") loadJobs();
   if (t === "tapp") loadTalent();
