@@ -4,6 +4,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { query, exec } from "../db.js";
 import { wrap, HttpError } from "../errors.js";
+import { sendMail, canSendMail } from "../mailer.js";
+import { buildInvite, parseIstLocal } from "../demoInvite.js";
 
 export const DEMO_COURSES = ["flutter-10-days", "bloc-crash-course", "flutter-clean-architecture"] as const;
 export const DEMO_STATUSES = ["booked", "attended", "no_show", "offered", "enrolled", "declined"] as const;
@@ -42,7 +44,7 @@ export const demosAdminRouter = Router();
 
 demosAdminRouter.get("/demos", wrap(async (_req, res) => {
   const items = await query(
-    "SELECT id, name, phone, email, course, preferred_time, background, status, day0_at, day1_at, day3_at, notes, created_at FROM demo_bookings ORDER BY created_at DESC LIMIT 500");
+    "SELECT id, name, phone, email, course, preferred_time, background, status, day0_at, day1_at, day3_at, notes, DATE_FORMAT(scheduled_at, '%Y-%m-%dT%H:%i:%sZ') AS scheduled_at, meeting_link, invite_sent_at, created_at FROM demo_bookings ORDER BY created_at DESC LIMIT 500");
   const counts = await query<{ status: string; n: number }>(
     "SELECT status, COUNT(*) AS n FROM demo_bookings GROUP BY status");
   const byStatus: Record<string, number> = Object.fromEntries(DEMO_STATUSES.map(s => [s, 0]));
@@ -68,4 +70,53 @@ demosAdminRouter.post("/demos/:id", wrap(async (req, res) => {
   }
   if (body.notes !== undefined) await exec("UPDATE demo_bookings SET notes = ? WHERE id = ?", [body.notes || null, id]);
   res.json({ ok: true });
+}));
+
+// Admin: schedule the demo and email the student the time, link and a calendar invite.
+// WhatsApp cannot be sent from the server without the WhatsApp Business API, so the
+// response includes a wa.me link that the admin opens and sends by hand.
+demosAdminRouter.post("/demos/:id/schedule", wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) throw new HttpError(400, "Invalid booking id.");
+  const body = z.object({
+    scheduledAt: z.string().trim(),
+    meetingLink: z.string().trim().max(300)
+      .refine(v => /^https:\/\/\S+$/.test(v), "Enter the full meeting link, starting with https://"),
+  }).parse(req.body ?? {});
+  const when = parseIstLocal(body.scheduledAt);
+  if (!when) throw new HttpError(400, "Choose a valid date and time.");
+  const [b] = await query<{ id: number; name: string; phone: string; email: string | null; course: string }>(
+    "SELECT id, name, phone, email, course FROM demo_bookings WHERE id = ?", [id]);
+  if (!b) throw new HttpError(404, "Booking not found.");
+
+  await exec(
+    "UPDATE demo_bookings SET scheduled_at = ?, meeting_link = ?, status = IF(status = 'declined', 'booked', status) WHERE id = ?",
+    [when.toISOString().slice(0, 19).replace("T", " "), body.meetingLink, id]);
+
+  let emailSent = false;
+  let emailError: string | null = null;
+  if (!b.email) emailError = "No email address was given for this booking.";
+  else if (!canSendMail()) emailError = "Email is not set up on the server yet.";
+  else {
+    try {
+      const inv = buildInvite({ name: b.name, course: b.course, when, link: body.meetingLink, uid: id });
+      await sendMail({
+        to: b.email,
+        subject: inv.subject,
+        text: inv.text,
+        replyTo: "kishantechdev@gmail.com",
+        attachment: { filename: "demo-class.ics", content: inv.ics, contentType: "text/calendar" },
+      });
+      emailSent = true;
+      await exec("UPDATE demo_bookings SET invite_sent_at = NOW() WHERE id = ?", [id]);
+    } catch (e) {
+      emailError = e instanceof Error ? e.message : "Email could not be sent.";
+    }
+  }
+
+  const inv = buildInvite({ name: b.name, course: b.course, when, link: body.meetingLink, uid: id });
+  const firstName = b.name.trim().split(/\s+/)[0] || "there";
+  const waText = `Hi ${firstName}, your free demo class is confirmed for ${inv.when}.\nJoin here: ${body.meetingLink}\n\nI've also emailed the details. Kishan, Widgetry Academy`;
+  const whatsappUrl = `https://wa.me/${b.phone.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`;
+  res.json({ ok: true, emailSent, emailError, whatsappUrl });
 }));
