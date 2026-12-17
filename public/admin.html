@@ -149,6 +149,30 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 .dm-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
 .dm-card .acts{display:flex;flex-wrap:wrap;gap:8px}
 .small-btn{font-size:13px;padding:8px 12px;min-height:36px}
+
+.dm-toolbar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin:14px 0 6px}
+.dm-toolbar label{min-width:0}
+@media (max-width:900px){.dm-toolbar{grid-template-columns:1fr 1fr}}
+.dm-who{display:flex;gap:12px;align-items:center;min-width:0}
+.dm-av{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Unbounded",sans-serif;font-weight:700;font-size:14px;flex-shrink:0}
+.dm-side{display:grid;gap:8px;justify-items:end;min-width:170px}
+.dm-pill{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#eef1f0;color:#44524b}
+.dm-pill.s-booked{background:#fff4d6;color:#7a5200}
+.dm-pill.s-attended{background:#e3efe9;color:#0f6b56}
+.dm-pill.s-offered{background:#e6eefc;color:#1d4ed8}
+.dm-pill.s-enrolled{background:#0f6b56;color:#fff}
+.dm-pill.s-no_show{background:#fde8e8;color:#b42318}
+.dm-pill.s-declined{background:#eee;color:#666}
+.dm-next{margin:0;font-size:14px;font-weight:600}
+.dm-track{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dm-track li{border-top:3px solid var(--line);padding-top:8px;display:grid;gap:2px;font-size:13px}
+.dm-track li.done{border-top-color:var(--accent)}
+.dm-track small{color:var(--muted)}
+.dm-follow{display:grid;gap:6px}
+.dm-follow .lbl-s{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.dm-form{display:grid;gap:8px;max-width:520px;margin-top:10px}
+.dm-empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;display:grid;gap:6px;color:var(--muted)}
+@media (max-width:560px){.dm-track{grid-template-columns:repeat(2,1fr)}.dm-side{justify-items:start;min-width:0}}
 </style>
 </head>
 <body>
@@ -435,10 +459,11 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 
   <section id="dmapp" hidden>
     <div class="funnel" id="dmFunnel"></div>
-    <div class="acts" style="margin:14px 0 6px">
-      <label style="min-width:220px">Show
+    <div class="dm-toolbar">
+      <label>Search<input id="dmSearch" type="search" placeholder="Name, phone or email"></label>
+      <label>Status
         <select id="dmFilter">
-          <option value="">All bookings</option>
+          <option value="">All statuses</option>
           <option value="booked">Booked (waiting)</option>
           <option value="attended">Attended</option>
           <option value="offered">Offered a seat</option>
@@ -447,7 +472,23 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
           <option value="declined">Declined</option>
         </select>
       </label>
+      <label>Demo
+        <select id="dmSched">
+          <option value="">Any</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="unscheduled">Not scheduled</option>
+        </select>
+      </label>
+      <label>Course
+        <select id="dmCourse">
+          <option value="">All courses</option>
+          <option value="flutter-10-days">Flutter in 10 Days</option>
+          <option value="bloc-crash-course">Bloc Crash Course</option>
+          <option value="flutter-clean-architecture">Flutter, Bloc &amp; Clean Architecture</option>
+        </select>
+      </label>
     </div>
+    <p class="small" id="dmCount" style="margin:0 0 12px"></p>
     <div id="dmList"></div>
   </section>
   <section id="fapp" hidden>
@@ -1129,9 +1170,12 @@ function demoLocalValue(v) { return v ? new Date(v).toLocaleString("sv-SE", { ti
 function demoDate(v) { return v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""; }
 
 function renderFunnel(counts) {
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  $("dmFunnel").innerHTML = `<div class="kpis">${DEMO_STAGES.map(([k, l]) => `<div class="kpi"><span>${l}</span><b>${counts[k] || 0}</b></div>`).join("")}</div>` +
-    `<p class="small" style="margin:8px 0 0">${total} bookings in total${counts.no_show ? ` · ${counts.no_show} no-show` : ""}${counts.declined ? ` · ${counts.declined} declined` : ""}</p>`;
+  const now = Date.now();
+  const total = demoItems.length;
+  const upcoming = demoItems.filter(b => b.scheduled_at && new Date(b.scheduled_at).getTime() >= now && !["enrolled", "declined"].includes(b.status)).length;
+  const conv = total ? Math.round((100 * (counts.enrolled || 0)) / total) : 0;
+  const cells = [["Total", total], ["Upcoming demos", upcoming], ["Attended", counts.attended || 0], ["Offered a seat", counts.offered || 0], ["Enrolled", counts.enrolled || 0], ["Conversion", conv + "%"]];
+  $("dmFunnel").innerHTML = `<div class="kpis">${cells.map(([l, v]) => `<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join("")}</div>`;
   $("cDemo").textContent = counts.booked || "";
 }
 
@@ -1144,46 +1188,90 @@ async function loadDemos() {
   } catch (e) { $("dmList").innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 }
 
+function demoFiltered() {
+  const status = $("dmFilter").value, course = $("dmCourse").value, sched = $("dmSched").value;
+  const q = $("dmSearch").value.trim().toLowerCase();
+  return demoItems.filter(b =>
+    (!status || b.status === status) &&
+    (!course || b.course === course) &&
+    (!sched || (sched === "scheduled" ? !!b.scheduled_at : !b.scheduled_at)) &&
+    (!q || [b.name, b.phone, b.email].some(v => String(v || "").toLowerCase().includes(q))));
+}
+
+function nextStep(b, now) {
+  if (["enrolled", "declined"].includes(b.status)) return "Closed";
+  if (!b.scheduled_at) return "Next: schedule the demo";
+  if (new Date(b.scheduled_at).getTime() >= now) return "Demo on " + demoWhen(b.scheduled_at);
+  if (b.status === "booked") return "Next: mark as attended or no-show";
+  if (b.status === "attended") return "Next: offer a seat or send a follow-up";
+  if (b.status === "offered") return "Next: follow up on the seat offer";
+  return "Next: send a rebook message";
+}
+
 function renderDemoList() {
-  const f = $("dmFilter").value;
-  const items = demoItems.filter(b => !f || b.status === f);
+  const items = demoFiltered();
+  const now = Date.now();
+  $("dmCount").textContent = `Showing ${items.length} of ${demoItems.length} bookings`;
   $("dmList").innerHTML = items.length ? items.map(b => {
     const phone = String(b.phone || "").replace(/\D/g, "");
+    const id = Number(b.id);
+    const initials = (b.name || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    const hasDemo = !!b.scheduled_at;
+    const track = [
+      { label: "Demo", done: hasDemo, detail: hasDemo ? demoWhen(b.scheduled_at) : "Not scheduled" },
+      { label: "Same day", done: !!stageDone(b, "day0"), detail: stageDone(b, "day0") ? demoDate(stageDone(b, "day0")) : "Not sent" },
+      { label: "Day 1", done: !!stageDone(b, "day1"), detail: stageDone(b, "day1") ? demoDate(stageDone(b, "day1")) : "Not sent" },
+      { label: "Day 3", done: !!stageDone(b, "day3"), detail: stageDone(b, "day3") ? demoDate(stageDone(b, "day3")) : "Not sent" },
+    ];
     const stages = [["day0", "Same day"], ["day1", "Day 1"], ["day3", "Day 3"]].map(([k, l]) => {
       const done = stageDone(b, k);
-      return `<button class="btn ghost small-btn" data-stage="${k}" data-id="${Number(b.id)}">${done ? "✓ " : ""}${l} message${done ? " · " + esc(demoDate(done)) : ""}</button>`;
+      return `<button class="btn ghost small-btn" data-stage="${k}" data-id="${id}">${done ? "✓ " : ""}${l}</button>`;
     }).join("");
     return `<article class="ji dm-card">
       <div class="dm-top">
-        <div><h3 style="margin:0">${esc(b.name)}</h3><div class="meta"><span>${esc(DEMO_COURSE_LABEL[b.course] || b.course)}</span><span>Booked ${esc(demoDate(b.created_at))}</span>${b.preferred_time ? `<span>Prefers: ${esc(b.preferred_time)}</span>` : ""}</div></div>
-        <label style="min-width:170px">Status
-          <select data-status="${Number(b.id)}">${Object.entries(DEMO_STATUS_LABEL).map(([k, l]) => `<option value="${k}"${k === b.status ? " selected" : ""}>${l}</option>`).join("")}</select>
-        </label>
+        <div class="dm-who">
+          <span class="dm-av" aria-hidden="true">${esc(initials)}</span>
+          <div>
+            <h3 style="margin:0">${esc(b.name)}</h3>
+            <div class="meta"><span class="pill cat">${esc(DEMO_COURSE_LABEL[b.course] || b.course)}</span><span>Booked ${esc(demoDate(b.created_at))}</span>${b.preferred_time ? `<span>Prefers: ${esc(b.preferred_time)}</span>` : ""}</div>
+          </div>
+        </div>
+        <div class="dm-side">
+          <span class="dm-pill s-${esc(b.status)}">${esc(DEMO_STATUS_LABEL[b.status] || b.status)}</span>
+          <label>Change status
+            <select data-status="${id}">${Object.entries(DEMO_STATUS_LABEL).map(([k, l]) => `<option value="${k}"${k === b.status ? " selected" : ""}>${l}</option>`).join("")}</select>
+          </label>
+        </div>
       </div>
+      <p class="dm-next">${esc(nextStep(b, now))}</p>
+      <ol class="dm-track" aria-label="Progress">${track.map(t => `<li class="${t.done ? "done" : ""}"><b>${t.label}</b><small>${esc(t.detail)}</small></li>`).join("")}</ol>
       <div class="meta"><a href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener">${esc(b.phone)}</a>${b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ""}${b.background ? `<span>${esc(b.background)}</span>` : ""}</div>
-      ${b.scheduled_at ? `<p class="small" style="margin:6px 0">Demo: <b>${esc(demoWhen(b.scheduled_at))}</b>${b.meeting_link ? ` · <a href="${esc(b.meeting_link)}" target="_blank" rel="noopener">Join link</a>` : ""}${b.invite_sent_at ? " · invite emailed" : ""}</p>` : ""}
-      <details class="dm-sched" style="margin:8px 0">
-        <summary class="btn ghost small-btn" style="display:inline-block;cursor:pointer">${b.scheduled_at ? "Reschedule demo" : "Schedule demo"}</summary>
-        <form data-schedule="${Number(b.id)}" style="margin-top:10px;display:grid;gap:8px;max-width:520px">
+      <details class="dm-sched">
+        <summary class="btn ghost small-btn">${hasDemo ? "Reschedule demo" : "Schedule demo"}</summary>
+        <form data-schedule="${id}" class="dm-form">
           <label>Date and time (India time)
             <input type="datetime-local" name="scheduledAt" required value="${esc(demoLocalValue(b.scheduled_at))}">
           </label>
           <label>Google Meet or meeting link
             <input type="url" name="meetingLink" required placeholder="https://meet.google.com/..." value="${esc(b.meeting_link || "")}">
           </label>
-          <p class="small" style="margin:0">Sends an email with the time, the link and a calendar invite${b.email ? "" : " (this booking has no email address)"}. Then opens WhatsApp with the same details for you to send.</p>
+          <p class="small" style="margin:0">Emails the student the time, the link and a calendar invite${b.email ? "" : " (this booking has no email address)"}, then opens WhatsApp with the same details for you to send.</p>
           <div><button class="btn small-btn" type="submit">Save and send</button></div>
         </form>
       </details>
-      <div class="acts">${stages}</div>
+      <div class="dm-follow">
+        <span class="lbl-s">Follow-up messages (opens WhatsApp)</span>
+        <div class="acts">${stages}</div>
+      </div>
       <label>Notes
-        <textarea rows="2" maxlength="500" data-notes="${Number(b.id)}" placeholder="For example: asked about fees, will decide after exams">${esc(b.notes || "")}</textarea>
+        <textarea rows="2" maxlength="500" data-notes="${id}" placeholder="For example: asked about fees, will decide after exams">${esc(b.notes || "")}</textarea>
       </label>
     </article>`;
-  }).join("") : `<p class="small">No bookings here yet.</p>`;
+  }).join("") : `<div class="dm-empty"><b>No bookings match.</b><span>Try a different search or clear the filters.</span></div>`;
 }
 
-$("dmFilter").addEventListener("change", renderDemoList);
+["dmFilter", "dmSched", "dmCourse"].forEach(id => $(id).addEventListener("change", renderDemoList));
+$("dmSearch").addEventListener("input", renderDemoList);
 
 $("dmList").addEventListener("submit", async e => {
   const form = e.target.closest("form[data-schedule]");

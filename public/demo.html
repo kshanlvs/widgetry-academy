@@ -264,6 +264,7 @@ $("demoForm").addEventListener("submit", async e => {
     // Booking saved. Open WhatsApp with the details filled in so the time can be confirmed.
     const wa = whatsappLink(data);
     if (wa) { $("waConfirm").href = wa; } else { $("waConfirm").hidden = true; }
+    $("doneText").textContent = `Thanks, ${name.split(/\s+/)[0]}. Your request for the ${COURSE_NAMES[course]} demo is saved. Kishan will confirm your time on WhatsApp, and you'll get the Google Meet link by email before the class.`;
     $("demoForm").style.display = "none";
     $("done").classList.add("show");
     $("done").scrollIntoView({ behavior: "smooth", block: "center" });
