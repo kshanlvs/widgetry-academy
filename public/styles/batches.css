@@ -1,0 +1,55 @@
+/* Batch tracking: progress, session chips and the attendance register. Shared by the dashboard, mentor page and admin. */
+.bt-card{background:#fff;border:1px solid #d8e2dc;border-radius:16px;padding:18px;display:grid;gap:14px;color:#0e1f1a}
+.bt-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.bt-head h3{margin:0;font-family:"Unbounded",system-ui,sans-serif;font-size:17px}
+.bt-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:#4f6359}
+.bt-progress{display:grid;gap:8px}
+.bt-bar{height:10px;border-radius:99px;background:#e3efe9;overflow:hidden}
+.bt-bar span{display:block;height:100%;background:linear-gradient(90deg,#0f6b56,#3fc79f);border-radius:99px;transition:width .4s ease}
+.bt-stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:#4f6359}
+.bt-stats b{color:#0e1f1a}
+.bt-warn{color:#8a5a00;font-weight:600}
+.bt-next{margin:0;font-size:14px;font-weight:600;color:#0e1f1a}
+.bt-dots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
+.bt-dot{border:1px solid #d8e2dc;border-radius:12px;padding:8px 6px;text-align:center;display:grid;gap:2px;justify-items:center;font-size:13px;background:#fbfdfc}
+.bt-dot span{font-weight:700}
+.bt-dot i{font-style:normal;font-weight:700;min-height:1em}
+.bt-dot small{color:#4f6359;font-size:11px}
+.bt-dot.ok{border-color:#0f6b56;background:#e3efe9}
+.bt-dot.ok i{color:#0f6b56}
+.bt-dot.warn{border-color:#f2a900;background:#fff8e6}
+.bt-dot.off{opacity:.6}
+.bt-dot.soon{border-style:dashed}
+.bt-att{display:flex;gap:10px;flex-wrap:wrap;font-size:14px}
+.bt-pill{padding:4px 10px;border-radius:20px;background:#e3efe9;color:#0f6b56;font-weight:700;font-size:13px}
+.bt-pill.bad{background:#fde8e8;color:#b42318}
+/* Session chips */
+.bt-sessions{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
+.bt-chip{flex:0 0 auto;scroll-snap-align:start;display:grid;gap:2px;justify-items:start;min-width:112px;padding:10px 12px;border:1px solid #d8e2dc;border-radius:12px;background:#fff;color:#0e1f1a;font:inherit;text-align:left;cursor:pointer;min-height:64px}
+.bt-chip b{font-family:"Unbounded",sans-serif;font-size:15px}
+.bt-chip span{font-size:13px}
+.bt-chip small{font-size:12px;color:#4f6359}
+.bt-chip.on{border-color:#0f6b56;box-shadow:0 0 0 2px #0f6b56 inset}
+.bt-chip.ok small{color:#0f6b56;font-weight:700}
+.bt-chip.warn small{color:#8a5a00;font-weight:700}
+.bt-chip.off{opacity:.6}
+/* Register */
+.bt-register{display:grid;gap:12px}
+.bt-reg-head h3{margin:0;font-size:16px;font-family:"Unbounded",system-ui,sans-serif}
+.bt-hint{margin:2px 0 0;font-size:14px;color:#4f6359}
+.bt-members{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bt-member{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #d8e2dc;border-radius:12px;padding:10px 12px;background:#fff}
+.bt-name{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.bt-seg{display:inline-flex;border:1px solid #d8e2dc;border-radius:10px;overflow:hidden}
+.bt-seg button{font:inherit;font-size:13px;font-weight:600;padding:9px 12px;min-height:40px;border:0;background:#fff;color:#4f6359;cursor:pointer}
+.bt-seg button + button{border-left:1px solid #d8e2dc}
+.bt-seg button.on.present{background:#0f6b56;color:#fff}
+.bt-seg button.on.late{background:#f2a900;color:#0c2a23}
+.bt-seg button.on.absent{background:#b42318;color:#fff}
+.bt-seg button:disabled{cursor:default;opacity:.7}
+.bt-seg button:focus-visible,.bt-chip:focus-visible,.bt-btn:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+.bt-actions{display:flex;gap:10px;flex-wrap:wrap}
+.bt-btn{font:inherit;font-weight:700;padding:12px 18px;min-height:46px;border-radius:12px;border:0;background:#0f6b56;color:#fff;cursor:pointer}
+.bt-btn:disabled{opacity:.6;cursor:default}
+.bt-btn.ghost{background:#fff;color:#0f6b56;border:1px solid #0f6b56}
+@media (max-width:520px){.bt-seg button{padding:9px 8px}.bt-card{padding:14px}}
