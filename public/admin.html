@@ -485,26 +485,11 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <div class="bt-admin-top">
       <div>
         <h2 style="font-family:Unbounded,sans-serif;font-size:18px;margin:0">Batches</h2>
-        <p class="small" style="margin:4px 0 0">Set up a batch, assign a mentor, add students, and track sessions and attendance.</p>
+        <p class="small" style="margin:4px 0 0">Set up a batch, assign a mentor, add students, and track sessions and attendance. Mentors are managed in the <b>Mentors</b> tab.</p>
       </div>
       <div class="acts" style="justify-content:flex-end;gap:8px">
-        <button class="btn ghost small-btn" id="btMentorsToggle" type="button">Mentors</button>
         <button class="btn small-btn" id="btNewToggle" type="button">New batch</button>
       </div>
-    </div>
-
-    <div id="btMentors" class="bt-panel" hidden>
-      <h3 style="margin:0 0 10px;font-size:15px">Mentors</h3>
-      <div id="btMentorList" class="bt-mentors"></div>
-      <form id="btMentorForm" class="bt-form" style="margin-top:14px">
-        <div class="bt-grid3">
-          <label>Name<input name="name" required maxlength="120" placeholder="Mentor's name"></label>
-          <label>Email (their sign-in email)<input name="email" type="email" required maxlength="190"></label>
-          <label>Phone<input name="phone" type="tel" maxlength="20"></label>
-        </div>
-        <div><button class="btn small-btn" type="submit">Add mentor</button></div>
-        <p class="small" style="margin:0">The mentor signs in with this email, then sees their batches at teaching.html. Access is only given after a verified sign-in.</p>
-      </form>
     </div>
 
     <form id="btNewForm" class="bt-panel bt-form" hidden>
@@ -1929,10 +1914,10 @@ const BT_COURSE = { "flutter-10-days": "Flutter in 10 Days", "bloc-crash-course"
 const btState = { batches: [], mentors: [], openId: null };
 const btDays = d => d.map(x => x[0].toUpperCase() + x.slice(1)).join(", ");
 
-function btMentorOptions(selected) {
-  const choices = btState.mentors.filter(m => m.active || m.id === selected);
+function btMentorOptions(selectedUid) {
+  const choices = btState.mentors.filter(m => m.active || m.uid === selectedUid);
   return `<option value="">No mentor yet</option>` + choices.map(m =>
-    `<option value="${m.id}"${m.id === selected ? " selected" : ""}>${esc(m.name)}${m.active ? "" : " (inactive)"}</option>`).join("");
+    `<option value="${esc(m.uid)}"${m.uid === selectedUid ? " selected" : ""}>${esc(m.name)}${m.active ? "" : " (inactive)"}</option>`).join("");
 }
 
 async function btLoad() {
@@ -1943,7 +1928,6 @@ async function btLoad() {
     $("cBatch").textContent = b.batches.filter(x => x.status === "active").length || "";
     $("btNewMentor").innerHTML = btMentorOptions(null);
     btRenderList();
-    btRenderMentors();
     if (btState.openId) await btOpen(btState.openId);
   } catch (e) {
     $("btList").innerHTML = `<p class="note">${esc(e.message)}</p>`;
@@ -1963,14 +1947,6 @@ function btRenderList() {
     </button>`).join("");
 }
 
-function btRenderMentors() {
-  $("btMentorList").innerHTML = btState.mentors.length ? btState.mentors.map(m => `
-    <div class="bt-mentor ${m.active ? "" : "off"}">
-      <div><b>${esc(m.name)}</b><div class="small">${esc(m.email)} · ${m.signedIn ? "signed in" : "not signed in yet"}</div></div>
-      <button class="btn ghost small-btn" type="button" data-mentor-toggle="${m.id}" data-active="${m.active ? 0 : 1}">${m.active ? "Deactivate" : "Reactivate"}</button>
-    </div>`).join("") : `<p class="small">No mentors yet. Add one below.</p>`;
-}
-
 async function btOpen(id) {
   btState.openId = id;
   btRenderList();
@@ -1985,7 +1961,7 @@ async function btOpen(id) {
           <div class="bt-row-meta"><span>${esc(BT_COURSE[d.course] || d.course)}</span><span>${esc(btDays(d.days))} · ${esc(d.startTime)} IST</span><span>${d.members.length} student${d.members.length === 1 ? "" : "s"}</span></div>
         </div>
         <div class="acts" style="justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0">
-          <label style="min-width:200px">Mentor<select id="btMentorSel">${btMentorOptions(d.mentorId)}</select></label>
+          <label style="min-width:200px">Mentor<select id="btMentorSel">${btMentorOptions(d.mentorUid)}</select></label>
           <button class="btn ghost small-btn" type="button" id="btStatusBtn" data-status="${d.status === "cancelled" ? "active" : "cancelled"}">${d.status === "cancelled" ? "Reactivate batch" : "Cancel batch"}</button>
         </div>
       </div>
@@ -2016,9 +1992,8 @@ async function btOpen(id) {
   });
 }
 
-$("btNewToggle").onclick = () => { $("btNewForm").hidden = !$("btNewForm").hidden; $("btMentors").hidden = true; };
+$("btNewToggle").onclick = () => { $("btNewForm").hidden = !$("btNewForm").hidden; };
 $("btNewCancel").onclick = () => { $("btNewForm").hidden = true; };
-$("btMentorsToggle").onclick = () => { $("btMentors").hidden = !$("btMentors").hidden; $("btNewForm").hidden = true; };
 
 $("btList").addEventListener("click", e => {
   const b = e.target.closest("[data-bt-open]");
@@ -2034,7 +2009,7 @@ $("btNewForm").addEventListener("submit", async e => {
   try {
     const r = await japi("/admin/batches", { method: "POST", body: {
       title: f.title.value.trim(), course: f.course.value, startDate: f.startDate.value, startTime: f.startTime.value,
-      days, totalSessions: Number(f.totalSessions.value), durationMin: Number(f.durationMin.value), mentorId: mentor ? Number(mentor) : null,
+      days, totalSessions: Number(f.totalSessions.value), durationMin: Number(f.durationMin.value), mentorUid: mentor || null,
     } });
     f.reset();
     f.startTime.value = "19:00";
@@ -2043,25 +2018,6 @@ $("btNewForm").addEventListener("submit", async e => {
     f.querySelectorAll('input[name="days"]').forEach(x => { x.checked = x.value === "sat" || x.value === "sun"; });
     f.hidden = true;
     btState.openId = r.id;
-    await btLoad();
-  } catch (err) { alert(err.message); }
-});
-
-$("btMentorForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const f = e.target;
-  try {
-    await japi("/admin/mentors", { method: "POST", body: { name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim() || null } });
-    f.reset();
-    await btLoad();
-  } catch (err) { alert(err.message); }
-});
-
-$("btMentorList").addEventListener("click", async e => {
-  const t = e.target.closest("[data-mentor-toggle]");
-  if (!t) return;
-  try {
-    await japi(`/admin/mentors/${t.dataset.mentorToggle}`, { method: "POST", body: { active: t.dataset.active === "1" } });
     await btLoad();
   } catch (err) { alert(err.message); }
 });
@@ -2086,7 +2042,7 @@ $("btDetail").addEventListener("click", async e => {
 $("btDetail").addEventListener("change", async e => {
   if (e.target.id !== "btMentorSel") return;
   try {
-    await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorId: e.target.value ? Number(e.target.value) : null } });
+    await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorUid: e.target.value || null } });
     await btLoad();
   } catch (err) { alert(err.message); }
 });
