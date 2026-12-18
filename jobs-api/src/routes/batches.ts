@@ -18,16 +18,10 @@ const ID = z.coerce.number().int().positive();
 
 // ---------- Who is asking ----------
 
-/** The teaching mentor row for the signed-in user, linking by verified email on first sign-in. */
-async function mentorFor(req: Request): Promise<{ id: number; name: string } | null> {
-  const u = req.user!;
-  const [byUid] = await query<Row>("SELECT id, name, active FROM teaching_mentors WHERE uid = ?", [u.uid]);
-  if (byUid) return byUid.active ? { id: byUid.id, name: byUid.name } : null;
-  if (!u.email || !u.emailVerified) return null;
-  const [m] = await query<Row>("SELECT id, name, active, uid FROM teaching_mentors WHERE email = ?", [lower(u.email)]);
-  if (!m || !m.active || (m.uid && m.uid !== u.uid)) return null;
-  if (!m.uid) await exec("UPDATE teaching_mentors SET uid = ? WHERE id = ? AND uid IS NULL", [u.uid, m.id]);
-  return { id: m.id, name: m.name };
+/** The mentor for the signed-in user: an active account in the mentor directory (interviewers). */
+async function mentorFor(req: Request): Promise<{ uid: string; name: string } | null> {
+  const [m] = await query<Row>("SELECT uid, name FROM interviewers WHERE uid = ? AND active = 1", [req.user!.uid]);
+  return m ? { uid: m.uid, name: m.name } : null;
 }
 
 /** Links student rows to this account when the verified email matches, then returns nothing; callers query by uid. */
@@ -80,11 +74,11 @@ async function sessionsByBatch(batchIds: number[]): Promise<Map<number, Session[
   return map;
 }
 
-async function mentorNames(ids: number[]): Promise<Map<number, string>> {
-  const map = new Map<number, string>();
-  if (!ids.length) return map;
-  const rows = await query<Row>(`SELECT id, name FROM teaching_mentors WHERE id IN (${ids.map(() => "?").join(",")})`, ids);
-  for (const r of rows) map.set(r.id, r.name);
+async function mentorNames(uids: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (!uids.length) return map;
+  const rows = await query<Row>(`SELECT uid, name FROM interviewers WHERE uid IN (${uids.map(() => "?").join(",")})`, uids);
+  for (const r of rows) map.set(r.uid, r.name);
   return map;
 }
 
@@ -96,12 +90,12 @@ batchesRouter.use(["/me/batches", "/teaching"], (_req, res, next) => { res.set("
 batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
   await linkStudent(req);
   const mine = await query<Row>(
-    `SELECT m.id AS member_id, b.id, b.title, b.course, b.status, b.mentor_id, b.total_sessions, b.start_time, b.days, b.duration_min
+    `SELECT m.id AS member_id, b.id, b.title, b.course, b.status, b.mentor_uid, b.total_sessions, b.start_time, b.days, b.duration_min
        FROM batch_members m JOIN batches b ON b.id = m.batch_id
       WHERE m.uid = ? ORDER BY b.start_date DESC LIMIT 20`, [req.user!.uid]);
   const now = new Date();
   const sessions = await sessionsByBatch(mine.map(b => b.id));
-  const names = await mentorNames(mine.map(b => b.mentor_id).filter(Boolean));
+  const names = await mentorNames(mine.map(b => b.mentor_uid).filter(Boolean));
   const att = mine.length ? await query<Row>(
     `SELECT a.session_id, a.status FROM batch_attendance a
        JOIN batch_sessions s ON s.id = a.session_id
@@ -124,7 +118,7 @@ batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
         title: b.title,
         course: b.course,
         status: b.status,
-        mentorName: b.mentor_id ? names.get(b.mentor_id) ?? null : null,
+        mentorName: b.mentor_uid ? names.get(b.mentor_uid) ?? null : null,
         progress: progressOf(list, now),
         attendance: { attended, missed: recorded.length - attended },
         sessions: mySessions,
@@ -136,8 +130,8 @@ batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
 // ---------- Mentor: /teaching/batches ----------
 
 /** Loads a batch and checks the mentor is assigned to it. Admins use the admin routes. */
-async function assignedBatch(mentorId: number, batchId: number) {
-  const [b] = await query<Row>("SELECT * FROM batches WHERE id = ? AND mentor_id = ?", [batchId, mentorId]);
+async function assignedBatch(mentorUid: string, batchId: number) {
+  const [b] = await query<Row>("SELECT * FROM batches WHERE id = ? AND mentor_uid = ?", [batchId, mentorUid]);
   if (!b) throw new HttpError(404, "Batch not found.");
   return b;
 }
@@ -179,7 +173,7 @@ async function batchDetail(batch: Row, opts: { withContact: boolean }) {
 batchesRouter.get("/teaching/batches", requireAuth, wrap(async (req, res) => {
   const me = await mentorFor(req);
   if (!me) throw new HttpError(403, "Only assigned mentors can open this page.");
-  const rows = await query<Row>("SELECT * FROM batches WHERE mentor_id = ? ORDER BY start_date DESC LIMIT 50", [me.id]);
+  const rows = await query<Row>("SELECT * FROM batches WHERE mentor_uid = ? ORDER BY start_date DESC LIMIT 50", [me.uid]);
   const sessions = await sessionsByBatch(rows.map(r => r.id));
   const now = new Date();
   res.json({
@@ -194,7 +188,7 @@ batchesRouter.get("/teaching/batches", requireAuth, wrap(async (req, res) => {
 batchesRouter.get("/teaching/batches/:id", requireAuth, wrap(async (req, res) => {
   const me = await mentorFor(req);
   if (!me) throw new HttpError(403, "Only assigned mentors can open this page.");
-  const batch = await assignedBatch(me.id, ID.parse(req.params.id));
+  const batch = await assignedBatch(me.uid, ID.parse(req.params.id));
   res.json(await batchDetail(batch, { withContact: false }));
 }));
 
@@ -238,7 +232,7 @@ async function recordAttendance(batchId: number, sessionId: number, markedBy: st
 batchesRouter.post("/teaching/batches/:batchId/sessions/:sessionId/attendance", requireAuth, wrap(async (req, res) => {
   const me = await mentorFor(req);
   if (!me) throw new HttpError(403, "Only assigned mentors can mark attendance.");
-  const batch = await assignedBatch(me.id, ID.parse(req.params.batchId));
+  const batch = await assignedBatch(me.uid, ID.parse(req.params.batchId));
   res.json(await recordAttendance(batch.id, ID.parse(req.params.sessionId), req.user!.uid, req.body));
 }));
 
@@ -252,12 +246,12 @@ batchesAdminRouter.get("/batches", wrap(async (_req, res) => {
     `SELECT b.*, (SELECT COUNT(*) FROM batch_members m WHERE m.batch_id = b.id) AS member_count
        FROM batches b ORDER BY b.start_date DESC, b.id DESC LIMIT 200`);
   const sessions = await sessionsByBatch(rows.map(r => r.id));
-  const names = await mentorNames(rows.map(r => r.mentor_id).filter(Boolean));
+  const names = await mentorNames(rows.map(r => r.mentor_uid).filter(Boolean));
   const now = new Date();
   res.json({
     batches: rows.map(b => ({
       id: b.id, title: b.title, course: b.course, status: b.status,
-      mentorId: b.mentor_id ?? null, mentorName: b.mentor_id ? names.get(b.mentor_id) ?? null : null,
+      mentorUid: b.mentor_uid ?? null, mentorName: b.mentor_uid ? names.get(b.mentor_uid) ?? null : null,
       memberCount: Number(b.member_count),
       startDate: istDay(new Date(b.start_date)),
       startTime: b.start_time, days: String(b.days).split(","), totalSessions: b.total_sessions,
@@ -274,20 +268,20 @@ const createBatch = z.object({
   days: z.array(z.enum(DAY_KEYS)).min(1, "Choose at least one day").max(7).transform(d => [...new Set(d)]),
   durationMin: z.coerce.number().int().min(30).max(360).default(120),
   totalSessions: z.coerce.number().int().min(1).max(30).default(10),
-  mentorId: ID.nullable().optional(),
+  mentorUid: z.string().trim().min(1).max(128).nullable().optional(),
 });
 
 batchesAdminRouter.post("/batches", wrap(async (req, res) => {
   const b = createBatch.parse(req.body ?? {});
-  if (b.mentorId) {
-    const [m] = await query<Row>("SELECT id FROM teaching_mentors WHERE id = ? AND active = 1", [b.mentorId]);
-    if (!m) throw new HttpError(400, "Choose an active mentor.");
+  if (b.mentorUid) {
+    const [m] = await query<Row>("SELECT uid FROM interviewers WHERE uid = ? AND active = 1", [b.mentorUid]);
+    if (!m) throw new HttpError(400, "Choose an active mentor from the Mentors tab.");
   }
   const starts = generateSessions(b.startDate, b.startTime, b.days, b.totalSessions);
   const id = await tx(async c => {
     const [r] = await c.execute(
-      "INSERT INTO batches (title, course, start_date, start_time, days, duration_min, total_sessions, mentor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      [b.title, b.course, b.startDate, b.startTime, b.days.join(","), b.durationMin, b.totalSessions, b.mentorId ?? null]);
+      "INSERT INTO batches (title, course, start_date, start_time, days, duration_min, total_sessions, mentor_uid) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [b.title, b.course, b.startDate, b.startTime, b.days.join(","), b.durationMin, b.totalSessions, b.mentorUid ?? null]);
     const batchId = (r as any).insertId as number;
     for (let i = 0; i < starts.length; i++) {
       await c.execute("INSERT INTO batch_sessions (batch_id, session_no, starts_at) VALUES (?, ?, ?)", [batchId, i + 1, starts[i]]);
@@ -301,13 +295,13 @@ batchesAdminRouter.get("/batches/:id", wrap(async (req, res) => {
   const [b] = await query<Row>("SELECT * FROM batches WHERE id = ?", [ID.parse(req.params.id)]);
   if (!b) throw new HttpError(404, "Batch not found.");
   const detail = await batchDetail(b, { withContact: true });
-  const names = await mentorNames(b.mentor_id ? [b.mentor_id] : []);
-  res.json({ ...detail, mentorId: b.mentor_id ?? null, mentorName: b.mentor_id ? names.get(b.mentor_id) ?? null : null });
+  const names = await mentorNames(b.mentor_uid ? [b.mentor_uid] : []);
+  res.json({ ...detail, mentorUid: b.mentor_uid ?? null, mentorName: b.mentor_uid ? names.get(b.mentor_uid) ?? null : null });
 }));
 
 const updateBatch = z.object({
   title: z.string().trim().min(2).max(140).optional(),
-  mentorId: ID.nullable().optional(),
+  mentorUid: z.string().trim().min(1).max(128).nullable().optional(),
   status: z.enum(["active", "cancelled"]).optional(),
 });
 
@@ -316,12 +310,12 @@ batchesAdminRouter.post("/batches/:id", wrap(async (req, res) => {
   const body = updateBatch.parse(req.body ?? {});
   const [b] = await query<Row>("SELECT id FROM batches WHERE id = ?", [id]);
   if (!b) throw new HttpError(404, "Batch not found.");
-  if (body.mentorId) {
-    const [m] = await query<Row>("SELECT id FROM teaching_mentors WHERE id = ? AND active = 1", [body.mentorId]);
-    if (!m) throw new HttpError(400, "Choose an active mentor.");
+  if (body.mentorUid) {
+    const [m] = await query<Row>("SELECT uid FROM interviewers WHERE uid = ? AND active = 1", [body.mentorUid]);
+    if (!m) throw new HttpError(400, "Choose an active mentor from the Mentors tab.");
   }
   if (body.title !== undefined) await exec("UPDATE batches SET title = ? WHERE id = ?", [body.title, id]);
-  if (body.mentorId !== undefined) await exec("UPDATE batches SET mentor_id = ? WHERE id = ?", [body.mentorId, id]);
+  if (body.mentorUid !== undefined) await exec("UPDATE batches SET mentor_uid = ? WHERE id = ?", [body.mentorUid, id]);
   if (body.status !== undefined) await exec("UPDATE batches SET status = ? WHERE id = ?", [body.status, id]);
   res.json({ ok: true });
 }));
@@ -359,33 +353,8 @@ batchesAdminRouter.post("/batches/:batchId/sessions/:sessionId/attendance", wrap
   res.json(await recordAttendance(ID.parse(req.params.batchId), ID.parse(req.params.sessionId), req.user!.uid, req.body));
 }));
 
+// The mentor directory is the interviewers table, managed in the admin Mentors tab.
 batchesAdminRouter.get("/mentors", wrap(async (_req, res) => {
-  const rows = await query<Row>("SELECT id, name, email, phone, active, uid FROM teaching_mentors ORDER BY active DESC, name");
-  res.json({ mentors: rows.map(m => ({ id: m.id, name: m.name, email: m.email, phone: m.phone, active: !!m.active, signedIn: !!m.uid })) });
-}));
-
-const mentorBody = z.object({
-  name: z.string().trim().min(2, "Enter the mentor's name").max(120),
-  email: EMAIL,
-  phone: PHONE,
-  active: z.boolean().optional(),
-});
-
-batchesAdminRouter.post("/mentors", wrap(async (req, res) => {
-  const body = mentorBody.parse(req.body ?? {});
-  // Upsert by email: the same person is never added twice, and their sign-in link is kept
-  await exec(
-    `INSERT INTO teaching_mentors (email, name, phone, active) VALUES (?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE name = VALUES(name), phone = VALUES(phone), active = VALUES(active)`,
-    [body.email, body.name, body.phone, body.active === false ? 0 : 1]);
-  res.json({ ok: true });
-}));
-
-batchesAdminRouter.post("/mentors/:id", wrap(async (req, res) => {
-  const body = z.object({ active: z.boolean().optional(), name: z.string().trim().min(2).max(120).optional() }).parse(req.body ?? {});
-  const r = await exec(
-    "UPDATE teaching_mentors SET active = COALESCE(?, active), name = COALESCE(?, name) WHERE id = ?",
-    [body.active === undefined ? null : body.active ? 1 : 0, body.name ?? null, ID.parse(req.params.id)]);
-  if (!r.affectedRows) throw new HttpError(404, "Mentor not found.");
-  res.json({ ok: true });
+  const rows = await query<Row>("SELECT uid, name, email, title, active FROM interviewers ORDER BY active DESC, name");
+  res.json({ mentors: rows.map(m => ({ uid: m.uid, name: m.name, email: m.email, title: m.title, active: !!m.active })) });
 }));
