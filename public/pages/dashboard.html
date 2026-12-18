@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../styles/base.css">
   <link rel="stylesheet" href="../styles/components.css">
   <style>
+    .stack-cards{display:grid;gap:14px}
     .dashboard-header { background: var(--deep); color: var(--deep-fg); padding-block: var(--sp-2xl); border-bottom: 1px solid var(--deep-line); }
     .dashboard-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg); }
     .user-greeting h1 { color: var(--deep-fg); margin-bottom: var(--sp-sm); }
@@ -55,6 +56,7 @@
       .order .receipt { grid-column: 1 / -1; }
     }
   </style>
+  <link rel="stylesheet" href="../styles/batches.css">
 </head>
 <body>
   <header class="dashboard-header">
@@ -79,6 +81,11 @@
         <div class="stat-card"><div class="stat-label">Orders</div><div class="stat-value" id="orderCount">–</div></div>
       </div>
 
+      <section class="section" id="batch-section" hidden>
+        <h2 class="section-title">🎓 My batch</h2>
+        <div id="batches" class="stack-cards"></div>
+      </section>
+
       <section class="section">
         <h2 class="section-title">📚 My courses</h2>
         <div id="courses" class="courses"><p class="loading">Loading your courses…</p></div>
@@ -96,6 +103,31 @@
     import { onAuthReady, logoutUser } from '../js/auth.js';
     import { showToast } from '../js/ui.js';
     import { JOBS_API } from '../jobs-api-url.js';
+    import { progressHtml, sessionDotsHtml, esc as escHtml } from '../js/batch-ui.js';
+
+    // Batch progress for students who are enrolled in a batch. Hidden when there is none.
+    async function loadBatches(headers) {
+      try {
+        const r = await fetch(JOBS_API + '/me/batches', { headers });
+        if (!r.ok) return;
+        const { batches = [] } = await r.json();
+        if (!batches.length) return;
+        document.getElementById('batch-section').hidden = false;
+        document.getElementById('batches').innerHTML = batches.map(b => `
+          <article class="bt-card">
+            <div class="bt-head">
+              <div>
+                <h3>${escHtml(b.title)}</h3>
+                <div class="bt-meta"><span>Mentor: ${b.mentorName ? escHtml(b.mentorName) : 'to be assigned'}</span>${b.status === 'cancelled' ? '<span class="bt-warn">This batch is cancelled</span>' : ''}</div>
+              </div>
+              <span class="bt-pill ${b.attendance.missed > b.attendance.attended ? 'bad' : ''}">Attended ${b.attendance.attended}${b.attendance.missed ? ' · missed ' + b.attendance.missed : ''}</span>
+            </div>
+            ${progressHtml(b.progress, b.sessions.length)}
+            ${sessionDotsHtml(b.sessions)}
+          </article>`).join('');
+      } catch (e) { console.error('Could not load batch', e); }
+    }
+
 
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
@@ -167,6 +199,7 @@
       document.getElementById('userName').textContent = (user.displayName || '').split(' ')[0] || 'there';
       document.getElementById('userEmail').textContent = user.email || '';
       const headers = { authorization: 'Bearer ' + (await user.getIdToken()) };
+      loadBatches(headers);
 
       // Mentors get a shortcut to edit their mentor profile
       fetch(JOBS_API + '/mentor/me', { headers }).then(r => r.ok ? r.json() : null)

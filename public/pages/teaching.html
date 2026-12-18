@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My batches · Widgetry Academy</title>
+<link rel="stylesheet" href="../styles/batches.css">
+<style>
+:root{--ink:#0e1f1a;--muted:#4f6359;--line:#d8e2dc;--accent:#0f6b56;--deep:#0c2a23;--bg:#f3f6f4;--gold:#f2a900;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;font-size:16px;line-height:1.55}
+header{background:var(--deep);color:#eaf3ee;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-family:"Unbounded",system-ui,sans-serif;font-size:18px;margin:0}
+header a{color:#b3cbbf;font-size:14px}
+main{max-width:920px;margin:0 auto;padding:20px;display:grid;gap:16px}
+h2{font-family:"Unbounded",system-ui,sans-serif;font-size:18px;margin:4px 0 0}
+.note{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:20px;color:var(--muted)}
+.bt-card a.open{font:inherit;font-weight:700;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.stack{display:grid;gap:14px}
+.back{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:6px 0;text-align:left}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>My batches</h1>
+  <a href="dashboard.html">← Back to my dashboard</a>
+</header>
+<main>
+  <p id="status" class="note" role="status">Checking your sign-in…</p>
+  <section id="list" class="stack" hidden aria-labelledby="listTitle">
+    <h2 id="listTitle">Your batches</h2>
+    <div id="cards" class="stack"></div>
+  </section>
+  <section id="detail" hidden aria-labelledby="detailTitle">
+    <button class="back" id="backBtn" type="button">← All my batches</button>
+    <div class="bt-card" id="detailCard" style="margin-top:8px"></div>
+    <h2 id="detailTitle" style="margin:18px 0 10px">Attendance</h2>
+    <div id="register"></div>
+  </section>
+</main>
+
+<script type="module">
+import { onAuthReady } from '../js/auth.js';
+import { showToast } from '../js/ui.js';
+import { JOBS_API } from '../jobs-api-url.js';
+import { esc, progressHtml, renderRegister, fmtDay } from '../js/batch-ui.js';
+
+const status = document.getElementById('status');
+const cards = document.getElementById('cards');
+let headers = {};
+let activeRegister = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch(JOBS_API + path, { ...opts, headers: { 'content-type': 'application/json', ...headers, ...(opts.headers || {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ('Error ' + r.status));
+  return data;
+}
+
+function showOnly(id) {
+  for (const s of ['status', 'list', 'detail']) document.getElementById(s).hidden = s !== id;
+}
+
+function batchCard(b) {
+  return `<article class="bt-card">
+    <div class="bt-head"><div><h3>${esc(b.title)}</h3><div class="bt-meta"><span>${esc(b.status === 'cancelled' ? 'Cancelled' : 'Active')}</span></div></div>
+      <button class="open bt-btn ghost" data-open="${b.id}" type="button">Open register</button></div>
+    ${progressHtml(b.progress, b.total)}
+  </article>`;
+}
+
+async function showList() {
+  showOnly('status');
+  status.textContent = 'Loading your batches…';
+  try {
+    const d = await api('/teaching/batches');
+    document.getElementById('listTitle').textContent = `Your batches, ${d.mentor.name}`;
+    if (!d.batches.length) {
+      status.className = 'note';
+      status.textContent = 'No batches are assigned to you yet. The academy will add you when a batch starts.';
+      return;
+    }
+    cards.innerHTML = d.batches.map(b => batchCard({ ...b, total: b.progress.total })).join('');
+    showOnly('list');
+  } catch (e) {
+    status.textContent = e.message;
+  }
+}
+
+async function openBatch(id) {
+  showOnly('status');
+  status.textContent = 'Loading the batch…';
+  try {
+    const d = await api('/teaching/batches/' + id);
+    document.getElementById('detailTitle').textContent = 'Attendance: ' + d.title;
+    document.getElementById('detailCard').innerHTML = `
+      <div class="bt-head"><div><h3>${esc(d.title)}</h3><div class="bt-meta"><span>${d.days.map(x => x[0].toUpperCase() + x.slice(1)).join(', ')} · ${esc(d.startTime)} IST</span><span>${d.members.length} student${d.members.length === 1 ? '' : 's'}</span></div></div></div>
+      ${progressHtml(d.progress, d.sessions.length)}`;
+    activeRegister = renderRegister(document.getElementById('register'), d, {
+      canEdit: true,
+      onSave: async (sessionId, body) => {
+        await api(`/teaching/batches/${id}/sessions/${sessionId}/attendance`, { method: 'POST', body });
+        showToast('Attendance saved', 'success');
+        const fresh = await api('/teaching/batches/' + id);
+        activeRegister.refresh(fresh);
+        document.getElementById('detailCard').innerHTML = `
+          <div class="bt-head"><div><h3>${esc(fresh.title)}</h3><div class="bt-meta"><span>${fresh.days.map(x => x[0].toUpperCase() + x.slice(1)).join(', ')} · ${esc(fresh.startTime)} IST</span><span>${fresh.members.length} student${fresh.members.length === 1 ? '' : 's'}</span></div></div></div>
+          ${progressHtml(fresh.progress, fresh.sessions.length)}`;
+      },
+    });
+    showOnly('detail');
+  } catch (e) {
+    status.textContent = e.message;
+  }
+}
+
+cards.addEventListener('click', e => {
+  const b = e.target.closest('[data-open]');
+  if (b) openBatch(b.dataset.open);
+});
+document.getElementById('backBtn').addEventListener('click', showList);
+
+onAuthReady().then(async user => {
+  if (!user) { location.href = 'login.html?next=' + encodeURIComponent(location.pathname); return; }
+  headers = { authorization: 'Bearer ' + (await user.getIdToken()) };
+  showList();
+});
+</script>
+</body>
+</html>
