@@ -1965,6 +1965,7 @@ async function btOpen(id) {
           <label style="min-width:200px">Mentor<select id="btMentorSel">${btMentorOptions(d.mentorUid)}</select></label>
           <label style="min-width:260px">Daily meeting link<input id="btMeetingLink" type="url" value="${esc(d.meetingLink || "")}" placeholder="https://meet.google.com/..."></label>
           <button class="btn ghost small-btn" type="button" id="btMeetingSave">Save link</button>
+          <button class="btn ghost small-btn" type="button" id="btMeetingResend" title="Email the current link to every student in this batch">Resend to all students</button>
           <button class="btn ghost small-btn" type="button" id="btStatusBtn" data-status="${d.status === "cancelled" ? "active" : "cancelled"}">${d.status === "cancelled" ? "Reactivate batch" : "Cancel batch"}</button>
         </div>
       </div>
@@ -2052,6 +2053,16 @@ $("btDetail").addEventListener("change", async e => {
 });
 
 $("btDetail").addEventListener("click", async e => {
+  if (e.target.id === "btMeetingResend") {
+    if (!confirm("Email the current meeting link to every student in this batch?")) return;
+    try {
+      const r = await japi(`/admin/batches/${btState.openId}/resend-link`, { method: "POST", body: {} });
+      const m = r.mail || { sent: 0, failed: 0, notConfigured: false };
+      alert(m.notConfigured ? "Email is not set up on this server, so no emails were sent."
+        : `Emailed ${m.sent} student${m.sent === 1 ? "" : "s"}${m.failed ? `, ${m.failed} failed` : ""}.`);
+    } catch (err) { alert(err.message); }
+    return;
+  }
   if (e.target.id !== "btMeetingSave") return;
   try {
     const r = await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { meetingLink: $("btMeetingLink").value.trim() || null } });
