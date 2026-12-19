@@ -421,6 +421,17 @@ batchesAdminRouter.delete("/batches/:id/members/:memberId", wrap(async (req, res
   res.json({ ok: true });
 }));
 
+// Sends the batch's current link to every student again (clears their "sent" record first).
+batchesAdminRouter.post("/batches/:id/resend-link", wrap(async (req, res) => {
+  const id = ID.parse(req.params.id);
+  const [b] = await query<LinkBatch>("SELECT id, title, days, start_time, duration_min, meeting_link FROM batches WHERE id = ?", [id]);
+  if (!b) throw new HttpError(404, "Batch not found.");
+  if (!b.meeting_link) throw new HttpError(400, "Save a meeting link for this batch first.");
+  await exec("UPDATE batch_members SET link_sent = NULL WHERE batch_id = ?", [id]);
+  const mail = await sendMeetingLink(b);
+  res.json({ ok: true, mail });
+}));
+
 batchesAdminRouter.post("/batches/:batchId/sessions/:sessionId/attendance", wrap(async (req, res) => {
   res.json(await recordAttendance(ID.parse(req.params.batchId), ID.parse(req.params.sessionId), req.user!.uid, req.body));
 }));
