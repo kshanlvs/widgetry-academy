@@ -207,7 +207,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: /tmp/firebase-key.json
         run: |
           set -o pipefail
-          firebase hosting:channel:deploy staging --config firebase.staging.json --project flutter-in-10-days --expires 30d --only hosting 2>&1 | tee /tmp/deploy-staging.log || {
+          firebase hosting:channel:deploy staging --site widgetry-academy --config firebase.staging.json --project flutter-in-10-days --expires 30d 2>&1 | tee /tmp/deploy-staging.log || {
             grep -iE "error|denied|permission|not found|invalid" /tmp/deploy-staging.log | tail -8 | while read -r l; do echo "::error::$l"; done
             exit 1
           }
