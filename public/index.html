@@ -69,7 +69,24 @@
   ]
 }
 </script>
-<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}/* Android app promo */
+.appcta{padding-block:56px}
+.appcta .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;background:var(--deep);color:var(--deep-fg);border-radius:28px;padding:44px 40px;position:relative;overflow:hidden}
+.appcta .wrap:before{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(63,199,159,.28),transparent 70%)}
+.appcta .eyebrow{color:var(--accent-2)}
+.appcta h2{font-family:var(--display);font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:8px 0 12px;color:#fff}
+.appcta p{color:var(--deep-muted);margin:0 0 20px;max-width:46ch}
+.appcta ul{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:8px;color:var(--deep-fg);font-size:15px}
+.appcta li{display:flex;gap:10px;align-items:center}
+.appcta li:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint);flex:none}
+.gplay{display:inline-flex;align-items:center;gap:12px;background:#000;color:#fff;border:1px solid #3d3d3d;border-radius:14px;padding:12px 22px 12px 16px;text-decoration:none;box-shadow:0 10px 24px rgba(0,0,0,.35);transition:transform .15s}
+.gplay:hover{transform:translateY(-2px)}
+.gplay small{display:block;font-size:11px;letter-spacing:.02em;opacity:.85}
+.gplay b{display:block;font-size:19px;font-family:var(--display);font-weight:700;line-height:1.1}
+.appcta .phone{display:flex;justify-content:center;align-items:center}
+.appcta .droid{width:200px;height:200px;border-radius:44px;background:linear-gradient(160deg,#16453a,#0c2a23);border:1px solid var(--deep-line);display:flex;align-items:center;justify-content:center;box-shadow:0 24px 50px rgba(0,0,0,.35)}
+@media (max-width:820px){.appcta .wrap{grid-template-columns:1fr;padding:32px 24px;text-align:left}.appcta .phone{order:-1}.appcta .droid{width:140px;height:140px;border-radius:32px}.appcta .droid svg{width:84px;height:84px}}
+</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -1301,6 +1318,23 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
     </div>
   </div>
 </section>
+<section class="appcta" aria-labelledby="appctaTitle">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Android app</span>
+      <h2 id="appctaTitle">Learn Flutter in your pocket</h2>
+      <p>Get the Widgetry Academy app on your Android phone. Open your batch, join today's class and keep up with your course from anywhere.</p>
+      <ul>
+        <li>Your batch and daily class link in one place</li>
+        <li>Your course progress and exam results</li>
+        <li>Works on Android phones</li>
+      </ul>
+      <a class="gplay" href="https://play.google.com/store/apps/details?id=in.widgetryacademy.app" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 2.5l11.5 9.5L4 21.5z" fill="#3FC79F"/><path d="M15.5 12L4 2.5l13 7.5z" fill="#F2A900"/><path d="M15.5 12l3.5-2-3.5-2-3.5 2z" fill="#EA4335"/><path d="M4 21.5L15.5 12l3.5 2z" fill="#4285F4"/></svg><span><small>GET IT ON</small><b>Google Play</b></span></a>
+    </div>
+    <div class="phone" aria-hidden="true"><div class="droid"><svg viewBox="0 0 96 96" aria-hidden="true" width="120" height="120"><path d="M22 38h52v30a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8V38z" fill="#3FC79F"/><path d="M30 34a18 18 0 0 1 36 0z" fill="#3FC79F"/><circle cx="39" cy="24" r="2.5" fill="#0C2A23"/><circle cx="57" cy="24" r="2.5" fill="#0C2A23"/><path d="M28 36L20 26M68 36l8-10" stroke="#3FC79F" stroke-width="4" stroke-linecap="round"/><rect x="11" y="40" width="7" height="20" rx="3.5" fill="#3FC79F"/><rect x="78" y="40" width="7" height="20" rx="3.5" fill="#3FC79F"/><rect x="36" y="72" width="7" height="14" rx="3.5" fill="#3FC79F"/><rect x="53" y="72" width="7" height="14" rx="3.5" fill="#3FC79F"/></svg></div></div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <span>© 2026 Widgetry Academy · Kolkata, India<br><span style="font-size:13px;opacity:.85">Registered MSME (Udyam): UDYAM-WB-22-0009252</span></span>
