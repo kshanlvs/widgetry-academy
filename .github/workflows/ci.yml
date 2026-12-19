@@ -199,7 +199,7 @@ jobs:
           rm -rf staging-site && cp -r public staging-site
           sed -i "s#https://api.widgetryacademy.in/api#${STAGING_API_URL}#" staging-site/jobs-api-url.js
           grep -q "$STAGING_API_URL" staging-site/jobs-api-url.js
-          node -e 'const f=require("./firebase.json"); f.hosting.public="staging-site"; require("fs").writeFileSync("firebase.staging.json", JSON.stringify(f,null,2))'
+          node -e 'const f=require("./firebase.json"); f.hosting=[Object.assign({}, f.hosting, {target: "web", public: "staging-site"})]; require("fs").writeFileSync("firebase.staging.json", JSON.stringify(f,null,2))'
           # Channel deploys address hosting targets by name: map "web" to the live site
           jq '.targets = {"flutter-in-10-days": {"hosting": {"web": ["widgetry-academy"]}}}' .firebaserc > .firebaserc.tmp && mv .firebaserc.tmp .firebaserc && cat .firebaserc
       - name: Firebase credentials
