@@ -1,9 +1,10 @@
-# Tests on every push and pull request. Pushes to main deploy the website only after the tests pass.
+# Tests on every push and pull request. Pushes to main deploy the website to production only after the tests pass.
+# Pushes to develop publish the website to the "staging" Hosting channel (never the live site).
 name: CI
 
 on:
   push:
-    branches: [main, mobile-app, widgetry-jobs]
+    branches: [main, develop, mobile-app, widgetry-jobs]
   pull_request:
   workflow_dispatch:
 
@@ -172,5 +173,43 @@ jobs:
           firebase deploy --project flutter-in-10-days --only hosting 2>&1 | tee /tmp/deploy.log || {
             # Show Firebase's own error on the run's summary page
             grep -iE "error|denied|permission|not found|invalid" /tmp/deploy.log | tail -8 | while read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+
+  deploy-staging:
+    name: Deploy website to staging
+    needs: [api, e2e, blog]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - run: npm install -g firebase-tools
+      - name: Build the staging copy of the site
+        env:
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$STAGING_API_URL" || { echo "::error::Set the STAGING_API_URL variable in GitHub (Settings > Environments > staging)"; exit 1; }
+          # Copy the site, point its API at staging. The production source is not changed.
+          rm -rf staging-site && cp -r public staging-site
+          sed -i "s#https://api.widgetryacademy.in/api#${STAGING_API_URL}#" staging-site/jobs-api-url.js
+          grep -q "$STAGING_API_URL" staging-site/jobs-api-url.js
+          node -e 'const f=require("./firebase.json"); const h=Object.assign({}, f.hosting, {target: "web", public: "staging-site"}); delete h.site; f.hosting=[h]; require("fs").writeFileSync("firebase.staging.json", JSON.stringify(f,null,2))'
+          # Channel deploys address hosting targets by name: map "web" to the live site
+          jq '.targets = {"flutter-in-10-days": {"hosting": {"web": ["widgetry-academy"]}}}' .firebaserc > .firebaserc.tmp && mv .firebaserc.tmp .firebaserc && cat .firebaserc
+      - name: Firebase credentials
+        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > /tmp/firebase-key.json
+      - name: Publish to the staging channel (expires after 30 days)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /tmp/firebase-key.json
+        run: |
+          set -o pipefail
+          firebase hosting:channel:deploy staging --only web --config firebase.staging.json --project flutter-in-10-days --expires 30d 2>&1 | tee /tmp/deploy-staging.log || {
+            grep -iE "error|denied|permission|not found|invalid" /tmp/deploy-staging.log | tail -8 | while read -r l; do echo "::error::$l"; done
             exit 1
           }

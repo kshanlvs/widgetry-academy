@@ -7,6 +7,7 @@ import { wrap, HttpError } from "../errors.js";
 import { requireAuth } from "../auth.js";
 import { DEMO_COURSES } from "./demos.js";
 import { DAY_KEYS, generateSessions, isValidDate, istToUtc, istDay, daysBetween } from "../batchTime.js";
+import { canSendMail, sendMail } from "../mailer.js";
 
 type Row = Record<string, any>;
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
@@ -90,7 +91,7 @@ batchesRouter.use(["/me/batches", "/teaching"], (_req, res, next) => { res.set("
 batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
   await linkStudent(req);
   const mine = await query<Row>(
-    `SELECT m.id AS member_id, b.id, b.title, b.course, b.status, b.mentor_uid, b.total_sessions, b.start_time, b.days, b.duration_min
+    `SELECT m.id AS member_id, b.id, b.title, b.course, b.status, b.mentor_uid, b.total_sessions, b.start_time, b.days, b.duration_min, b.meeting_link
        FROM batch_members m JOIN batches b ON b.id = m.batch_id
       WHERE m.uid = ? ORDER BY b.start_date DESC LIMIT 20`, [req.user!.uid]);
   const now = new Date();
@@ -119,6 +120,7 @@ batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
         course: b.course,
         status: b.status,
         mentorName: b.mentor_uid ? names.get(b.mentor_uid) ?? null : null,
+        meetingLink: b.status === "active" ? b.meeting_link ?? null : null,
         progress: progressOf(list, now),
         attendance: { attended, missed: recorded.length - attended },
         sessions: mySessions,
@@ -151,6 +153,7 @@ async function batchDetail(batch: Row, opts: { withContact: boolean }) {
     course: batch.course,
     status: batch.status,
     startTime: batch.start_time,
+    meetingLink: batch.status === "active" ? batch.meeting_link ?? null : null,
     days: String(batch.days).split(","),
     durationMin: batch.duration_min,
     progress: progressOf(list, now),
@@ -260,6 +263,106 @@ batchesAdminRouter.get("/batches", wrap(async (_req, res) => {
   });
 }));
 
+const isHttpsLink = (l: string) => /^https:\/\//i.test(l);
+
+type LinkBatch = { id: number; title: string; days: string; start_time: string; duration_min: number; meeting_link: string | null };
+
+function linkEmailText(name: string, b: LinkBatch) {
+  const first = (name || "").trim().split(/\s+/)[0] || "there";
+  const days = b.days.split(",").map(d => d.charAt(0).toUpperCase() + d.slice(1)).join(", ");
+  return [
+    `Hi ${first},`,
+    "",
+    `Here is the daily class link for ${b.title}.`,
+    "",
+    `Join: ${b.meeting_link}`,
+    "",
+    `Classes: ${days} at ${b.start_time} IST, ${b.duration_min} minutes. The same link works every day.`,
+    "Please join a few minutes early. Reply to this email if you have any trouble joining.",
+    "",
+    "Widgetry Academy",
+  ].join("\n");
+}
+
+/**
+ * Emails the batch's current link to each student who has not received this exact link yet.
+ * With onlyMemberId, only that student is considered (used when a student is added).
+ * A student's record is updated only after their email is sent, so a failed send is retried on the next save.
+ */
+async function sendMeetingLink(batch: LinkBatch, onlyMemberId?: number): Promise<{ sent: number; failed: number; notConfigured: boolean }> {
+  if (!batch.meeting_link) return { sent: 0, failed: 0, notConfigured: false };
+  const members = await query<Row>(
+    `SELECT id, name, email, link_sent FROM batch_members WHERE batch_id = ?${onlyMemberId ? " AND id = ?" : ""}`,
+    onlyMemberId ? [batch.id, onlyMemberId] : [batch.id]);
+  const due = members.filter(m => m.link_sent !== batch.meeting_link);
+  if (!due.length) return { sent: 0, failed: 0, notConfigured: false };
+  if (!canSendMail()) return { sent: 0, failed: due.length, notConfigured: true };
+  let sent = 0, failed = 0;
+  for (const m of due) {
+    try {
+      await sendMail({
+        to: m.email,
+        subject: `Daily class link: ${batch.title}`,
+        text: linkEmailText(m.name, batch),
+        replyTo: "kishantechdev@gmail.com",
+      });
+      await exec("UPDATE batch_members SET link_sent = ? WHERE id = ?", [batch.meeting_link, m.id]);
+      sent++;
+    } catch (e: any) {
+      console.warn(`[batches] link email to member ${m.id} failed: ${e?.message}`);
+      failed++;
+    }
+  }
+  return { sent, failed, notConfigured: false };
+}
+
+type MentorBatch = LinkBatch & { mentor_name: string | null; mentor_email: string | null; mentor_link_sent: string | null };
+
+function mentorEmailText(b: MentorBatch) {
+  const first = (b.mentor_name || "").trim().split(/\s+/)[0] || "there";
+  const days = b.days.split(",").map(d => d.charAt(0).toUpperCase() + d.slice(1)).join(", ");
+  return [
+    `Hi ${first},`,
+    "",
+    `Here is the daily class link for ${b.title}, the batch you are mentoring.`,
+    "",
+    `Join: ${b.meeting_link}`,
+    "",
+    `Classes: ${days} at ${b.start_time} IST, ${b.duration_min} minutes. The same link works every day.`,
+    "Please join a few minutes early. Reply to this email if you have any trouble joining.",
+    "",
+    "Widgetry Academy",
+  ].join("\n");
+}
+
+/** Emails the batch's link to its mentor, once per link. Does nothing without a mentor email or a link. */
+async function sendMentorLink(batchId: number): Promise<{ sent: number; failed: number; notConfigured: boolean }> {
+  const [b] = await query<MentorBatch>(
+    "SELECT id, title, days, start_time, duration_min, meeting_link, mentor_name, mentor_email, mentor_link_sent FROM batches WHERE id = ?", [batchId]);
+  if (!b || !b.meeting_link || !b.mentor_email || b.mentor_link_sent === b.meeting_link) return { sent: 0, failed: 0, notConfigured: false };
+  if (!canSendMail()) return { sent: 0, failed: 1, notConfigured: true };
+  try {
+    await sendMail({
+      to: b.mentor_email,
+      subject: `Daily class link (mentor): ${b.title}`,
+      text: mentorEmailText(b),
+      replyTo: "kishantechdev@gmail.com",
+    });
+    await exec("UPDATE batches SET mentor_link_sent = ? WHERE id = ?", [b.meeting_link, batchId]);
+    return { sent: 1, failed: 0, notConfigured: false };
+  } catch (e: any) {
+    console.warn(`[batches] mentor link email for batch ${batchId} failed: ${e?.message}`);
+    return { sent: 0, failed: 1, notConfigured: false };
+  }
+}
+
+const optionalMentorEmail = (v: string | null | undefined) => {
+  if (!v) return null;
+  const e = v.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new HttpError(400, "Enter a valid mentor email.");
+  return e;
+};
+
 const createBatch = z.object({
   title: z.string().trim().min(2, "Enter a batch name").max(140),
   course: z.enum(DEMO_COURSES, { message: "Choose a course" }),
@@ -269,6 +372,9 @@ const createBatch = z.object({
   durationMin: z.coerce.number().int().min(30).max(360).default(120),
   totalSessions: z.coerce.number().int().min(1).max(30).default(10),
   mentorUid: z.string().trim().min(1).max(128).nullable().optional(),
+  meetingLink: z.string().trim().max(400).nullable().optional(),
+  mentorName: z.string().trim().max(120).nullable().optional(),
+  mentorEmail: z.string().trim().max(190).nullable().optional(),
 });
 
 batchesAdminRouter.post("/batches", wrap(async (req, res) => {
@@ -277,18 +383,23 @@ batchesAdminRouter.post("/batches", wrap(async (req, res) => {
     const [m] = await query<Row>("SELECT uid FROM interviewers WHERE uid = ? AND active = 1", [b.mentorUid]);
     if (!m) throw new HttpError(400, "Choose an active mentor from the Mentors tab.");
   }
+  const link = b.meetingLink || null;
+  if (link && !isHttpsLink(link)) throw new HttpError(400, "The meeting link must start with https://");
+  const mentorEmail = optionalMentorEmail(b.mentorEmail);
+  const mentorName = b.mentorName?.trim() || null;
   const starts = generateSessions(b.startDate, b.startTime, b.days, b.totalSessions);
   const id = await tx(async c => {
     const [r] = await c.execute(
-      "INSERT INTO batches (title, course, start_date, start_time, days, duration_min, total_sessions, mentor_uid) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      [b.title, b.course, b.startDate, b.startTime, b.days.join(","), b.durationMin, b.totalSessions, b.mentorUid ?? null]);
+      "INSERT INTO batches (title, course, start_date, start_time, days, duration_min, total_sessions, mentor_uid, meeting_link, mentor_name, mentor_email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [b.title, b.course, b.startDate, b.startTime, b.days.join(","), b.durationMin, b.totalSessions, b.mentorUid ?? null, link, mentorName, mentorEmail]);
     const batchId = (r as any).insertId as number;
     for (let i = 0; i < starts.length; i++) {
       await c.execute("INSERT INTO batch_sessions (batch_id, session_no, starts_at) VALUES (?, ?, ?)", [batchId, i + 1, starts[i]]);
     }
     return batchId;
   });
-  res.status(201).json({ ok: true, id });
+  const mentorMail = await sendMentorLink(id);
+  res.status(201).json({ ok: true, id, mentorMail });
 }));
 
 batchesAdminRouter.get("/batches/:id", wrap(async (req, res) => {
@@ -296,12 +407,16 @@ batchesAdminRouter.get("/batches/:id", wrap(async (req, res) => {
   if (!b) throw new HttpError(404, "Batch not found.");
   const detail = await batchDetail(b, { withContact: true });
   const names = await mentorNames(b.mentor_uid ? [b.mentor_uid] : []);
-  res.json({ ...detail, mentorUid: b.mentor_uid ?? null, mentorName: b.mentor_uid ? names.get(b.mentor_uid) ?? null : null });
+  res.json({ ...detail, mentorUid: b.mentor_uid ?? null, mentorName: b.mentor_uid ? names.get(b.mentor_uid) ?? null : null,
+    batchMentorName: b.mentor_name ?? null, batchMentorEmail: b.mentor_email ?? null });
 }));
 
 const updateBatch = z.object({
   title: z.string().trim().min(2).max(140).optional(),
   mentorUid: z.string().trim().min(1).max(128).nullable().optional(),
+  meetingLink: z.string().trim().max(400).nullable().optional(),
+  mentorName: z.string().trim().max(120).nullable().optional(),
+  mentorEmail: z.string().trim().max(190).nullable().optional(),
   status: z.enum(["active", "cancelled"]).optional(),
 });
 
@@ -315,9 +430,22 @@ batchesAdminRouter.post("/batches/:id", wrap(async (req, res) => {
     if (!m) throw new HttpError(400, "Choose an active mentor from the Mentors tab.");
   }
   if (body.title !== undefined) await exec("UPDATE batches SET title = ? WHERE id = ?", [body.title, id]);
+  if (body.meetingLink !== undefined) {
+    const link = body.meetingLink || null;
+    if (link && !isHttpsLink(link)) throw new HttpError(400, "The meeting link must start with https://");
+    await exec("UPDATE batches SET meeting_link = ? WHERE id = ?", [link, id]);
+  }
+  if (body.mentorName !== undefined) await exec("UPDATE batches SET mentor_name = ? WHERE id = ?", [body.mentorName?.trim() || null, id]);
+  if (body.mentorEmail !== undefined) await exec("UPDATE batches SET mentor_email = ? WHERE id = ?", [optionalMentorEmail(body.mentorEmail), id]);
   if (body.mentorUid !== undefined) await exec("UPDATE batches SET mentor_uid = ? WHERE id = ?", [body.mentorUid, id]);
   if (body.status !== undefined) await exec("UPDATE batches SET status = ? WHERE id = ?", [body.status, id]);
-  res.json({ ok: true });
+  let mail = { sent: 0, failed: 0, notConfigured: false };
+  if (body.meetingLink) {
+    const [fresh] = await query<LinkBatch>("SELECT id, title, days, start_time, duration_min, meeting_link FROM batches WHERE id = ?", [id]);
+    mail = await sendMeetingLink(fresh);
+  }
+  const mentorMail = await sendMentorLink(id);
+  res.json({ ok: true, mail, mentorMail });
 }));
 
 const memberBody = z.object({
@@ -330,13 +458,15 @@ const memberBody = z.object({
 batchesAdminRouter.post("/batches/:id/members", wrap(async (req, res) => {
   const batchId = ID.parse(req.params.id);
   const body = memberBody.parse(req.body ?? {});
-  const [b] = await query<Row>("SELECT id FROM batches WHERE id = ?", [batchId]);
+  const [b] = await query<LinkBatch>("SELECT id, title, days, start_time, duration_min, meeting_link FROM batches WHERE id = ?", [batchId]);
   if (!b) throw new HttpError(404, "Batch not found.");
   try {
     const r = await exec(
       "INSERT INTO batch_members (batch_id, email, name, phone, demo_id) VALUES (?, ?, ?, ?, ?)",
       [batchId, body.email, body.name, body.phone, body.demoId ?? null]);
-    res.status(201).json({ ok: true, id: Number(r.insertId) });
+    const memberId = Number(r.insertId);
+    const mail = await sendMeetingLink(b, memberId);
+    res.status(201).json({ ok: true, id: memberId, mail });
   } catch (e: any) {
     if (e?.code === "ER_DUP_ENTRY") throw new HttpError(409, "This student is already in this batch.");
     throw e;
@@ -347,6 +477,17 @@ batchesAdminRouter.delete("/batches/:id/members/:memberId", wrap(async (req, res
   const r = await exec("DELETE FROM batch_members WHERE id = ? AND batch_id = ?", [ID.parse(req.params.memberId), ID.parse(req.params.id)]);
   if (!r.affectedRows) throw new HttpError(404, "Student not found in this batch.");
   res.json({ ok: true });
+}));
+
+// Sends the batch's current link to every student again (clears their "sent" record first).
+batchesAdminRouter.post("/batches/:id/resend-link", wrap(async (req, res) => {
+  const id = ID.parse(req.params.id);
+  const [b] = await query<LinkBatch>("SELECT id, title, days, start_time, duration_min, meeting_link FROM batches WHERE id = ?", [id]);
+  if (!b) throw new HttpError(404, "Batch not found.");
+  if (!b.meeting_link) throw new HttpError(400, "Save a meeting link for this batch first.");
+  await exec("UPDATE batch_members SET link_sent = NULL WHERE batch_id = ?", [id]);
+  const mail = await sendMeetingLink(b);
+  res.json({ ok: true, mail });
 }));
 
 batchesAdminRouter.post("/batches/:batchId/sessions/:sessionId/attendance", wrap(async (req, res) => {

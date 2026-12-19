@@ -196,6 +196,15 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 .bt-members{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .bt-members li{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;font-size:14px}
 @media (max-width:760px){.bt-grid2,.bt-grid3{grid-template-columns:1fr}}
+.bt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:16px 0 4px}
+.bt-card{border:1px solid #dfe6e3;border-radius:14px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:10px}
+.bt-card h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#5b6b66}
+.bt-card label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#33413d}
+.bt-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:auto}
+.bt-card-foot .row{display:flex;gap:8px;flex-wrap:wrap}
+.bt-status{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.bt-status.on{background:#dff4ea;color:#0f6b56}
+.bt-status.off{background:#eceaea;color:#5b5b5b}
 </style>
 </head>
 <body>
@@ -485,7 +494,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <div class="bt-admin-top">
       <div>
         <h2 style="font-family:Unbounded,sans-serif;font-size:18px;margin:0">Batches</h2>
-        <p class="small" style="margin:4px 0 0">Set up a batch, assign a mentor, add students, and track sessions and attendance. Mentors are managed in the <b>Mentors</b> tab.</p>
+        <p class="small" style="margin:4px 0 0">Set up a batch, assign a mentor, add students, and track sessions and attendance. Mentors are added in the <b>Interviews</b> tab.</p>
       </div>
       <div class="acts" style="justify-content:flex-end;gap:8px">
         <button class="btn small-btn" id="btNewToggle" type="button">New batch</button>
@@ -504,6 +513,9 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
         <label>First session date<input name="startDate" type="date" required></label>
         <label>Start time (India)<input name="startTime" type="time" required value="19:00"></label>
         <label>Mentor<select name="mentorId" id="btNewMentor"></select></label>
+        <label>Daily meeting link (optional)<input name="meetingLink" type="url" placeholder="https://meet.google.com/..."></label>
+        <label>Mentor name (optional)<input name="mentorName" type="text" maxlength="120" placeholder="e.g. Priya Sharma"></label>
+        <label>Mentor email (optional)<input name="mentorEmail" type="email" maxlength="190" placeholder="mentor@example.com"></label>
         <label>Sessions<input name="totalSessions" type="number" min="1" max="30" value="10" required></label>
         <label>Length (minutes)<input name="durationMin" type="number" min="30" max="360" step="15" value="120" required></label>
       </div>
@@ -1960,9 +1972,28 @@ async function btOpen(id) {
           <h3 id="btDetailTitle" style="margin:0;font-size:17px">${esc(d.title)}</h3>
           <div class="bt-row-meta"><span>${esc(BT_COURSE[d.course] || d.course)}</span><span>${esc(btDays(d.days))} · ${esc(d.startTime)} IST</span><span>${d.members.length} student${d.members.length === 1 ? "" : "s"}</span></div>
         </div>
-        <div class="acts" style="justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0">
-          <label style="min-width:200px">Mentor<select id="btMentorSel">${btMentorOptions(d.mentorUid)}</select></label>
-          <button class="btn ghost small-btn" type="button" id="btStatusBtn" data-status="${d.status === "cancelled" ? "active" : "cancelled"}">${d.status === "cancelled" ? "Reactivate batch" : "Cancel batch"}</button>
+        <span class="bt-status ${d.status === "cancelled" ? "off" : "on"}">${d.status === "cancelled" ? "Cancelled" : "Active"}</span>
+      </div>
+      <div class="bt-cards">
+        <div class="bt-card">
+          <h4>Mentor</h4>
+          <label>Assigned mentor<select id="btMentorSel">${btMentorOptions(d.mentorUid)}</select></label>
+          <label>Mentor name<input id="btMentorName" type="text" maxlength="120" value="${esc(d.batchMentorName || "")}" placeholder="Full name"></label>
+          <label>Mentor email<input id="btMentorEmail" type="email" maxlength="190" value="${esc(d.batchMentorEmail || "")}" placeholder="mentor@example.com"></label>
+          <div class="bt-card-foot"><span class="small">The link is emailed to the mentor when you save.</span><button class="btn small-btn" type="button" id="btMentorSave">Save mentor</button></div>
+        </div>
+        <div class="bt-card">
+          <h4>Daily meeting link</h4>
+          <label>Meeting link<input id="btMeetingLink" type="url" value="${esc(d.meetingLink || "")}" placeholder="https://meet.google.com/..."></label>
+          <div class="bt-card-foot">
+            <span class="small">Saving emails every student and the mentor.</span>
+            <div class="row"><button class="btn ghost small-btn" type="button" id="btMeetingResend" title="Email the current link to every student in this batch">Resend to all</button><button class="btn small-btn" type="button" id="btMeetingSave">Save link</button></div>
+          </div>
+        </div>
+        <div class="bt-card">
+          <h4>Batch</h4>
+          <p class="small" style="margin:0">${d.status === "cancelled" ? "This batch is cancelled. Students and mentors can't see it, and no emails are sent." : "This batch is running. Cancel it to hide it from students and mentors."}</p>
+          <div class="bt-card-foot"><span></span><button class="btn ghost small-btn" type="button" id="btStatusBtn" data-status="${d.status === "cancelled" ? "active" : "cancelled"}">${d.status === "cancelled" ? "Reactivate batch" : "Cancel batch"}</button></div>
         </div>
       </div>
       <div style="margin:14px 0">${progressHtml(d.progress, d.sessions.length)}</div>
@@ -2010,6 +2041,8 @@ $("btNewForm").addEventListener("submit", async e => {
     const r = await japi("/admin/batches", { method: "POST", body: {
       title: f.title.value.trim(), course: f.course.value, startDate: f.startDate.value, startTime: f.startTime.value,
       days, totalSessions: Number(f.totalSessions.value), durationMin: Number(f.durationMin.value), mentorUid: mentor || null,
+      meetingLink: f.meetingLink.value.trim() || null,
+      mentorName: f.mentorName.value.trim() || null, mentorEmail: f.mentorEmail.value.trim() || null,
     } });
     f.reset();
     f.startTime.value = "19:00";
@@ -2043,6 +2076,37 @@ $("btDetail").addEventListener("change", async e => {
   if (e.target.id !== "btMentorSel") return;
   try {
     await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorUid: e.target.value || null } });
+    await btLoad();
+  } catch (err) { alert(err.message); }
+});
+
+$("btDetail").addEventListener("click", async e => {
+  if (e.target.id === "btMentorSave") {
+    try {
+      const r = await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorName: $("btMentorName").value.trim() || null, mentorEmail: $("btMentorEmail").value.trim() || null } });
+      const m = r.mentorMail || { sent: 0, failed: 0, notConfigured: false };
+      alert(m.notConfigured ? "Mentor saved. Email is not set up on this server, so no email was sent."
+        : m.sent ? "Mentor saved. Emailed the link to the mentor." : m.failed ? "Mentor saved, but the email failed. Check the link and the mentor email, then try again." : "Mentor saved.");
+      await btLoad();
+    } catch (err) { alert(err.message); }
+    return;
+  }
+  if (e.target.id === "btMeetingResend") {
+    if (!confirm("Email the current meeting link to every student in this batch?")) return;
+    try {
+      const r = await japi(`/admin/batches/${btState.openId}/resend-link`, { method: "POST", body: {} });
+      const m = r.mail || { sent: 0, failed: 0, notConfigured: false };
+      alert(m.notConfigured ? "Email is not set up on this server, so no emails were sent."
+        : `Emailed ${m.sent} student${m.sent === 1 ? "" : "s"}${m.failed ? `, ${m.failed} failed` : ""}.`);
+    } catch (err) { alert(err.message); }
+    return;
+  }
+  if (e.target.id !== "btMeetingSave") return;
+  try {
+    const r = await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { meetingLink: $("btMeetingLink").value.trim() || null } });
+    const m = r.mail || { sent: 0, failed: 0, notConfigured: false };
+    alert(m.notConfigured ? "Link saved. Email is not set up on this server, so no emails were sent."
+      : `Link saved. Emailed ${m.sent} student${m.sent === 1 ? "" : "s"}${m.failed ? `, ${m.failed} failed` : ""}.`);
     await btLoad();
   } catch (err) { alert(err.message); }
 });

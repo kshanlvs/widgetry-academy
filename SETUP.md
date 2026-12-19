@@ -365,6 +365,32 @@ Before going live:
 | `/firestore.rules` | Security rules |
 | `/firebase.json` | Firebase config |
 
+## 🌍 Environments (dev, staging, production)
+
+| | Local (dev) | Staging | Production |
+|---|---|---|---|
+| Branch | any feature branch | `develop` | `main` |
+| Website | `localhost` (served by jobs-api or `npx serve public`) | Hosting channel `staging` (`…--staging-….web.app`) | `widgetryacademy.in` |
+| API | `localhost:8080` | Railway environment `staging`, `api-staging.widgetryacademy.in` | Railway environment `production`, `api.widgetryacademy.in` |
+| Database | local MariaDB/MySQL (`widgetry_jobs`) | TiDB database `widgetry_staging` | TiDB database `widgetry_jobs` |
+| Firebase | `flutter-in-10-days` (shared) | `flutter-in-10-days` (shared, see warning) | `flutter-in-10-days` |
+
+**Flow:** feature branch → PR into `develop` → CI passes → auto-deploys to staging → test → PR `develop` → `main` → CI passes → auto-deploys to production.
+
+**Warning:** staging shares the Firebase project with production, so staging logins and Firestore writes reach production data. Use test accounts only on staging, and never run destructive admin actions there.
+
+### One-time setup (dashboards)
+
+1. **TiDB Cloud:** in the existing cluster, create the database `widgetry_staging`. Use the same user, or a user restricted to that database.
+2. **Railway:** in the `widgetry-academy` project, create an environment `staging` (duplicate of production). Connect its API service to the `develop` branch. Set its variables: `DB_NAME=widgetry_staging`, the same `DB_*` values as production, `MIGRATE_ON_START=1`, its own `ADMIN_UIDS`, and `MAIL_FROM`. Give it the domain `api-staging.widgetryacademy.in`. Production stays on `main`.
+3. **GitHub:** Settings → Environments → create `staging`. Add the variable `STAGING_API_URL` = `https://api-staging.widgetryacademy.in/api`. The existing `FIREBASE_SERVICE_ACCOUNT` secret is reused.
+4. **Firebase Auth:** add the staging channel host (`…--staging-….web.app`) to Authentication → Settings → Authorized domains, so Google sign-in works on staging.
+5. **Protect `main`:** require CI and a pull request before merging, so nothing reaches production without a passing staging test.
+
+### Migrations
+
+Migrations run automatically when the API starts (`MIGRATE_ON_START=1`). Staging runs them first on its own database, so test a migration on staging before the production merge. A migration that fails midway can leave a partial change: MySQL/TiDB DDL is not rolled back, so check `schema_migrations` after any failure.
+
 ## ✨ Next Steps
 
 1. Deploy to Firebase: `firebase deploy`
