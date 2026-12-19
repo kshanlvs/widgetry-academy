@@ -201,7 +201,7 @@ jobs:
           grep -q "$STAGING_API_URL" staging-site/jobs-api-url.js
           node -e 'const f=require("./firebase.json"); f.hosting.public="staging-site"; require("fs").writeFileSync("firebase.staging.json", JSON.stringify(f,null,2))'
           # Channel deploys address hosting targets by name: map "web" to the live site
-          node -e 'const r=require("./.firebaserc"); r.targets={"flutter-in-10-days":{hosting:{web:["widgetry-academy"]}}}; require("fs").writeFileSync(".firebaserc", JSON.stringify(r,null,2))'
+          jq '.targets = {"flutter-in-10-days": {"hosting": {"web": ["widgetry-academy"]}}}' .firebaserc > .firebaserc.tmp && mv .firebaserc.tmp .firebaserc && cat .firebaserc
       - name: Firebase credentials
         run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > /tmp/firebase-key.json
       - name: Publish to the staging channel (expires after 30 days)
