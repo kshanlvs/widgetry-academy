@@ -1,7 +1,8 @@
 -- Batch mentors now come from the existing mentor directory (interviewers, managed in the admin Mentors tab),
 -- instead of a separate teaching_mentors list. A mentor is one account: no second add, no email matching.
 
-ALTER TABLE batches ADD COLUMN mentor_uid VARCHAR(128) NULL AFTER course;
+-- Same collation as interviewers.uid, or the foreign key below is rejected (ER_FK_INCOMPATIBLE_COLUMNS)
+ALTER TABLE batches ADD COLUMN mentor_uid VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL AFTER course;
 
 -- Carry over any batch that already has a mentor who is in the directory
 UPDATE batches b
