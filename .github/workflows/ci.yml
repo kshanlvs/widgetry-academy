@@ -200,6 +200,8 @@ jobs:
           sed -i "s#https://api.widgetryacademy.in/api#${STAGING_API_URL}#" staging-site/jobs-api-url.js
           grep -q "$STAGING_API_URL" staging-site/jobs-api-url.js
           node -e 'const f=require("./firebase.json"); f.hosting.public="staging-site"; require("fs").writeFileSync("firebase.staging.json", JSON.stringify(f,null,2))'
+          # Channel deploys address hosting targets by name: map "web" to the live site
+          node -e 'const r=require("./.firebaserc"); r.targets={"flutter-in-10-days":{hosting:{web:["widgetry-academy"]}}}; require("fs").writeFileSync(".firebaserc", JSON.stringify(r,null,2))'
       - name: Firebase credentials
         run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > /tmp/firebase-key.json
       - name: Publish to the staging channel (expires after 30 days)
@@ -207,7 +209,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: /tmp/firebase-key.json
         run: |
           set -o pipefail
-          firebase hosting:channel:deploy staging --site widgetry-academy --config firebase.staging.json --project flutter-in-10-days --expires 30d 2>&1 | tee /tmp/deploy-staging.log || {
+          firebase hosting:channel:deploy staging --only web --config firebase.staging.json --project flutter-in-10-days --expires 30d 2>&1 | tee /tmp/deploy-staging.log || {
             grep -iE "error|denied|permission|not found|invalid" /tmp/deploy-staging.log | tail -8 | while read -r l; do echo "::error::$l"; done
             exit 1
           }
