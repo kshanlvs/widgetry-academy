@@ -2,6 +2,7 @@
 // A certificate is only "authentic" if its id is in our database AND its signature matches the stored details.
 // A PDF someone else makes, with an id we never issued, fails the lookup.
 import { createHmac, randomInt } from "node:crypto";
+import path from "node:path";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import PDFDocument from "pdfkit";
@@ -45,7 +46,7 @@ async function eligibility(batchId: number) {
        (SELECT COUNT(*) FROM batch_attendance a JOIN batch_sessions s ON s.id = a.session_id
           WHERE a.member_id = m.id AND s.status = 'held' AND a.status IN ('present','late')) AS attended,
        (SELECT COUNT(*) FROM batch_sessions s WHERE s.batch_id = b.id AND s.status <> 'cancelled') AS total_sessions,
-       b.id AS batch_id, b.title AS batch_title, b.course, b.status AS batch_status,
+       b.id AS batch_id, b.title AS batch_title, b.course, b.status AS batch_status, b.duration_min, b.total_sessions AS batch_sessions,
        DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_s,
        (SELECT DATE_FORMAT(CONVERT_TZ(MAX(s.starts_at), '+00:00', '+05:30'), '%Y-%m-%d') FROM batch_sessions s WHERE s.batch_id = b.id) AS end_s,
        c.id AS cert_id, c.status AS cert_status
@@ -70,30 +71,136 @@ async function eligibility(batchId: number) {
   });
 }
 
-export function renderPdf(p: { id: string; name: string; course: string; batchTitle: string; startS: string; endS: string; verifyUrl: string; qr: Buffer }): Promise<Buffer> {
+const COURSE_TITLE: Record<string, string> = {
+  "flutter-10-days": "Mobile App Development with Flutter",
+  "bloc-crash-course": "Bloc Crash Course: State Management in Flutter",
+  "flutter-clean-architecture": "Flutter, Bloc & Clean Architecture",
+};
+const COURSE_SKILLS: Record<string, string[]> = {
+  "flutter-10-days": ["Dart", "UI Widgets", "REST APIs", "Navigation", "Firebase", "App Release"],
+  "bloc-crash-course": ["Bloc", "Cubit", "Events & States", "Testing", "Streams"],
+  "flutter-clean-architecture": ["Clean Architecture", "Bloc", "Repositories", "Use Cases", "Testing"],
+};
+const ASSET_DIR = path.join(process.cwd(), "assets", "certificate");
+const PDF_COLOURS = { deep: "#0C2A23", accent: "#0F6B56", gold: "#C98A00", paper: "#FFFDF7", ink: "#14231D", body: "#2B3D35", muted: "#56695F", line: "#D8E2DC", chip: "#3B5249" };
+
+export type CertPdf = { id: string; name: string; course: string; batchTitle: string; startS: string; endS: string; hours: number; verifyUrl: string; qr: Buffer; sample?: boolean };
+
+/** Renders the certificate in the website's sample design. sample: true adds the SAMPLE watermark (for previews only). */
+export function renderPdf(p: CertPdf): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 50 });
+    const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 0, autoFirstPage: true });
     const chunks: Buffer[] = [];
     doc.on("data", (c: Buffer) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
-    const W = doc.page.width, H = doc.page.height;
-    doc.rect(18, 18, W - 36, H - 36).lineWidth(3).strokeColor("#0C2A23").stroke();
-    doc.rect(28, 28, W - 56, H - 56).lineWidth(0.6).strokeColor("#3FC79F").stroke();
-    doc.fillColor("#0F6B56").font("Helvetica-Bold").fontSize(12).text("WIDGETRY ACADEMY", 0, 70, { align: "center", characterSpacing: 3 });
-    doc.fillColor("#0C2A23").font("Helvetica-Bold").fontSize(34).text("Certificate of Completion", 0, 100, { align: "center" });
-    doc.fillColor("#4F6359").font("Helvetica").fontSize(13).text("This certifies that", 0, 160, { align: "center" });
-    doc.fillColor("#0E1F1A").font("Helvetica-Bold").fontSize(30).text(p.name, 0, 185, { align: "center" });
-    doc.fillColor("#4F6359").font("Helvetica").fontSize(13).text(
-      `has successfully completed ${p.course}, ${p.batchTitle}`, 0, 235, { align: "center" });
-    doc.text(`${p.startS} to ${p.endS}`, 0, 254, { align: "center" });
-    doc.fillColor("#0E1F1A").font("Helvetica").fontSize(10).text(`Certificate ID: ${p.id}`, 70, H - 120);
-    doc.fillColor("#4F6359").fontSize(9).text(`Verify this certificate at ${p.verifyUrl}`, 70, H - 104, { width: 380 });
-    doc.image(p.qr, W - 170, H - 180, { width: 100, height: 100 });
-    doc.fillColor("#4F6359").fontSize(9).text("Scan to verify", W - 180, H - 72, { width: 120, align: "center" });
-    doc.moveTo(W / 2 - 110, H - 215).lineTo(W / 2 + 110, H - 215).lineWidth(0.8).strokeColor("#4F6359").stroke();
-    doc.fillColor("#0E1F1A").font("Helvetica-Bold").fontSize(12).text("Kishan Kumar Sharma", W / 2 - 150, H - 207, { width: 300, align: "center" });
-    doc.fillColor("#4F6359").font("Helvetica").fontSize(10).text("Founder, Widgetry Academy", W / 2 - 150, H - 192, { width: 300, align: "center" });
+    doc.registerFont("Unbounded", path.join(ASSET_DIR, "Unbounded-Regular.ttf"));
+    doc.registerFont("Unbounded-Bold", path.join(ASSET_DIR, "Unbounded-Bold.ttf"));
+    doc.registerFont("DM", path.join(ASSET_DIR, "DMSans-Regular.ttf"));
+    doc.registerFont("DM-Medium", path.join(ASSET_DIR, "DMSans-Medium.ttf"));
+    doc.registerFont("DM-Bold", path.join(ASSET_DIR, "DMSans-Bold.ttf"));
+    doc.registerFont("Mono", path.join(ASSET_DIR, "JetBrainsMono-Regular.ttf"));
+    doc.registerFont("Script", path.join(ASSET_DIR, "DancingScript-Bold.ttf"));
+
+    const W = doc.page.width, H = doc.page.height;           // 841.89 x 595.28
+    const u = W / 760;                                       // the website's design is drawn on a 760-unit width
+    const C = PDF_COLOURS;
+
+    // Paper, stripes and the double border
+    doc.rect(0, 0, W, H).fill(C.paper);
+    doc.save();
+    doc.rect(u * 26, u * 26, W - u * 52, H - u * 52).clip();
+    doc.opacity(0.04);
+    for (let x = -H; x < W + H; x += u * 14) {
+      doc.moveTo(x, 0).lineTo(x + H, H).lineWidth(u * 2).strokeColor(C.accent).stroke();
+    }
+    doc.restore();
+    const bx = u * 26 + u * 3;
+    doc.rect(bx, bx, W - 2 * bx, H - 2 * bx).lineWidth(u * 2).strokeColor(C.accent).stroke();
+    const ox = bx + u * 9;
+    doc.rect(ox, ox, W - 2 * ox, H - 2 * ox).lineWidth(u * 1).strokeColor(C.gold).stroke();
+
+    const padX = u * 44 + ox, padTop = u * 30 + ox;
+    const left = padX, right = W - padX;
+
+    // Top row: brand on the left, certificate ID and verify QR on the right
+    doc.image(path.join(ASSET_DIR, "logo.png"), left, padTop, { width: u * 38, height: u * 38 });
+    doc.fillColor(C.deep).font("Unbounded-Bold").fontSize(u * 15).text("Widgetry Academy", left + u * 48, padTop + u * 4, { lineBreak: false });
+    doc.fillColor(C.muted).font("Mono").fontSize(u * 8).text("LEARN · BUILD · SHIP", left + u * 48, padTop + u * 24, { lineBreak: false, characterSpacing: u * 2 });
+    doc.fillColor(C.muted).font("Mono").fontSize(u * 10).text(`Certificate ID\n${p.id}`, right - u * 240, padTop + u * 2, { width: u * 240, align: "right", lineGap: u * 2 });
+    doc.image(p.qr, right - u * 46, padTop + u * 34, { width: u * 46, height: u * 46 });
+    doc.fillColor(C.muted).font("DM").fontSize(u * 7.5).text("Verify this certificate", right - u * 150, padTop + u * 84, { width: u * 104, align: "right" });
+
+    // Middle block (fixed positions so nothing collides with the footer)
+    const cx = W / 2;
+    const C_W = right - padX;
+    doc.fillColor(C.gold).font("Mono").fontSize(u * 11).text("CERTIFICATE OF COMPLETION", 0, u * 0 + 172, { align: "center", width: W, characterSpacing: u * 2.6, lineBreak: false });
+    const title = COURSE_TITLE[p.course] || p.course;
+    doc.fillColor(C.deep).font("Unbounded-Bold").fontSize(u * 23).text(title, padX, 188, { width: C_W, align: "center", lineBreak: false });
+    doc.fillColor(C.muted).font("DM").fontSize(u * 13).text("This certificate is proudly presented to", padX, 224, { width: C_W, align: "center", lineBreak: false });
+    doc.fillColor(C.accent).font("Unbounded-Bold").fontSize(u * 30).text(p.name, padX, 242, { width: C_W, align: "center", lineBreak: false });
+    doc.moveTo(cx - u * 230, 288).lineTo(cx + u * 230, 288).lineWidth(u * 1.5).strokeColor(C.line).stroke();
+
+    // Body: two centred lines, the hours in bold (measured, so the bold part centres correctly)
+    const bodyLine1Lead = "for completing ";
+    const bodyLine1Bold = `${p.hours} hours of hands-on, instructor-led training`;
+    const bodyLine2 = "in cross-platform mobile app development and delivering a working app as a capstone project.";
+    const bodySize = u * 13.5;
+    doc.font("DM").fontSize(bodySize);
+    const wLead = doc.widthOfString(bodyLine1Lead);
+    doc.font("DM-Bold").fontSize(bodySize);
+    const wBold = doc.widthOfString(bodyLine1Bold);
+    let bx1 = cx - (wLead + wBold) / 2;
+    doc.font("DM").fontSize(bodySize).fillColor(C.body).text(bodyLine1Lead, bx1, 302, { lineBreak: false });
+    doc.font("DM-Bold").fillColor(C.deep).text(bodyLine1Bold, bx1 + wLead, 302, { lineBreak: false });
+    doc.font("DM").fillColor(C.body).text(bodyLine2, padX, 320, { width: C_W, align: "center", lineBreak: false });
+
+    // Skill chips, centred
+    const skills = COURSE_SKILLS[p.course] || [];
+    if (skills.length) {
+      doc.font("Mono").fontSize(u * 10);
+      const gap = u * 6, padChip = u * 8;
+      const widths = skills.map(sk => doc.widthOfString(sk) + padChip * 2);
+      const total = widths.reduce((acc, v) => acc + v, 0) + gap * (skills.length - 1);
+      let x = cx - total / 2;
+      const y = 350;
+      skills.forEach((sk, i) => {
+        doc.roundedRect(x, y, widths[i], u * 17, u * 5).lineWidth(u * 1).fillAndStroke("#FFFFFF", C.line);
+        doc.fillColor(C.chip).text(sk, x, y + u * 4.5, { width: widths[i], align: "center", lineBreak: false });
+        x += widths[i] + gap;
+      });
+    }
+
+    // Footer: signature, seal, date
+    const footY = 436;
+    const colW = (right - left - u * 40) / 3;
+    doc.fillColor(C.deep).font("Script").fontSize(u * 26).text("Kishan Sharma", left, footY, { width: colW, align: "left", lineBreak: false });
+    doc.moveTo(left, footY + u * 32).lineTo(left + colW, footY + u * 32).lineWidth(u * 1).strokeColor("#9FB2A8").stroke();
+    doc.fillColor(C.deep).font("DM-Bold").fontSize(u * 12).text("Kishan Kumar Sharma, MCA", left, footY + u * 38, { width: colW, lineBreak: false });
+    doc.fillColor(C.muted).font("DM").fontSize(u * 10.5).text("Mentor · Senior Software Engineer", left, footY + u * 54, { width: colW, lineBreak: false });
+
+    const sealR = u * 40, sealX = W / 2, sealY = footY + u * 24;
+    const grad = doc.radialGradient(sealX - sealR * 0.3, sealY - sealR * 0.4, 2, sealX, sealY, sealR);
+    grad.stop(0, "#FFCF4D").stop(0.7, "#C98A00").stop(1, "#C98A00");
+    doc.circle(sealX, sealY, sealR + u * 4).fill(C.paper);
+    doc.circle(sealX, sealY, sealR).fill(grad);
+    doc.fillColor("#3A2800").font("Unbounded-Bold").fontSize(u * 20).text(String(p.hours), sealX - sealR, sealY - u * 17, { width: sealR * 2, align: "center", lineBreak: false });
+    doc.fontSize(u * 9).text("HOURS", sealX - sealR, sealY + u * 6, { width: sealR * 2, align: "center", lineBreak: false });
+    doc.text("HANDS-ON", sealX - sealR, sealY + u * 17, { width: sealR * 2, align: "center", lineBreak: false });
+
+    const dateText = new Date(p.endS + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const rx = right - colW;
+    doc.fillColor(C.deep).font("Mono").fontSize(u * 13).text(dateText, rx, footY + u * 10, { width: colW, align: "right", lineBreak: false });
+    doc.moveTo(rx, footY + u * 32).lineTo(right, footY + u * 32).lineWidth(u * 1).strokeColor("#9FB2A8").stroke();
+    doc.fillColor(C.deep).font("DM-Bold").fontSize(u * 12).text("Date of completion", rx, footY + u * 38, { width: colW, align: "right", lineBreak: false });
+    doc.fillColor(C.muted).font("DM").fontSize(u * 10.5).text(p.sample ? "Sample" : "Kolkata, India", rx, footY + u * 54, { width: colW, align: "right", lineBreak: false });
+
+    if (p.sample) {
+      doc.save();
+      doc.opacity(0.1).fillColor("#D64545").font("Unbounded-Bold").fontSize(u * 120).rotate(-18, { origin: [W / 2, H / 2] })
+        .text("SAMPLE", 0, H / 2 - u * 70, { width: W, align: "center", lineBreak: false });
+      doc.restore();
+    }
     doc.end();
   });
 }
@@ -130,9 +237,10 @@ export async function issueCertificates(batchId: number) {
     const r = e._row;
     const verifyUrl = `${VERIFY_BASE}/verify.html?id=${id}`;
     const qr = await QRCode.toBuffer(verifyUrl, { margin: 1, width: 300 });
+    const hours = Math.round((Number(r.batch_sessions) * Number(r.duration_min)) / 60);
     const pdf = await renderPdf({
-      id, name: r.name, course: COURSE_LABEL[r.course] || r.course, batchTitle: r.batch_title,
-      startS: r.start_s, endS: r.end_s, verifyUrl, qr,
+      id, name: r.name, course: r.course, batchTitle: r.batch_title,
+      startS: r.start_s, endS: r.end_s, hours, verifyUrl, qr,
     });
     let mail: "sent" | "failed" | "not-configured" = "not-configured";
     if (canSendMail()) {
