@@ -1962,6 +1962,8 @@ async function btOpen(id) {
         </div>
         <div class="acts" style="justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0">
           <label style="min-width:200px">Mentor<select id="btMentorSel">${btMentorOptions(d.mentorUid)}</select></label>
+          <label style="min-width:260px">Daily meeting link<input id="btMeetingLink" type="url" value="${esc(d.meetingLink || "")}" placeholder="https://meet.google.com/..."></label>
+          <button class="btn ghost small-btn" type="button" id="btMeetingSave">Save link</button>
           <button class="btn ghost small-btn" type="button" id="btStatusBtn" data-status="${d.status === "cancelled" ? "active" : "cancelled"}">${d.status === "cancelled" ? "Reactivate batch" : "Cancel batch"}</button>
         </div>
       </div>
@@ -2043,6 +2045,14 @@ $("btDetail").addEventListener("change", async e => {
   if (e.target.id !== "btMentorSel") return;
   try {
     await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorUid: e.target.value || null } });
+    await btLoad();
+  } catch (err) { alert(err.message); }
+});
+
+$("btDetail").addEventListener("click", async e => {
+  if (e.target.id !== "btMeetingSave") return;
+  try {
+    await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { meetingLink: $("btMeetingLink").value.trim() || null } });
     await btLoad();
   } catch (err) { alert(err.message); }
 });

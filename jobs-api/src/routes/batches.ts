@@ -90,7 +90,7 @@ batchesRouter.use(["/me/batches", "/teaching"], (_req, res, next) => { res.set("
 batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
   await linkStudent(req);
   const mine = await query<Row>(
-    `SELECT m.id AS member_id, b.id, b.title, b.course, b.status, b.mentor_uid, b.total_sessions, b.start_time, b.days, b.duration_min
+    `SELECT m.id AS member_id, b.id, b.title, b.course, b.status, b.mentor_uid, b.total_sessions, b.start_time, b.days, b.duration_min, b.meeting_link
        FROM batch_members m JOIN batches b ON b.id = m.batch_id
       WHERE m.uid = ? ORDER BY b.start_date DESC LIMIT 20`, [req.user!.uid]);
   const now = new Date();
@@ -119,6 +119,7 @@ batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
         course: b.course,
         status: b.status,
         mentorName: b.mentor_uid ? names.get(b.mentor_uid) ?? null : null,
+        meetingLink: b.status === "active" ? b.meeting_link ?? null : null,
         progress: progressOf(list, now),
         attendance: { attended, missed: recorded.length - attended },
         sessions: mySessions,
@@ -151,6 +152,7 @@ async function batchDetail(batch: Row, opts: { withContact: boolean }) {
     course: batch.course,
     status: batch.status,
     startTime: batch.start_time,
+    meetingLink: batch.status === "active" ? batch.meeting_link ?? null : null,
     days: String(batch.days).split(","),
     durationMin: batch.duration_min,
     progress: progressOf(list, now),
@@ -302,6 +304,7 @@ batchesAdminRouter.get("/batches/:id", wrap(async (req, res) => {
 const updateBatch = z.object({
   title: z.string().trim().min(2).max(140).optional(),
   mentorUid: z.string().trim().min(1).max(128).nullable().optional(),
+  meetingLink: z.string().trim().max(400).nullable().optional(),
   status: z.enum(["active", "cancelled"]).optional(),
 });
 
@@ -315,6 +318,11 @@ batchesAdminRouter.post("/batches/:id", wrap(async (req, res) => {
     if (!m) throw new HttpError(400, "Choose an active mentor from the Mentors tab.");
   }
   if (body.title !== undefined) await exec("UPDATE batches SET title = ? WHERE id = ?", [body.title, id]);
+  if (body.meetingLink !== undefined) {
+    const link = body.meetingLink || null;
+    if (link && !/^https:\/\//i.test(link)) throw new HttpError(400, "The meeting link must start with https://");
+    await exec("UPDATE batches SET meeting_link = ? WHERE id = ?", [link, id]);
+  }
   if (body.mentorUid !== undefined) await exec("UPDATE batches SET mentor_uid = ? WHERE id = ?", [body.mentorUid, id]);
   if (body.status !== undefined) await exec("UPDATE batches SET status = ? WHERE id = ?", [body.status, id]);
   res.json({ ok: true });
