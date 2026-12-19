@@ -123,6 +123,7 @@
               <span class="bt-pill ${b.attendance.missed > b.attendance.attended ? 'bad' : ''}">Attended ${b.attendance.attended}${b.attendance.missed ? ' · missed ' + b.attendance.missed : ''}</span>
             </div>
             ${progressHtml(b.progress, b.sessions.length)}
+            ${b.meetingLink ? `<p><a class="btn small-btn" href="${escHtml(b.meetingLink)}" target="_blank" rel="noopener">Join today's class</a></p>` : ''}
             ${sessionDotsHtml(b.sessions)}
           </article>`).join('');
       } catch (e) { console.error('Could not load batch', e); }
