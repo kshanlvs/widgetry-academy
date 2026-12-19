@@ -505,6 +505,8 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
         <label>Start time (India)<input name="startTime" type="time" required value="19:00"></label>
         <label>Mentor<select name="mentorId" id="btNewMentor"></select></label>
         <label>Daily meeting link (optional)<input name="meetingLink" type="url" placeholder="https://meet.google.com/..."></label>
+        <label>Mentor name (optional)<input name="mentorName" type="text" maxlength="120" placeholder="e.g. Priya Sharma"></label>
+        <label>Mentor email (optional)<input name="mentorEmail" type="email" maxlength="190" placeholder="mentor@example.com"></label>
         <label>Sessions<input name="totalSessions" type="number" min="1" max="30" value="10" required></label>
         <label>Length (minutes)<input name="durationMin" type="number" min="30" max="360" step="15" value="120" required></label>
       </div>
@@ -1963,6 +1965,9 @@ async function btOpen(id) {
         </div>
         <div class="acts" style="justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0">
           <label style="min-width:200px">Mentor<select id="btMentorSel">${btMentorOptions(d.mentorUid)}</select></label>
+          <label style="min-width:160px">Mentor name<input id="btMentorName" type="text" maxlength="120" value="${esc(d.batchMentorName || "")}"></label>
+          <label style="min-width:220px">Mentor email<input id="btMentorEmail" type="email" maxlength="190" value="${esc(d.batchMentorEmail || "")}" placeholder="mentor@example.com"></label>
+          <button class="btn ghost small-btn" type="button" id="btMentorSave">Save mentor</button>
           <label style="min-width:260px">Daily meeting link<input id="btMeetingLink" type="url" value="${esc(d.meetingLink || "")}" placeholder="https://meet.google.com/..."></label>
           <button class="btn ghost small-btn" type="button" id="btMeetingSave">Save link</button>
           <button class="btn ghost small-btn" type="button" id="btMeetingResend" title="Email the current link to every student in this batch">Resend to all students</button>
@@ -2015,6 +2020,7 @@ $("btNewForm").addEventListener("submit", async e => {
       title: f.title.value.trim(), course: f.course.value, startDate: f.startDate.value, startTime: f.startTime.value,
       days, totalSessions: Number(f.totalSessions.value), durationMin: Number(f.durationMin.value), mentorUid: mentor || null,
       meetingLink: f.meetingLink.value.trim() || null,
+      mentorName: f.mentorName.value.trim() || null, mentorEmail: f.mentorEmail.value.trim() || null,
     } });
     f.reset();
     f.startTime.value = "19:00";
@@ -2053,6 +2059,16 @@ $("btDetail").addEventListener("change", async e => {
 });
 
 $("btDetail").addEventListener("click", async e => {
+  if (e.target.id === "btMentorSave") {
+    try {
+      const r = await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorName: $("btMentorName").value.trim() || null, mentorEmail: $("btMentorEmail").value.trim() || null } });
+      const m = r.mentorMail || { sent: 0, failed: 0, notConfigured: false };
+      alert(m.notConfigured ? "Mentor saved. Email is not set up on this server, so no email was sent."
+        : m.sent ? "Mentor saved. Emailed the link to the mentor." : m.failed ? "Mentor saved, but the email failed. Check the link and the mentor email, then try again." : "Mentor saved.");
+      await btLoad();
+    } catch (err) { alert(err.message); }
+    return;
+  }
   if (e.target.id === "btMeetingResend") {
     if (!confirm("Email the current meeting link to every student in this batch?")) return;
     try {
