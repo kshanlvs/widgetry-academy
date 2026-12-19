@@ -7,7 +7,7 @@ export interface Mail {
   subject: string;
   text: string;
   replyTo?: string;
-  attachment?: { filename: string; content: string; contentType: string };
+  attachment?: { filename: string; content: string | Buffer; contentType: string };
 }
 
 export const canSendMail = () => !!(env.RESEND_API_KEY && env.MAIL_FROM);

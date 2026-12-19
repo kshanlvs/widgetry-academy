@@ -205,6 +205,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 .bt-status{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .bt-status.on{background:#dff4ea;color:#0f6b56}
 .bt-status.off{background:#eceaea;color:#5b5b5b}
+.bt-cert-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -2011,9 +2012,13 @@ async function btOpen(id) {
         <div><button class="btn small-btn" type="submit">Add student</button></div>
       </form>
 
+      <h4 style="margin:18px 0 8px;font-size:14px">Certificates</h4>
+      <div id="btCerts" class="small">Loading…</div>
+
       <h4 style="margin:18px 0 8px;font-size:14px">Attendance</h4>
       <div id="btRegister"></div>
     </section>`;
+  btLoadCerts(d.id);
   renderRegister($("btRegister"), d, {
     canEdit: true,
     onSave: async (sessionId, body) => {
@@ -2078,6 +2083,63 @@ $("btDetail").addEventListener("change", async e => {
     await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorUid: e.target.value || null } });
     await btLoad();
   } catch (err) { alert(err.message); }
+});
+
+// ---------- certificates (batch detail) ----------
+async function btLoadCerts(batchId) {
+  const box = document.getElementById("btCerts");
+  if (!box) return;
+  try {
+    const { members } = await japi(`/admin/batches/${batchId}/certificates`);
+    const issued = members.filter(m => m.certStatus === "valid").length;
+    const eligible = members.filter(m => m.eligible && !m.certStatus).length;
+    const rows = members.map(m => {
+      const status = m.certStatus === "valid" ? `<span class="bt-status on">Issued · ${esc(m.certId)}</span> <button class="btn ghost small-btn" type="button" data-revoke="${esc(m.certId)}">Revoke</button>`
+        : m.certStatus === "revoked" ? `<span class="bt-status off">Revoked · ${esc(m.certId)}</span>`
+        : m.eligible ? `<span class="bt-status on">Ready to issue</span>`
+        : `<span class="small">${esc(m.reasons.join(" · "))}</span>`;
+      return `<tr>
+        <td><b>${esc(m.name)}</b><div class="small">${esc(m.email)}</div></td>
+        <td>${m.attended} of ${m.totalSessions}</td>
+        <td><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-ck="practice" data-member="${m.memberId}" ${m.practiceDone ? "checked" : ""}> Done</label></td>
+        <td><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-ck="demo" data-member="${m.memberId}" ${m.demoDone ? "checked" : ""}> Done</label></td>
+        <td>${status}</td></tr>`;
+    }).join("");
+    box.innerHTML = `
+      <div class="bt-cert-head"><span class="small">${issued} issued · ${eligible} ready. A student is eligible after 8 attended sessions, practice tasks and demo day.</span>
+        <button class="btn small-btn" type="button" id="btIssueCerts" ${eligible ? "" : "disabled"}>Issue certificates</button></div>
+      <div class="tablewrap"><table><thead><tr><th>Student</th><th>Attended</th><th>Practice tasks</th><th>Demo day</th><th>Status</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="empty">No students yet.</td></tr>'}</tbody></table></div>`;
+  } catch (err) { box.textContent = err.message; }
+}
+
+document.getElementById("btDetail").addEventListener("change", async e => {
+  const t = e.target;
+  if (!t.dataset.ck) return;
+  const body = t.dataset.ck === "practice" ? { practiceDone: t.checked } : { demoDone: t.checked };
+  try { await japi(`/admin/members/${t.dataset.member}/checklist`, { method: "POST", body }); btLoadCerts(btState.openId); }
+  catch (err) { alert(err.message); t.checked = !t.checked; }
+});
+
+document.getElementById("btDetail").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "btIssueCerts") {
+    if (!confirm("Issue certificates to every eligible student? Each one is emailed a PDF.")) return;
+    t.disabled = true; t.textContent = "Issuing…";
+    try {
+      const r = await japi(`/admin/batches/${btState.openId}/certificates/issue`, { method: "POST", body: {} });
+      const sent = r.issued.filter(x => x.mail === "sent").length;
+      const failed = r.issued.filter(x => x.mail === "failed").length;
+      alert(`Issued ${r.issued.length} certificate${r.issued.length === 1 ? "" : "s"}. Emailed ${sent}${failed ? `, ${failed} failed` : ""}.`);
+      btLoadCerts(btState.openId);
+    } catch (err) { alert(err.message); t.disabled = false; t.textContent = "Issue certificates"; }
+    return;
+  }
+  if (t.dataset.revoke) {
+    if (!confirm(`Revoke certificate ${t.dataset.revoke}? The verify page will show it as revoked.`)) return;
+    try { await japi(`/admin/certificates/${encodeURIComponent(t.dataset.revoke)}/revoke`, { method: "POST", body: {} }); btLoadCerts(btState.openId); }
+    catch (err) { alert(err.message); }
+  }
 });
 
 $("btDetail").addEventListener("click", async e => {
