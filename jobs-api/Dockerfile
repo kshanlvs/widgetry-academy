@@ -21,6 +21,7 @@ COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
 COPY knowledge ./knowledge
 COPY fonts ./fonts
+COPY assets ./assets
 USER node
 EXPOSE 8080
 CMD ["node", "dist/server.js"]
