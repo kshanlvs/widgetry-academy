@@ -13,7 +13,6 @@ import { canSendMail, sendMail } from "./mailer.js";
 
 type Row = Record<string, any>;
 
-export const MIN_SESSIONS = 8;
 const VERIFY_BASE = process.env.CERT_VERIFY_BASE || "https://widgetryacademy.in";
 const COURSE_LABEL: Record<string, string> = {
   "flutter-10-days": "Flutter in 10 Days",
@@ -39,7 +38,7 @@ function signature(f: CertFields): string {
   return createHmac("sha256", secret()).update(canonical).digest("hex");
 }
 
-// Eligibility: at least MIN_SESSIONS held sessions attended, practice tasks and demo day done, batch not cancelled.
+// Eligibility: attended every held session of the batch, practice tasks and demo day done, batch not cancelled.
 async function eligibility(batchId: number) {
   const rows = await query<Row>(
     `SELECT m.id AS member_id, m.name, m.email, m.practice_done, m.demo_done,
@@ -57,7 +56,8 @@ async function eligibility(batchId: number) {
      ORDER BY m.name`, [batchId]);
   return rows.map(r => {
     const reasons: string[] = [];
-    if (Number(r.attended) < MIN_SESSIONS) reasons.push(`Attended ${r.attended} of ${r.total_sessions} sessions (needs ${MIN_SESSIONS})`);
+    const required = Number(r.total_sessions);
+    if (required === 0 || Number(r.attended) < required) reasons.push(`Attended ${r.attended} of ${required} sessions (needs all)`);
     if (!r.practice_done) reasons.push("Practice tasks not marked done");
     if (!r.demo_done) reasons.push("Demo day not marked done");
     return {
@@ -75,11 +75,6 @@ const COURSE_TITLE: Record<string, string> = {
   "flutter-10-days": "Mobile App Development with Flutter",
   "bloc-crash-course": "Bloc Crash Course: State Management in Flutter",
   "flutter-clean-architecture": "Flutter, Bloc & Clean Architecture",
-};
-const COURSE_SKILLS: Record<string, string[]> = {
-  "flutter-10-days": ["Dart", "UI Widgets", "REST APIs", "Navigation", "Firebase", "App Release"],
-  "bloc-crash-course": ["Bloc", "Cubit", "Events & States", "Testing", "Streams"],
-  "flutter-clean-architecture": ["Clean Architecture", "Bloc", "Repositories", "Use Cases", "Testing"],
 };
 const ASSET_DIR = path.join(process.cwd(), "assets", "certificate");
 const PDF_COLOURS = { deep: "#0C2A23", accent: "#0F6B56", gold: "#C98A00", paper: "#FFFDF7", ink: "#14231D", body: "#2B3D35", muted: "#56695F", line: "#D8E2DC", chip: "#3B5249" };
@@ -155,29 +150,13 @@ export function renderPdf(p: CertPdf): Promise<Buffer> {
     doc.font("DM-Bold").fillColor(C.deep).text(bodyLine1Bold, bx1 + wLead, 302, { lineBreak: false });
     doc.font("DM").fillColor(C.body).text(bodyLine2, padX, 320, { width: C_W, align: "center", lineBreak: false });
 
-    // Skill chips, centred
-    const skills = COURSE_SKILLS[p.course] || [];
-    if (skills.length) {
-      doc.font("Mono").fontSize(u * 10);
-      const gap = u * 6, padChip = u * 8;
-      const widths = skills.map(sk => doc.widthOfString(sk) + padChip * 2);
-      const total = widths.reduce((acc, v) => acc + v, 0) + gap * (skills.length - 1);
-      let x = cx - total / 2;
-      const y = 350;
-      skills.forEach((sk, i) => {
-        doc.roundedRect(x, y, widths[i], u * 17, u * 5).lineWidth(u * 1).fillAndStroke("#FFFFFF", C.line);
-        doc.fillColor(C.chip).text(sk, x, y + u * 4.5, { width: widths[i], align: "center", lineBreak: false });
-        x += widths[i] + gap;
-      });
-    }
-
     // Footer: signature, seal, date
     const footY = 436;
     const colW = (right - left - u * 40) / 3;
     doc.fillColor(C.deep).font("Script").fontSize(u * 26).text("Kishan Sharma", left, footY, { width: colW, align: "left", lineBreak: false });
     doc.moveTo(left, footY + u * 32).lineTo(left + colW, footY + u * 32).lineWidth(u * 1).strokeColor("#9FB2A8").stroke();
-    doc.fillColor(C.deep).font("DM-Bold").fontSize(u * 12).text("Kishan Kumar Sharma, MCA", left, footY + u * 38, { width: colW, lineBreak: false });
-    doc.fillColor(C.muted).font("DM").fontSize(u * 10.5).text("Mentor · Senior Software Engineer", left, footY + u * 54, { width: colW, lineBreak: false });
+    doc.fillColor(C.deep).font("DM-Bold").fontSize(u * 12).text("Kishan Kumar Sharma", left, footY + u * 38, { width: colW, lineBreak: false });
+    doc.fillColor(C.muted).font("DM").fontSize(u * 10.5).text("Founder & CEO, Widgetry Academy", left, footY + u * 54, { width: colW, lineBreak: false });
 
     const sealR = u * 40, sealX = W / 2, sealY = footY + u * 24;
     const grad = doc.radialGradient(sealX - sealR * 0.3, sealY - sealR * 0.4, 2, sealX, sealY, sealR);
