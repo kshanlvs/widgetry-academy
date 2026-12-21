@@ -92,3 +92,10 @@
   .bt-reg-row .bt-seg{width:100%}
   .bt-reg-row .bt-seg button{flex:1}
 }
+
+/* Check-in code panel (mentor and admin) */
+.bt-code{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:14px;border:1px dashed #0f6b56;border-radius:12px;background:#e6f2ee}
+.bt-code-text{display:grid;gap:2px}
+.bt-code-text span{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#4f6359;font-weight:700}
+.bt-code-text b{font-family:"Unbounded",sans-serif;font-size:26px;letter-spacing:.12em;color:#0c2a23}
+.bt-code-text small{font-size:12px;color:#4f6359}

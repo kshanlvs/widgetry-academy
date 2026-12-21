@@ -2022,6 +2022,7 @@ async function btOpen(id) {
   btLoadCerts(d.id);
   renderRegister($("btRegister"), d, {
     canEdit: true,
+    onCode: sessionId => japi(`/admin/batches/${id}/sessions/${sessionId}/checkin-code`, { method: "POST", body: {} }),
     onSave: async (sessionId, body) => {
       await japi(`/admin/batches/${id}/sessions/${sessionId}/attendance`, { method: "POST", body });
       await btOpen(id);

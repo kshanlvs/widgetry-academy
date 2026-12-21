@@ -55,7 +55,13 @@
       .order { grid-template-columns: 1fr auto; }
       .order .receipt { grid-column: 1 / -1; }
     }
-  </style>
+  .checkin{margin:14px 0 0;padding:14px;border:1px solid #d8e2dc;border-radius:12px;background:#f3f6f4}
+.checkin label{display:block;font-weight:700}
+.checkin-hint{margin:4px 0 0;font-size:13px;color:#4f6359}
+.checkin-row{display:flex;gap:8px;margin-top:10px}
+.checkin input{flex:1;min-width:0;font:inherit;font-size:20px;letter-spacing:.2em;padding:10px 12px;border:1px solid #d8e2dc;border-radius:10px;background:#fff}
+.checkin-msg{min-height:1.2em;margin:8px 0 0;font-size:13px;color:#8a5a00}
+</style>
   <link rel="stylesheet" href="../styles/batches.css">
 </head>
 <body>
@@ -106,14 +112,18 @@
     import { progressHtml, sessionDotsHtml, esc as escHtml } from '../js/batch-ui.js';
 
     // Batch progress for students who are enrolled in a batch. Hidden when there is none.
+    let batchHeaders = {};
     async function loadBatches(headers) {
+      batchHeaders = headers;
       try {
         const r = await fetch(JOBS_API + '/me/batches', { headers });
         if (!r.ok) return;
         const { batches = [] } = await r.json();
         if (!batches.length) return;
         document.getElementById('batch-section').hidden = false;
-        document.getElementById('batches').innerHTML = batches.map(b => `
+        document.getElementById('batches').innerHTML = batches.map(b => {
+          const open = b.sessions.find(x => x.checkinOpen);
+          return `
           <article class="bt-card">
             <div class="bt-head">
               <div>
@@ -125,9 +135,42 @@
             ${progressHtml(b.progress, b.sessions.length)}
             ${b.meetingLink ? `<p><a class="btn small-btn" href="${escHtml(b.meetingLink)}" target="_blank" rel="noopener">Join today's class</a></p>` : ''}
             ${sessionDotsHtml(b.sessions)}
-          </article>`).join('');
+            ${open ? `<form class="checkin" data-batch="${b.id}" data-session="${open.id}">
+              <label for="code-${b.id}">Check in to session ${open.no}</label>
+              <p class="checkin-hint">Enter the 6-digit code your mentor shows in class.</p>
+              <div class="checkin-row">
+                <input id="code-${b.id}" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
+                <button class="btn small-btn" type="submit">Check in</button>
+              </div>
+              <p class="checkin-msg" role="status" aria-live="polite"></p>
+            </form>` : ''}
+          </article>`; }).join('');
       } catch (e) { console.error('Could not load batch', e); }
     }
+
+    document.getElementById('batches').addEventListener('submit', async e => {
+      const f = e.target.closest('.checkin');
+      if (!f) return;
+      e.preventDefault();
+      const msg = f.querySelector('.checkin-msg');
+      const btn = f.querySelector('button');
+      btn.disabled = true;
+      msg.textContent = '';
+      try {
+        const r = await fetch(`${JOBS_API}/me/batches/${f.dataset.batch}/sessions/${f.dataset.session}/checkin`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...batchHeaders },
+          body: JSON.stringify({ code: f.code.value.trim() }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || 'Could not check in. Please try again.');
+        msg.textContent = data.status === 'late' ? 'Checked in. You are marked late.' : 'You are checked in. See you in class!';
+        setTimeout(() => loadBatches(batchHeaders), 1200);
+      } catch (err) {
+        msg.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
 
 
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
