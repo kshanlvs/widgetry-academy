@@ -42,6 +42,8 @@ dependencies:
 
   # Device features and UI
   url_launcher: ^6.3.1
+  # In-app updates from Google Play (update dialog on launch)
+  in_app_update: ^4.2.4
   share_plus: ^10.1.4
   cached_network_image: ^3.4.1
   image_picker: ^1.1.2
