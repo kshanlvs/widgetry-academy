@@ -55,6 +55,18 @@
       .order { grid-template-columns: 1fr auto; }
       .order .receipt { grid-column: 1 / -1; }
     }
+  /* Up-next hero for batch students */
+  .hero-next{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:24px;border-radius:18px;background:linear-gradient(135deg,#0c2a23 0%,#0f6b56 100%);color:#fff;margin-bottom:20px}
+  .hn-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a8e6d0}
+  .hero-next h3{margin:6px 0 4px;font-family:"Unbounded",sans-serif;font-size:20px;color:#fff}
+  .hero-next p{margin:0 0 14px;color:#d7efe6;font-size:14px}
+  .hero-next .btn{background:#fff;color:#0c2a23;border-color:transparent}
+  .hn-stats{display:flex;gap:12px}
+  .hn-stats div{background:rgba(255,255,255,.1);border-radius:14px;padding:12px 16px;display:grid;gap:2px;min-width:110px}
+  .hn-stats b{font-family:"Unbounded",sans-serif;font-size:24px}
+  .hn-stats span{font-size:12px;color:#d7efe6}
+  .cert-line{margin:0;font-size:13px;color:#4f6359;padding:10px 12px;background:#f3f6f4;border-radius:10px}
+  @media (max-width:640px){.hero-next{grid-template-columns:1fr}.hn-stats{justify-content:stretch}.hn-stats div{flex:1}}
   .checkin{margin:14px 0 0;padding:14px;border:1px solid #d8e2dc;border-radius:12px;background:#f3f6f4}
 .checkin label{display:block;font-weight:700}
 .checkin-hint{margin:4px 0 0;font-size:13px;color:#4f6359}
@@ -113,6 +125,32 @@
 
     // Batch progress for students who are enrolled in a batch. Hidden when there is none.
     let batchHeaders = {};
+
+    // Top card: the next class across all batches, plus attendance so far
+    function nextUpHtml(batches) {
+      const now = Date.now();
+      const upcoming = batches.flatMap(b => b.sessions.map(s => ({ ...s, batch: b })))
+        .filter(s => s.startsAt && s.batch.status !== 'cancelled' && s.myAttendance == null && new Date(s.startsAt).getTime() + 60 * 60000 >= now)
+        .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+      const next = upcoming[0];
+      const attended = batches.reduce((n, b) => n + b.attendance.attended, 0);
+      const total = batches.reduce((n, b) => n + b.sessions.length, 0);
+      const pct = total ? Math.round((attended / total) * 100) : 0;
+      const meet = next && safeUrl(next.batch.meetingLink);
+      return `<div class="hero-next">
+        <div>
+          <span class="hn-kicker">${next ? 'Up next' : 'All caught up'}</span>
+          <h3>${next ? `Session ${next.no} · ${esc(next.batch.title)}` : 'No upcoming class right now'}</h3>
+          <p>${next ? `${esc(dayTime(next.startsAt))}${next.checkinOpen ? ' · Check-in is open' : ''}` : 'Your next class will show here.'}</p>
+          ${meet ? `<a class="btn small" href="${esc(meet)}" target="_blank" rel="noopener">Join class</a>` : ''}
+        </div>
+        <div class="hn-stats">
+          <div><b>${attended}</b><span>Sessions attended</span></div>
+          <div><b>${pct}%</b><span>of your course</span></div>
+        </div>
+      </div>`;
+    }
+
     async function loadBatches(headers) {
       batchHeaders = headers;
       try {
@@ -121,7 +159,7 @@
         const { batches = [] } = await r.json();
         if (!batches.length) return;
         document.getElementById('batch-section').hidden = false;
-        document.getElementById('batches').innerHTML = batches.map(b => {
+        document.getElementById('batches').innerHTML = nextUpHtml(batches) + batches.map(b => {
           const open = b.sessions.find(x => x.checkinOpen);
           return `
           <article class="bt-card">
@@ -133,6 +171,7 @@
               <span class="bt-pill ${b.attendance.missed > b.attendance.attended ? 'bad' : ''}">Attended ${b.attendance.attended}${b.attendance.missed ? ' · missed ' + b.attendance.missed : ''}</span>
             </div>
             ${progressHtml(b.progress, b.sessions.length)}
+            <p class="cert-line">🎓 Certificate: attend all ${b.sessions.length} sessions, finish the practice tasks and complete demo day.</p>
             ${b.meetingLink ? `<p><a class="btn small-btn" href="${escHtml(b.meetingLink)}" target="_blank" rel="noopener">Join today's class</a></p>` : ''}
             ${sessionDotsHtml(b.sessions)}
             ${open ? `<form class="checkin" data-batch="${b.id}" data-session="${open.id}">
