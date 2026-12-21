@@ -3,6 +3,7 @@ import { config } from "./config.js";
 import { pool } from "./db.js";
 import { migrate } from "./migrate.js";
 import { reportPendingExternal } from "./play.js";
+import { sendClassReminders } from "./classReminders.js";
 import { sendReminders } from "./mock.js";
 import { remindPremiumEnding } from "./resume.js";
 import { closePdfBrowser } from "./resumeDoc.js";
@@ -23,6 +24,9 @@ async function main() {
   // Resume Premium: a reminder 3 days before it ends
   const premium = setInterval(() => { remindPremiumEnding().catch(e => console.warn(`[resume] reminders failed: ${e?.message}`)); }, 60 * 60 * 1000);
   premium.unref();
+  // Batch classes: email and push about an hour before, and a push when check-in opens
+  const classes = setInterval(() => { sendClassReminders().catch(e => console.warn(`[classes] reminders failed: ${e?.message}`)); }, 5 * 60 * 1000);
+  classes.unref();
   const stop = () => server.close(() => Promise.all([pool.end(), closePdfBrowser()]).finally(() => process.exit(0)));
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
