@@ -312,6 +312,11 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px
 .paybox{margin-top:auto;min-height:48px}
 .paybox form{margin:0}
 .paysoon{display:inline-block;font-size:14px;font-weight:600;padding:12px 16px;border-radius:12px;background:var(--soft);color:var(--muted)}
+/* Shimmer while the fee loads */
+.sk-pay{display:block;position:relative;overflow:hidden;width:100%;height:46px;border-radius:12px;background:var(--soft)}
+.sk-pay::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sk-shine 1.4s ease-in-out infinite}
+@keyframes sk-shine{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.sk-pay::after{animation:none}}
 .fee.hot .paysoon{background:rgba(0,0,0,.08);color:#3a2800}
 .feeinc{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:10px 26px;font-weight:600}
 .feeinc li::before{content:"✓ ";color:var(--accent);font-weight:800}
@@ -1738,7 +1743,7 @@ function drawPay() {
       box.querySelector("button").onclick = () => openReg("Flutter in 10 Days", () => document.getElementById("fees").scrollIntoView({ behavior: "smooth", block: "start" }), "Register first, then you can pay for your seat.");
       return;
     }
-    if (!fee) { box.innerHTML = '<span class="paysoon">Loading…</span>'; return; }
+    if (!fee) { box.innerHTML = '<span class="sk-pay" role="status" aria-label="Loading the fee"></span>'; return; }
     if (fee.error) { box.innerHTML = '<span class="paysoon">' + esc(fee.error) + '</span>'; return; }
     if (fee.status === "paid") { box.innerHTML = '<span class="paysoon">✓ Fee paid. See you in class!</span>'; return; }
     if (!fee.enabled) { box.innerHTML = '<span class="paysoon">Online payment opening soon</span>'; return; }
