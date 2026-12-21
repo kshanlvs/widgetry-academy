@@ -59,7 +59,7 @@ function defaultSession(sessions) {
  * Attendance register. `detail` is the batch detail from the API. `onSave(sessionId, body)` must return a promise.
  * Students never see this. Mentors and admins do.
  */
-export function renderRegister(root, detail, { onSave, canEdit = true }) {
+export function renderRegister(root, detail, { onSave, onCode, canEdit = true }) {
   const sessions = detail.sessions;
   const members = detail.members;
   let selectedId = defaultSession(sessions)?.id;
@@ -157,6 +157,12 @@ export function renderRegister(root, detail, { onSave, canEdit = true }) {
             <button type="button" class="bt-btn ghost" data-all="clear" ${t.present + t.late + t.absent ? "" : "disabled"}>Clear all</button>
           </div>` : ""}
         </div>
+        ${onCode && can ? `<div class="bt-code">
+          <div class="bt-code-text">${s.checkinCode
+            ? `<span>Check-in code</span><b>${esc(s.checkinCode.slice(0, 3))} ${esc(s.checkinCode.slice(3))}</b><small>Students enter this in the app. A new code stops the old one working.</small>`
+            : `<span>Check-in code</span><small>Get a code and show it in class so students can check in from the app.</small>`}</div>
+          <button type="button" class="bt-btn ${s.checkinCode ? "ghost" : ""}" data-code>${s.checkinCode ? "New code" : "Get check-in code"}</button>
+        </div>` : ""}
         <div class="bt-list"></div>
         ${can && dirty ? `<div class="bt-savebar">
           <span><b>${dirty}</b> unsaved change${dirty === 1 ? "" : "s"}</span>
@@ -189,6 +195,22 @@ export function renderRegister(root, detail, { onSave, canEdit = true }) {
       const memberId = Number(seg.dataset.member);
       const value = seg.dataset.value;
       setStatus(s, memberId, statusOf(s, memberId) === value ? null : value);
+      draw();
+      return;
+    }
+
+    const codeBtn = e.target.closest("[data-code]");
+    if (codeBtn && onCode) {
+      busy = true;
+      codeBtn.disabled = true;
+      try {
+        const r = await onCode(s.id);
+        s.checkinCode = r.code;
+      } catch (err) {
+        alert(err.message || "Could not get a check-in code. Please try again.");
+      } finally {
+        busy = false;
+      }
       draw();
       return;
     }
