@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flutter in 10 Days: Live Online Course for Android Apps | Widgetry</title>
+<meta name="description" content="Build your own Android app with Flutter in 10 live online sessions across five weekends. No coding experience needed. Taught by Kishan Kumar Sharma, Senior Software Engineer.">
+<link rel="canonical" href="https://widgetryacademy.in/flutter-in-10-days.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Widgetry Academy">
+<meta property="og:title" content="Flutter in 10 Days | Widgetry Academy">
+<meta property="og:description" content="Ten live online sessions. Build and install your own Android app, with a GitHub portfolio to show in interviews.">
+<meta property="og:url" content="https://widgetryacademy.in/flutter-in-10-days.html"><meta property="og:image" content="https://widgetryacademy.in/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Course","name":"Flutter in 10 Days","url":"https://widgetryacademy.in/flutter-in-10-days.html",
+ "description":"Ten live online sessions over five weekends. Build an installable Android app with Flutter, Dart, Firebase and APIs, and publish the code to GitHub.",
+ "provider":{"@type":"EducationalOrganization","@id":"https://widgetryacademy.in/#org","name":"Widgetry Academy","url":"https://widgetryacademy.in/"},
+ "educationalLevel":"Beginner","inLanguage":"en","teaches":["Flutter","Dart","Firebase","REST APIs","GitHub"],
+ "coursePrerequisites":"None. No coding experience needed.",
+ "hasCourseInstance":{"@type":"CourseInstance","courseMode":"Online","courseWorkload":"PT20H","instructor":{"@type":"Person","name":"Kishan Kumar Sharma"}},
+ "offers":{"@type":"Offer","price":"4999","priceCurrency":"INR","availability":"https://schema.org/InStock","url":"https://widgetryacademy.in/flutter-in-10-days.html"}}
+</script>
+<style>
+:root{
+  --bg:#f3f6f4; --surface:#fff; --ink:#0e1f1a; --muted:#4f6359; --line:#d8e2dc;
+  --accent:#0f6b56; --gold:#f2a900; --deep:#0c2a23; --deep-2:#123a30; --deep-fg:#eaf3ee; --deep-muted:#b3cbbf; --soft:#e3efe9;
+  --display:"Unbounded","Segoe UI",system-ui,sans-serif; --body:"DM Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0b1714; --surface:#11241f; --ink:#eaf3ee; --muted:#a9c2b6; --line:#24413a; --soft:#173028; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--accent)}
+.w{max-width:1080px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0}
+h1{font-size:clamp(30px,5vw,50px)} h2{font-size:clamp(22px,3vw,30px);margin-bottom:10px} h3{font-size:17px;margin-bottom:6px}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:700;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
+.mark{width:22px;height:22px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.mark i{background:var(--accent);border-radius:3px} .mark i:nth-child(2){background:var(--gold)}
+.nav .links a{margin-left:14px;color:var(--muted);text-decoration:none;font-size:15px}
+.btn{display:inline-block;background:var(--accent);color:#fff;padding:13px 22px;border-radius:999px;text-decoration:none;font-weight:700;border:0;font-size:16px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.hero{background:var(--deep);color:var(--deep-fg);padding:48px 0 56px;border-radius:0 0 28px 28px}
+.hero .w{display:grid;gap:28px}
+@media (min-width:860px){ .hero .w{grid-template-columns:1.2fr 1fr;align-items:center} }
+.kicker{display:inline-block;color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.08em;margin-bottom:12px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero .lede{color:var(--deep-muted);font-size:18px;margin:14px 0 20px}
+.facts{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px}
+.facts li{padding-left:24px;position:relative}
+.facts li:before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:700}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px}
+.hero .card{color:var(--ink)}
+.price{font-family:var(--display);font-size:38px;font-weight:800;color:var(--accent);margin:4px 0}
+.note{color:var(--muted);font-size:14px;margin:6px 0 16px}
+section{padding:48px 0}
+.sub{color:var(--muted);margin:0 0 22px}
+.weeks{display:grid;gap:14px}
+.week{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
+@media (min-width:760px){ .week{grid-template-columns:110px 1fr 1fr} }
+.wk{font-family:var(--display);color:var(--accent);font-size:13px;font-weight:700}
+.wk b{display:block;font-size:34px;color:var(--ink)}
+.day .d{margin:0 0 2px;color:var(--gold);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.day p{margin:0;color:var(--muted);font-size:15px}
+.grid3{display:grid;gap:14px}
+@media (min-width:760px){ .grid3{grid-template-columns:repeat(3,1fr)} }
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.tile p{margin:0;color:var(--muted);font-size:15px}
+.mentor{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.mentor img{width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--soft)}
+.mentor p{margin:0;color:var(--muted)}
+.cta-band{background:var(--soft);border-radius:22px;padding:32px 24px;text-align:center}
+.cta-band p{color:var(--muted);margin:8px 0 18px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--muted);margin:10px 0 0}
+footer{padding:28px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+footer .w{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+footer a{color:var(--muted)}
+@media (max-width:560px){ .nav .links a{margin-left:10px} .hero{padding-top:32px} }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="w">
+    <nav class="nav" aria-label="Main" style="grid-column:1/-1;padding:0 0 8px">
+      <a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Widgetry Academy</a>
+      <div class="links"><a href="./#courses">All courses</a><a href="#syllabus">Syllabus</a><a href="#faq">FAQ</a></div>
+    </nav>
+    <div>
+      <span class="kicker">★ FLAGSHIP COURSE · LIVE ONLINE</span>
+      <h1>Build your own <em>Android app</em> with Flutter in 10 days.</h1>
+      <p class="lede">Ten live online sessions over five weekends. You start from zero and finish with an installable app on your own phone, and the code on GitHub to show in interviews.</p>
+      <ul class="facts">
+        <li>10 live online sessions · Saturdays &amp; Sundays · 2 hours each</li>
+        <li>No coding experience needed</li>
+        <li>Your own APK to install and share</li>
+        <li>GitHub portfolio and a demo day</li>
+      </ul>
+    </div>
+    <aside class="card" aria-labelledby="priceTitle">
+      <h2 id="priceTitle" style="font-size:20px;margin-bottom:0">Flutter in 10 Days</h2>
+      <div class="price">₹4,999</div>
+      <p class="note">One-time fee · or pay in 2 parts. Pay securely with UPI, cards or net banking through Razorpay.</p>
+      <a class="btn" href="/#fees" style="display:block;text-align:center">Reserve my seat</a>
+      <p class="note" style="margin:12px 0 0">Fill in the short registration form, then pay to confirm your seat. Batch dates appear there.</p>
+    </aside>
+  </div>
+</div>
+
+<section id="syllabus" aria-labelledby="hSyl">
+  <div class="w">
+    <h2 id="hSyl">Five weekends, one finished app</h2>
+    <p class="sub">Built for beginners. One app, built step by step, with something new running on your phone after every session.</p>
+    <div class="weeks">
+      <div class="week"><div class="wk">Weekend<b>1</b></div>
+        <div class="day"><p class="d">Day 1 · Saturday</p><h3>Setup &amp; your first app</h3><p>Install Flutter and VS Code, create a project, and run it on your own phone.</p></div>
+        <div class="day"><p class="d">Day 2 · Sunday</p><h3>Dart basics for Flutter</h3><p>Variables, functions, lists and classes: just what you need to build apps.</p></div></div>
+      <div class="week"><div class="wk">Weekend<b>2</b></div>
+        <div class="day"><p class="d">Day 3 · Saturday</p><h3>Widgets &amp; layouts</h3><p>Row, Column, Container and images. Build your app's home screen.</p></div>
+        <div class="day"><p class="d">Day 4 · Sunday</p><h3>Buttons, input &amp; state</h3><p>Make the screen respond to taps and typing with setState.</p></div></div>
+      <div class="week"><div class="wk">Weekend<b>3</b></div>
+        <div class="day"><p class="d">Day 5 · Saturday</p><h3>Lists &amp; navigation</h3><p>Scrolling lists and moving between screens with a detail page.</p></div>
+        <div class="day"><p class="d">Day 6 · Sunday</p><h3>Getting data from the internet</h3><p>Call a real API and show live data in your app.</p></div></div>
+      <div class="week"><div class="wk">Weekend<b>4</b></div>
+        <div class="day"><p class="d">Day 7 · Saturday</p><h3>Forms &amp; saving data</h3><p>Build a form and save favourites so they stay after restart.</p></div>
+        <div class="day"><p class="d">Day 8 · Sunday</p><h3>Firebase login &amp; database</h3><p>Add sign-in and save user data to the cloud.</p></div></div>
+      <div class="week"><div class="wk">Weekend<b>5</b></div>
+        <div class="day"><p class="d">Day 9 · Saturday</p><h3>Polish your app</h3><p>Theme, app icon, splash screen and fixing bugs together, including using AI to track down a bug and checking its fix.</p></div>
+        <div class="day"><p class="d">Day 10 · Sunday</p><h3>Build, share &amp; demo day</h3><p>Build your APK, upload code to GitHub and present your app.</p></div></div>
+    </div>
+    <p style="margin-top:18px"><a class="btn ghost" href="Widgetry-Academy-Flutter-Brochure.pdf" download>Download full syllabus &amp; brochure (PDF)</a></p>
+  </div>
+</section>
+
+<section aria-labelledby="hTake" style="padding-top:0">
+  <div class="w">
+    <h2 id="hTake">Proof you can build, not just a certificate</h2>
+    <div class="grid3">
+      <div class="tile"><h3>Your own app</h3><p>An installable Android APK you can share with friends and family.</p></div>
+      <div class="tile"><h3>GitHub portfolio</h3><p>Clean, structured code to show in internship and job interviews.</p></div>
+      <div class="tile"><h3>Demo day</h3><p>Present your finished app to the batch on the last weekend.</p></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="hMentor" style="padding-top:0">
+  <div class="w">
+    <h2 id="hMentor">Your mentor</h2>
+    <div class="card mentor">
+      <img src="shots/mentor-square.jpg" alt="Kishan Kumar Sharma" width="84" height="84">
+      <div>
+        <h3 style="margin:0">Kishan Kumar Sharma</h3>
+        <p>5+ years · Senior Software Engineer, Relevance Lab</p>
+        <p>Founder of Widgetry Academy. Teaches every session live, and answers questions in class.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" aria-labelledby="hFaq" style="padding-top:0">
+  <div class="w">
+    <h2 id="hFaq">Questions</h2>
+    <details><summary>Do I need to know coding?</summary><p>No. Day 2 covers the Dart basics you need, and every session builds on the one before.</p></details>
+    <details><summary>What do I need on my computer?</summary><p>A laptop or PC that can run Flutter and VS Code, plus an Android phone to run your app on. We walk through setup in the first session.</p></details>
+    <details><summary>Can I get a refund?</summary><p>See our <a href="refund.html">refund policy</a> for the full terms.</p></details>
+    <details><summary>I have another question</summary><p>Message us on the <a href="contact.html">contact page</a>.</p></details>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="w">
+    <div class="cta-band">
+      <h2>Ready to build your first app?</h2>
+      <p>Reserve your seat in the next batch. The fee is ₹4,999, one-time, or in 2 parts.</p>
+      <a class="btn" href="/#fees">Reserve my seat</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="w">
+    <span>© 2026 Widgetry Academy · Kolkata, India</span>
+    <span><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refund.html">Refunds</a> · <a href="contact.html">Contact</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

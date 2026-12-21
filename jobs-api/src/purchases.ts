@@ -88,7 +88,7 @@ export async function purchasesFor(uid: string): Promise<{ courses: EnrolledCour
     if (status !== "cancelled") courses.push({
       kind: "flagship", slug: "flutter-in-10-days", title: COURSE, status, amountPaid: Number(reg.amountPaid ?? 0),
       startsAt: null, schedule: reg.batch ?? null, meetingLink: null,
-      brochureUrl: `${SITE}/Widgetry-Academy-Flutter-Brochure.pdf`, webPath: "/#fees", appPath: "/courses",
+      brochureUrl: `${SITE}/Widgetry-Academy-Flutter-Brochure.pdf`, webPath: "/flutter-in-10-days.html", appPath: "/courses",
     });
   }
   // One entry per short course, even if someone (rarely) paid twice
