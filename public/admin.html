@@ -1976,6 +1976,7 @@ async function btLoad() {
     $("cBatch").textContent = b.batches.filter(x => x.status === "active").length || "";
     $("btNewMentor").innerHTML = btMentorOptions(null);
     btRenderList();
+    if (!btState.openId && btHashId()) btState.openId = btHashId();
     if (btState.openId) await btOpen(btState.openId);
   } catch (e) {
     $("btList").innerHTML = `<p class="note">${esc(e.message)}</p>`;
@@ -1997,13 +1998,36 @@ function btRenderList() {
     </button>`).join("");
 }
 
+// The batch list and the batch detail are separate screens. The detail has its own address (#batch/ID), so it can be opened, shared and returned from.
+function btShowDetailView(on) {
+  const top = document.querySelector("#btapp .bt-admin-top");
+  if (top) top.hidden = on;
+  $("btList").hidden = on;
+  $("btNewForm").hidden = true;
+  $("btDetail").hidden = !on;
+  if (!on) $("btDetail").innerHTML = "";
+}
+
+function btShowList() {
+  btState.openId = null;
+  btShowDetailView(false);
+  btRenderList();
+}
+
+function btHashId() {
+  const m = location.hash.match(/^#batch\/(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
 async function btOpen(id) {
   btState.openId = id;
-  btRenderList();
+  if (location.hash !== "#batch/" + id) location.hash = "#batch/" + id;
+  btShowDetailView(true);
   const d = await japi(`/admin/batches/${id}`);
   const box = $("btDetail");
   box.hidden = false;
   box.innerHTML = `
+    <div class="bt-back-row"><button class="btn ghost small-btn" type="button" id="btBack">← All batches</button></div>
     <section class="bt-panel" aria-labelledby="btDetailTitle">
       <div class="bt-row-head">
         <div>
@@ -2130,6 +2154,18 @@ $("btDetail").addEventListener("change", async e => {
     await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorUid: e.target.value || null } });
     await btLoad();
   } catch (err) { alert(err.message); }
+});
+
+// Back and forward between the list and a batch's own page
+window.addEventListener("hashchange", () => {
+  if (curTab !== "btapp") return;
+  const id = btHashId();
+  if (id) { if (id !== btState.openId) btOpen(id).catch(err => alert(err.message)); }
+  else if (btState.openId) btShowList();
+});
+
+$("btDetail").addEventListener("click", e => {
+  if (e.target.closest("#btBack")) btShowList();
 });
 
 // ---------- shared helpers: seats ----------
