@@ -11,6 +11,7 @@ import 'package:widgetry_academy/core/widgets/state_views.dart';
 import 'package:widgetry_academy/features/batch/data/batch_repository.dart';
 import 'package:widgetry_academy/features/batch/domain/batch.dart';
 import 'package:widgetry_academy/features/batch/presentation/batch_widgets.dart';
+import 'package:widgetry_academy/features/batch/presentation/certificates_card.dart';
 
 /// The student's batch at a glance: progress, the next class, check-in and attendance.
 class BatchHomePage extends StatefulWidget {
@@ -118,6 +119,9 @@ class _BatchView extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 14),
+
+      // Certificates appear here once earned
+      const CertificatesCard(),
 
       // Next class and check-in
       if (next != null) _NextClass(batch: batch, session: next) else BatchCard(

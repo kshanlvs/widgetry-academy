@@ -10,6 +10,7 @@ import QRCode from "qrcode";
 import { query, exec } from "./db.js";
 import { wrap, HttpError } from "./errors.js";
 import { canSendMail, sendMail } from "./mailer.js";
+import { requireAuth } from "./auth.js";
 
 type Row = Record<string, any>;
 
@@ -274,6 +275,58 @@ certificatesRouter.get("/certificates/:id", verifyLimit, wrap(async (req, res) =
     endDate: c.end_s,
     issuedAt: new Date(c.issued_at).toISOString(),
   });
+}));
+
+// ---------- student: own certificates ----------
+// Only the signed-in student's own certificates. The PDF is rebuilt from the stored details, after the signature check.
+const certRowSql = `SELECT c.id, c.name, c.course, c.batch_title, c.status, c.signature, c.issued_at,
+       DATE_FORMAT(c.start_date, '%Y-%m-%d') AS start_s, DATE_FORMAT(c.end_date, '%Y-%m-%d') AS end_s,
+       b.total_sessions, b.duration_min
+     FROM certificates c
+     JOIN batch_members m ON m.id = c.member_id
+     JOIN batches b ON b.id = c.batch_id`;
+
+function isAuthentic(c: Row): boolean {
+  return signature({ id: c.id, name: c.name, course: COURSE_LABEL[c.course] || c.course, batch_title: c.batch_title, start_s: c.start_s, end_s: c.end_s }) === c.signature;
+}
+
+export const studentCertificatesRouter = Router();
+studentCertificatesRouter.use("/me/certificates", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
+
+studentCertificatesRouter.get("/me/certificates", requireAuth, wrap(async (req, res) => {
+  const rows = await query<Row>(`${certRowSql} WHERE m.uid = ? ORDER BY c.issued_at DESC`, [req.user!.uid]);
+  res.json({
+    certificates: rows.map(c => ({
+      id: c.id,
+      name: c.name,
+      course: COURSE_LABEL[c.course] || c.course,
+      batchTitle: c.batch_title,
+      startDate: c.start_s,
+      endDate: c.end_s,
+      issuedAt: new Date(c.issued_at).toISOString(),
+      status: c.status,
+      authentic: isAuthentic(c),
+      verifyUrl: `${VERIFY_BASE}/verify.html?id=${c.id}`,
+      pdfPath: `/me/certificates/${c.id}/pdf`,
+    })),
+  });
+}));
+
+studentCertificatesRouter.get("/me/certificates/:id/pdf", requireAuth, wrap(async (req, res) => {
+  const id = String(req.params.id || "").trim().toUpperCase();
+  if (!CERT_ID.test(id)) throw new HttpError(404, "Certificate not found.");
+  const [c] = await query<Row>(`${certRowSql} WHERE c.id = ? AND m.uid = ?`, [id, req.user!.uid]);
+  if (!c) throw new HttpError(404, "Certificate not found.");
+  if (c.status !== "valid") throw new HttpError(403, "This certificate has been revoked. Contact us if you think this is a mistake.");
+  if (!isAuthentic(c)) throw new HttpError(409, "This certificate's details don't match our records. Please contact us.");
+  const verifyUrl = `${VERIFY_BASE}/verify.html?id=${c.id}`;
+  const qr = await QRCode.toBuffer(verifyUrl, { margin: 1, width: 300 });
+  const pdf = await renderPdf({
+    id: c.id, name: c.name, course: COURSE_LABEL[c.course] || c.course, batchTitle: c.batch_title,
+    startS: c.start_s, endS: c.end_s, hours: Math.round((Number(c.total_sessions) * Number(c.duration_min)) / 60), verifyUrl, qr,
+  });
+  res.set({ "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="Widgetry-Certificate-${c.id}.pdf"`, "Cache-Control": "private, no-store" });
+  res.send(pdf);
 }));
 
 // ---------- admin (mounted behind requireAdmin under /api/admin) ----------
