@@ -569,6 +569,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
       <label>Show<select id="ppFilter"><option value="unassigned">Not in a batch</option><option value="assigned">In a batch</option><option value="all">All</option></select></label>
     </div>
 
+    <p class="small" id="ppSyncNote" style="margin:0"></p>
     <div class="pp-table" id="ppTable"></div>
   </section>
 
@@ -2211,9 +2212,14 @@ const PP_STATUS = { paid: ["Paid", "s-enrolled"], "part-paid": ["Part-paid", "s-
 
 async function ppLoad() {
   try {
+    // Sync first, so payments made since the last visit are listed. Sync only adds or updates rows and never removes a batch.
+    let sync;
+    try { sync = await japi("/admin/enrollments/sync", { method: "POST", body: {} }); }
+    catch (err) { sync = { error: err.message }; }
     const [e, b] = await Promise.all([japi("/admin/enrollments"), japi("/admin/batches"), japi("/admin/settings/batches").then(s => { btState.settings = s; })]);
     ppState.students = e.students;
     ppState.batches = b.batches;
+    ppState.sync = sync;
     btState.batches = b.batches;
     $("ppSettings").capacity.value = btState.settings.capacity;
     $("ppSettings").batchesPerDay.value = btState.settings.batchesPerDay;
@@ -2241,6 +2247,10 @@ function ppRender() {
     ["Seats per batch", cap],
     ["Batches a day", perDay],
   ].map(([label, value]) => `<div class="pp-stat"><span>${esc(label)}</span><b>${value}</b></div>`).join("");
+
+  const sy = ppState.sync;
+  $("ppSyncNote").textContent = !sy ? "" : sy.error ? `Sync failed: ${sy.error}`
+    : `Synced just now: ${sy.written} paid record${sy.written === 1 ? "" : "s"} updated, ${sy.skipped} skipped. A paid student is listed only when a Razorpay payment is recorded for them. Students marked paid by hand are not listed.`;
 
   const q = ($("ppSearch").value || "").trim().toLowerCase();
   const course = $("ppCourse").value;
@@ -2282,8 +2292,7 @@ $("ppFilter").addEventListener("change", ppRender);
 
 $("ppSync").onclick = async () => {
   $("ppSync").disabled = true;
-  try { await japi("/admin/enrollments/sync", { method: "POST", body: {} }); await ppLoad(); }
-  catch (err) { alert(err.message); }
+  try { await ppLoad(); }
   finally { $("ppSync").disabled = false; }
 };
 
