@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify a certificate | Widgetry Academy</title>
+<meta name="description" content="Check whether a Widgetry Academy certificate is genuine, using the certificate ID printed on it.">
+<meta name="robots" content="index,follow">
+<style>
+:root{--deep:#0c2a23;--deep-fg:#eaf3ee;--deep-muted:#b3cbbf;--accent:#0f6b56;--mint:#3fc79f;--gold:#f2a900;--ink:#0e1f1a;--muted:#4f6359;--bg:#f3f6f4;--surface:#fff;--line:#d8e2dc;--bad:#c23b3b;--ok:#1f8a4c;--display:"Unbounded","Segoe UI",system-ui,sans-serif;--body:"DM Sans","Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1512;--surface:#10201b;--ink:#e9f1ec;--muted:#93a99e;--line:#1f3a31}}
+:root[data-theme="dark"]{--bg:#0a1512;--surface:#10201b;--ink:#e9f1ec;--muted:#93a99e;--line:#1f3a31}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);min-height:100vh}
+header{background:var(--deep);color:var(--deep-fg);padding:18px 20px}
+header a{color:#fff;text-decoration:none;font-family:var(--display);font-weight:800;font-size:18px}
+header a span{color:var(--mint)}
+main{max-width:640px;margin:0 auto;padding:40px 20px 60px}
+h1{font-family:var(--display);font-size:clamp(24px,4vw,32px);margin:0 0 10px;line-height:1.15}
+.lede{color:var(--muted);margin:0 0 26px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 260px;min-width:0;font:inherit;font-family:var(--mono);font-size:16px;letter-spacing:.04em;text-transform:uppercase;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink)}
+input:focus{outline:2px solid var(--mint);outline-offset:2px}
+button{font:inherit;font-weight:700;padding:14px 24px;border:0;border-radius:14px;background:var(--accent);color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+#result{margin-top:28px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.badge{display:flex;align-items:center;gap:12px;padding:18px 22px;font-weight:700;font-size:17px}
+.badge i{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;color:#fff;flex:none}
+.ok{background:#e6f5ec;color:var(--ok)} .ok i{background:var(--ok)}
+.bad{background:#fbe9e9;color:var(--bad)} .bad i{background:var(--bad)}
+.body{padding:20px 22px 24px;display:grid;gap:14px}
+.row{display:grid;grid-template-columns:130px 1fr;gap:12px;font-size:15px}
+.row b{color:var(--muted);font-weight:500}
+.name{font-family:var(--display);font-size:22px;margin:0}
+.note{margin:0;color:var(--muted);font-size:14px}
+.err{color:var(--bad);margin-top:16px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 30px}
+footer a{color:var(--accent)}
+@media (max-width:520px){.row{grid-template-columns:1fr;gap:2px}.row b{font-size:13px}}
+</style>
+</head>
+<body>
+<header><a href="./">Widgetry<span>/</span>Academy</a></header>
+<main>
+  <h1>Verify a certificate</h1>
+  <p class="lede">Enter the certificate ID printed on the certificate, or scan its QR code. We check it against our records, so a PDF with a made-up ID won't pass.</p>
+  <form id="f" autocomplete="off">
+    <input id="id" placeholder="WA-XXXX-XXXX" maxlength="14" aria-label="Certificate ID" required>
+    <button id="go" type="submit">Verify</button>
+  </form>
+  <p class="hint">The ID looks like WA-7KQ2-M9X4.</p>
+  <div id="result" aria-live="polite"></div>
+</main>
+<footer><a href="./">Back to Widgetry Academy</a></footer>
+<script type="module">
+import { JOBS_API } from './jobs-api-url.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = d => d ? new Date(d + "T00:00:00+05:30").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+
+function show(html) { $("result").innerHTML = html; }
+
+async function check(raw) {
+  const id = raw.trim().toUpperCase();
+  if (!/^WA-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/.test(id)) {
+    return show(`<div class="card"><div class="badge bad"><i>!</i>That doesn't look like a certificate ID.</div><div class="body"><p class="note">IDs look like WA-7KQ2-M9X4. Check the printed ID and try again.</p></div></div>`);
+  }
+  $("go").disabled = true; $("go").textContent = "Checking…";
+  try {
+    const r = await fetch(`${JOBS_API}/certificates/${encodeURIComponent(id)}`);
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 429) return show(`<p class="err">${esc(d.error || "Too many checks. Try again in a few minutes.")}</p>`);
+    if (!d.id) {
+      return show(`<div class="card"><div class="badge bad"><i>✕</i>We couldn't find this certificate.</div><div class="body"><p class="note">No certificate with ID <b>${esc(id)}</b> is in our records. Check the ID, or contact us if you're sure it's correct.</p></div></div>`);
+    }
+    if (d.reason === "altered") {
+      return show(`<div class="card"><div class="badge bad"><i>✕</i>The details don't match our records.</div><div class="body"><p class="note">Certificate <b>${esc(d.id)}</b> exists, but its details were changed after it was issued. Treat this certificate as not genuine.</p></div></div>`);
+    }
+    if (d.reason === "revoked") {
+      return show(`<div class="card"><div class="badge bad"><i>✕</i>This certificate was revoked.</div><div class="body"><p class="note">Certificate <b>${esc(d.id)}</b> was cancelled by Widgetry Academy. It is no longer valid.</p></div></div>`);
+    }
+    show(`<div class="card">
+      <div class="badge ok"><i>✓</i>Valid certificate issued by Widgetry Academy</div>
+      <div class="body">
+        <p class="name">${esc(d.name)}</p>
+        <div class="row"><b>Course</b><span>${esc(d.course)}</span></div>
+        <div class="row"><b>Batch</b><span>${esc(d.batchTitle)}</span></div>
+        <div class="row"><b>Dates</b><span>${esc(fmt(d.startDate))} to ${esc(fmt(d.endDate))}</span></div>
+        <div class="row"><b>Issued on</b><span>${esc(new Date(d.issuedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }))}</span></div>
+        <div class="row"><b>Certificate ID</b><span style="font-family:var(--mono)">${esc(d.id)}</span></div>
+      </div></div>`);
+  } catch {
+    show(`<p class="err">We couldn't check this right now. Please try again in a moment.</p>`);
+  } finally {
+    $("go").disabled = false; $("go").textContent = "Verify";
+  }
+}
+
+$("f").addEventListener("submit", e => { e.preventDefault(); check($("id").value); });
+const q = new URLSearchParams(location.search).get("id");
+if (q) { $("id").value = q; check(q); }
+</script>
+</body>
+</html>

@@ -20,6 +20,9 @@ import 'package:widgetry_academy/features/interviews/presentation/scorecard_form
 import 'package:widgetry_academy/features/jobs/presentation/pages/job_detail_page.dart';
 import 'package:widgetry_academy/features/jobs/presentation/pages/jobs_page.dart';
 import 'package:widgetry_academy/features/jobs/presentation/pages/saved_jobs_page.dart';
+import 'package:widgetry_academy/features/batch/presentation/batch_home_page.dart';
+import 'package:widgetry_academy/features/batch/presentation/check_in_page.dart';
+import 'package:widgetry_academy/features/batch/presentation/milestones_page.dart';
 import 'package:widgetry_academy/features/payments/presentation/checkout_page.dart';
 import 'package:widgetry_academy/features/payments/presentation/payments_page.dart';
 import 'package:widgetry_academy/features/profile/presentation/pages/profile_edit_page.dart';
@@ -106,6 +109,22 @@ class AppRouter {
       GoRoute(path: '/assistant', parentNavigatorKey: rootKey, builder: (_, __) => const AssistantPage()),
       GoRoute(path: '/tutor', parentNavigatorKey: rootKey, builder: (_, s) => TutorPage(question: s.uri.queryParameters['q'])),
       GoRoute(path: '/payments', parentNavigatorKey: rootKey, builder: (_, __) => const PaymentsPage()),
+      GoRoute(
+        path: '/batch',
+        parentNavigatorKey: rootKey,
+        builder: (_, __) => const BatchHomePage(),
+        routes: [
+          GoRoute(path: 'milestones', parentNavigatorKey: rootKey, builder: (_, __) => const MilestonesPage()),
+          GoRoute(
+            path: 'check-in/:batchId/:sessionId',
+            parentNavigatorKey: rootKey,
+            builder: (_, s) => CheckInPage(
+              batchId: int.tryParse(s.pathParameters['batchId'] ?? '') ?? 0,
+              sessionId: int.tryParse(s.pathParameters['sessionId'] ?? '') ?? 0,
+            ),
+          ),
+        ],
+      ),
       GoRoute(path: '/short-courses/:slug', parentNavigatorKey: rootKey, builder: (_, s) => WorkshopPage(slug: s.pathParameters['slug']!)),
       GoRoute(
         path: '/interviews',

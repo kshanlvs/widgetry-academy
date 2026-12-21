@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="styles/batches.css">
 <style>
 [hidden]{display:none!important}
 :root{--bg:#f3f6f4;--surface:#fff;--ink:#0e1f1a;--muted:#56695f;--line:#d8e2dc;--accent:#0f6b56;--deep:#0c2a23;--gold:#f2a900;--soft:#e8f1ec;--bad:#c0392b;--warn:#b26a00;color-scheme:light}
@@ -205,6 +206,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 .bt-status{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .bt-status.on{background:#dff4ea;color:#0f6b56}
 .bt-status.off{background:#eceaea;color:#5b5b5b}
+.bt-cert-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -232,6 +234,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <button class="tab" data-tab="fapp" aria-selected="false">Feedback <span class="c" id="cFb">0</span></button>
     <button class="tab" data-tab="dmapp" aria-selected="false">Demos <span class="c" id="cDemo">0</span></button>
     <button class="tab" data-tab="btapp" aria-selected="false">Batches <span class="c" id="cBatch">0</span></button>
+    <button class="tab" data-tab="ppapp" aria-selected="false">Paid students <span class="c" id="cPaid">0</span></button>
   </div>
 
   <section id="oapp" hidden>
@@ -536,6 +539,38 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 
     <div id="btList" class="bt-list"></div>
     <div id="btDetail" hidden></div>
+  </section>
+
+  <section id="ppapp" hidden>
+    <div class="bt-admin-top">
+      <div>
+        <h2 style="font-family:Unbounded,sans-serif;font-size:18px;margin:0">Paid students</h2>
+        <p class="small" style="margin:4px 0 0">Students who paid, synced from payments and confirmed workshop enrolments. Assign each one to a batch for their course.</p>
+      </div>
+      <div class="acts" style="justify-content:flex-end;gap:8px">
+        <button class="btn ghost small-btn" id="ppSync" type="button">Sync now</button>
+      </div>
+    </div>
+
+    <div class="pp-stats" id="ppStats"></div>
+
+    <form id="ppSettings" class="bt-panel bt-form">
+      <div class="bt-grid3">
+        <label>Students per batch<input name="capacity" type="number" min="1" max="30" required></label>
+        <label>Batches starting per day<input name="batchesPerDay" type="number" min="1" max="10" required></label>
+        <div style="display:flex;align-items:flex-end"><button class="btn small-btn" type="submit">Save limits</button></div>
+      </div>
+      <p class="small" style="margin:0">The daily limit counts batches by start date across all mentors. It is checked when a batch is created.</p>
+    </form>
+
+    <div class="pp-toolbar">
+      <label>Search<input id="ppSearch" type="search" placeholder="Name or email"></label>
+      <label>Course<select id="ppCourse"><option value="">All courses</option><option value="flutter-10-days">Flutter in 10 Days</option><option value="bloc-crash-course">Bloc Crash Course</option><option value="flutter-clean-architecture">Flutter, Bloc &amp; Clean Architecture</option></select></label>
+      <label>Show<select id="ppFilter"><option value="unassigned">Not in a batch</option><option value="assigned">In a batch</option><option value="all">All</option></select></label>
+    </div>
+
+    <p class="small" id="ppSyncNote" style="margin:0"></p>
+    <div class="pp-table" id="ppTable"></div>
   </section>
 
   <section id="dmapp" hidden>
@@ -1748,12 +1783,13 @@ function showTab(t) {
   curTab = t;
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
   $("app").hidden = t !== "app"; $("mapp").hidden = t !== "mapp"; $("bapp").hidden = t !== "bapp"; $("capp").hidden = t !== "capp";
-  $("japp").hidden = t !== "japp"; $("tapp").hidden = t !== "tapp"; $("iapp").hidden = t !== "iapp"; $("oapp").hidden = t !== "oapp"; $("fapp").hidden = t !== "fapp"; $("dmapp").hidden = t !== "dmapp"; $("btapp").hidden = t !== "btapp";
+  $("japp").hidden = t !== "japp"; $("tapp").hidden = t !== "tapp"; $("iapp").hidden = t !== "iapp"; $("oapp").hidden = t !== "oapp"; $("fapp").hidden = t !== "fapp"; $("dmapp").hidden = t !== "dmapp"; $("btapp").hidden = t !== "btapp"; $("ppapp").hidden = t !== "ppapp";
   if (t === "oapp") loadOverview();
   if (t === "iapp") loadInterviews();
   if (t === "fapp") loadFeedback();
   if (t === "dmapp") loadDemos();
   if (t === "btapp") btLoad();
+  if (t === "ppapp") ppLoad();
   if (t === "bapp") loadBatch();
   if (t === "japp") loadJobs();
   if (t === "tapp") loadTalent();
@@ -1923,7 +1959,7 @@ $("mbCsv").onclick = () => {
 
 /* ---------- Batches: schedule, mentors, students, attendance ---------- */
 const BT_COURSE = { "flutter-10-days": "Flutter in 10 Days", "bloc-crash-course": "Bloc Crash Course", "flutter-clean-architecture": "Flutter, Bloc & Clean Architecture" };
-const btState = { batches: [], mentors: [], openId: null };
+const btState = { batches: [], mentors: [], openId: null, settings: { capacity: 10, batchesPerDay: 2 } };
 const btDays = d => d.map(x => x[0].toUpperCase() + x.slice(1)).join(", ");
 
 function btMentorOptions(selectedUid) {
@@ -1934,12 +1970,14 @@ function btMentorOptions(selectedUid) {
 
 async function btLoad() {
   try {
-    const [b, m] = await Promise.all([japi("/admin/batches"), japi("/admin/mentors")]);
+    const [b, m, s] = await Promise.all([japi("/admin/batches"), japi("/admin/mentors"), japi("/admin/settings/batches")]);
     btState.batches = b.batches;
     btState.mentors = m.mentors;
+    btState.settings = s;
     $("cBatch").textContent = b.batches.filter(x => x.status === "active").length || "";
     $("btNewMentor").innerHTML = btMentorOptions(null);
     btRenderList();
+    if (!btState.openId && btHashId()) btState.openId = btHashId();
     if (btState.openId) await btOpen(btState.openId);
   } catch (e) {
     $("btList").innerHTML = `<p class="note">${esc(e.message)}</p>`;
@@ -1954,18 +1992,43 @@ function btRenderList() {
   $("btList").innerHTML = btState.batches.map(b => `
     <button type="button" class="bt-row ${b.id === btState.openId ? "on" : ""}" data-bt-open="${b.id}" aria-pressed="${b.id === btState.openId}">
       <div class="bt-row-head"><b>${esc(b.title)}</b><span class="dm-pill s-${b.status === "cancelled" ? "declined" : "enrolled"}">${b.status === "cancelled" ? "Cancelled" : "Active"}</span></div>
-      <div class="bt-row-meta"><span>${esc(BT_COURSE[b.course] || b.course)}</span><span>Mentor: ${b.mentorName ? esc(b.mentorName) : "not assigned"}</span><span>${b.memberCount} student${b.memberCount === 1 ? "" : "s"}</span><span>${esc(btDays(b.days))} · ${esc(b.startTime)} IST</span></div>
+      <div class="bt-row-meta"><span>${esc(BT_COURSE[b.course] || b.course)}</span><span>Mentor: ${b.mentorName ? esc(b.mentorName) : "not assigned"}</span><span>${esc(btDays(b.days))} · ${esc(b.startTime)} IST</span><span>Starts ${esc(b.startDate)}</span></div>
+      ${seatsHtml(b.memberCount)}
       ${progressHtml(b.progress, b.totalSessions)}
+      <span class="bt-view">View details →</span>
     </button>`).join("");
+}
+
+// The batch list and the batch detail are separate screens. The detail has its own address (#batch/ID), so it can be opened, shared and returned from.
+function btShowDetailView(on) {
+  const top = document.querySelector("#btapp .bt-admin-top");
+  if (top) top.hidden = on;
+  $("btList").hidden = on;
+  $("btNewForm").hidden = true;
+  $("btDetail").hidden = !on;
+  if (!on) $("btDetail").innerHTML = "";
+}
+
+function btShowList() {
+  btState.openId = null;
+  btShowDetailView(false);
+  btRenderList();
+}
+
+function btHashId() {
+  const m = location.hash.match(/^#batch\/(\d+)$/);
+  return m ? Number(m[1]) : null;
 }
 
 async function btOpen(id) {
   btState.openId = id;
-  btRenderList();
+  if (location.hash !== "#batch/" + id) location.hash = "#batch/" + id;
+  btShowDetailView(true);
   const d = await japi(`/admin/batches/${id}`);
   const box = $("btDetail");
   box.hidden = false;
   box.innerHTML = `
+    <div class="bt-back-row"><button class="btn ghost small-btn" type="button" id="btBack">← All batches</button></div>
     <section class="bt-panel" aria-labelledby="btDetailTitle">
       <div class="bt-row-head">
         <div>
@@ -1998,11 +2061,19 @@ async function btOpen(id) {
       </div>
       <div style="margin:14px 0">${progressHtml(d.progress, d.sessions.length)}</div>
 
-      <h4 style="margin:16px 0 8px;font-size:14px">Students</h4>
+      <div style="margin:16px 0 8px">${seatsHtml(d.members.length)}</div>
+      <h4 style="margin:0 0 8px;font-size:14px">Students</h4>
       <ul class="bt-members">${d.members.map(m => `
         <li><span><b>${esc(m.name)}</b> · ${esc(m.email)}${m.phone ? " · " + esc(m.phone) : ""}${m.signedIn ? "" : ' <span class="small">(not signed in yet)</span>'}</span>
         <button class="btn ghost small-btn" type="button" data-remove="${m.id}">Remove</button></li>`).join("") || `<li class="small">No students yet.</li>`}</ul>
-      <form id="btAddMember" class="bt-form" style="margin-top:12px">
+      <form id="btAddPaid" class="bt-form" style="margin-top:12px">
+        <div class="bt-grid3">
+          <label style="grid-column:span 2">Add a paid student who isn't in a batch yet<select id="btPaidSel" name="enrollmentId"><option value="">Loading…</option></select></label>
+          <div style="display:flex;align-items:flex-end"><button class="btn small-btn" type="submit">Assign paid student</button></div>
+        </div>
+        <p class="small" style="margin:0">Only paid students for this course are listed. Their paid record is linked to this batch.</p>
+      </form>
+      <form id="btAddMember" class="bt-form" style="margin-top:14px">
         <div class="bt-grid3">
           <label>Name<input name="name" required maxlength="120"></label>
           <label>Email (their sign-in email)<input name="email" type="email" required maxlength="190"></label>
@@ -2011,11 +2082,17 @@ async function btOpen(id) {
         <div><button class="btn small-btn" type="submit">Add student</button></div>
       </form>
 
+      <h4 style="margin:18px 0 8px;font-size:14px">Certificates</h4>
+      <div id="btCerts" class="small">Loading…</div>
+
       <h4 style="margin:18px 0 8px;font-size:14px">Attendance</h4>
       <div id="btRegister"></div>
     </section>`;
+  btLoadCerts(d.id);
+  btLoadPaidOptions(d);
   renderRegister($("btRegister"), d, {
     canEdit: true,
+    onCode: sessionId => japi(`/admin/batches/${id}/sessions/${sessionId}/checkin-code`, { method: "POST", body: {} }),
     onSave: async (sessionId, body) => {
       await japi(`/admin/batches/${id}/sessions/${sessionId}/attendance`, { method: "POST", body });
       await btOpen(id);
@@ -2078,6 +2155,230 @@ $("btDetail").addEventListener("change", async e => {
     await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorUid: e.target.value || null } });
     await btLoad();
   } catch (err) { alert(err.message); }
+});
+
+// Back and forward between the list and a batch's own page
+window.addEventListener("hashchange", () => {
+  if (curTab !== "btapp") return;
+  const id = btHashId();
+  if (id) { if (id !== btState.openId) btOpen(id).catch(err => alert(err.message)); }
+  else if (btState.openId) btShowList();
+});
+
+$("btDetail").addEventListener("click", e => {
+  if (e.target.closest("#btBack")) btShowList();
+});
+
+// ---------- shared helpers: seats ----------
+function seatsHtml(count) {
+  const cap = btState.settings.capacity || 10;
+  const pct = Math.min(100, Math.round((count / cap) * 100));
+  const left = Math.max(0, cap - count);
+  return `<div class="bt-seats"><div class="bt-seats-text"><span>${count} of ${cap} seats filled</span><span>${left ? left + " free" : "Full"}</span></div><div class="bt-seats-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${count}" aria-label="Seats filled"><span style="width:${pct}%"></span></div></div>`;
+}
+
+// ---------- batch detail: assign a paid student ----------
+async function btLoadPaidOptions(d) {
+  const sel = $("btPaidSel");
+  if (!sel) return;
+  try {
+    const { students } = await japi(`/admin/enrollments?course=${encodeURIComponent(d.course)}`);
+    const free = students.filter(s => !s.batchId && s.status !== "refunded");
+    sel.innerHTML = free.length
+      ? `<option value="">Choose a paid student…</option>` + free.map(s => `<option value="${s.id}">${esc(s.name)} · ${esc(s.email || "no email")} (${esc(s.status)})</option>`).join("")
+      : `<option value="">No unassigned paid students for this course</option>`;
+    sel.disabled = !free.length;
+  } catch (e) {
+    sel.innerHTML = `<option value="">${esc(e.message)}</option>`;
+    sel.disabled = true;
+  }
+}
+
+$("btDetail").addEventListener("submit", async e => {
+  if (e.target.id !== "btAddPaid") return;
+  e.preventDefault();
+  const id = btState.openId;
+  const enrollmentId = e.target.enrollmentId.value;
+  if (!enrollmentId) return;
+  try {
+    await japi(`/admin/enrollments/${enrollmentId}/assign`, { method: "POST", body: { batchId: id } });
+    await btOpen(id);
+  } catch (err) { alert(err.message); }
+});
+
+// ---------- paid students tab ----------
+const ppState = { students: [], batches: [] };
+const PP_STATUS = { paid: ["Paid", "s-enrolled"], "part-paid": ["Part-paid", "s-pending"], refunded: ["Refunded", "s-declined"] };
+
+async function ppLoad() {
+  try {
+    // Sync first, so payments made since the last visit are listed. Sync only adds or updates rows and never removes a batch.
+    let sync;
+    try { sync = await japi("/admin/enrollments/sync", { method: "POST", body: {} }); }
+    catch (err) { sync = { error: err.message }; }
+    const [e, b] = await Promise.all([japi("/admin/enrollments"), japi("/admin/batches"), japi("/admin/settings/batches").then(s => { btState.settings = s; })]);
+    ppState.students = e.students;
+    ppState.batches = b.batches;
+    ppState.sync = sync;
+    btState.batches = b.batches;
+    $("ppSettings").capacity.value = btState.settings.capacity;
+    $("ppSettings").batchesPerDay.value = btState.settings.batchesPerDay;
+    ppRender();
+  } catch (err) {
+    $("ppTable").innerHTML = `<p class="note">${esc(err.message)}</p>`;
+  }
+}
+
+function ppBatchOptions(student) {
+  const cap = btState.settings.capacity;
+  const open = ppState.batches.filter(b => b.course === student.course && b.status === "active" && b.memberCount < cap);
+  return `<option value="">Choose a batch…</option>` + open.map(b => `<option value="${b.id}">${esc(b.title)} · starts ${esc(b.startDate)} · ${b.memberCount}/${cap}</option>`).join("");
+}
+
+function ppRender() {
+  const all = ppState.students.filter(s => s.status !== "refunded");
+  const unassigned = all.filter(s => !s.batchId).length;
+  const cap = btState.settings.capacity;
+  const perDay = btState.settings.batchesPerDay;
+  $("cPaid").textContent = unassigned || "";
+  $("ppStats").innerHTML = [
+    ["Paid students", all.length],
+    ["Not in a batch", unassigned],
+    ["Seats per batch", cap],
+    ["Batches a day", perDay],
+  ].map(([label, value]) => `<div class="pp-stat"><span>${esc(label)}</span><b>${value}</b></div>`).join("");
+
+  const sy = ppState.sync;
+  $("ppSyncNote").textContent = !sy ? "" : sy.error ? `Sync failed: ${sy.error}`
+    : `Synced just now: ${sy.written} paid record${sy.written === 1 ? "" : "s"} updated, ${sy.skipped} skipped. A paid student is listed only when a Razorpay payment is recorded for them. Students marked paid by hand are not listed.`;
+
+  const q = ($("ppSearch").value || "").trim().toLowerCase();
+  const course = $("ppCourse").value;
+  const show = $("ppFilter").value;
+  const rows = ppState.students.filter(s => {
+    if (course && s.course !== course) return false;
+    if (show === "unassigned" && (s.batchId || s.status === "refunded")) return false;
+    if (show === "assigned" && !s.batchId) return false;
+    if (q && !`${s.name} ${s.email || ""}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (!rows.length) {
+    $("ppTable").innerHTML = `<div class="dm-empty"><b>No students here.</b><span>Paid students appear after a sync from payments.</span></div>`;
+    return;
+  }
+  $("ppTable").innerHTML = `
+    <div class="pp-head" aria-hidden="true"><span>Student</span><span>Course</span><span>Payment</span><span>Batch</span></div>
+    ${rows.map(s => {
+      const [label, cls] = PP_STATUS[s.status] || [esc(s.status), ""];
+      const batch = s.batchId
+        ? `<div><b>${esc(s.batchTitle || "Batch")}</b><div class="small">Starts ${esc(s.batchStart || "")}</div></div>
+           <button class="btn ghost small-btn" type="button" data-pp-unassign="${s.id}" aria-label="Unassign ${esc(s.name)}">Unassign</button>`
+        : s.status === "refunded"
+          ? `<span class="small">Refunded, can't be assigned</span><span></span>`
+          : `<label class="pp-assign"><span class="sr-only">Batch for ${esc(s.name)}</span><select data-pp-select="${s.id}">${ppBatchOptions(s)}</select></label>
+             <button class="btn small-btn" type="button" data-pp-assign="${s.id}">Assign</button>`;
+      return `<div class="pp-row">
+        <div><b>${esc(s.name)}</b><div class="small">${esc(s.email || "no email")}</div></div>
+        <div>${esc(BT_COURSE[s.course] || s.course)}</div>
+        <div><span class="dm-pill ${cls}">${label}</span></div>
+        <div class="pp-batch">${batch}</div>
+      </div>`;
+    }).join("")}`;
+}
+
+$("ppSearch").addEventListener("input", ppRender);
+$("ppCourse").addEventListener("change", ppRender);
+$("ppFilter").addEventListener("change", ppRender);
+
+$("ppSync").onclick = async () => {
+  $("ppSync").disabled = true;
+  try { await ppLoad(); }
+  finally { $("ppSync").disabled = false; }
+};
+
+$("ppSettings").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const s = await japi("/admin/settings/batches", { method: "POST", body: { capacity: Number(f.capacity.value), batchesPerDay: Number(f.batchesPerDay.value) } });
+    btState.settings = s;
+    ppRender();
+    alert("Limits saved.");
+  } catch (err) { alert(err.message); }
+});
+
+$("ppTable").addEventListener("click", async e => {
+  const a = e.target.closest("[data-pp-assign]");
+  if (a) {
+    const sel = document.querySelector(`[data-pp-select="${a.dataset.ppAssign}"]`);
+    if (!sel || !sel.value) return alert("Choose a batch first.");
+    try { await japi(`/admin/enrollments/${a.dataset.ppAssign}/assign`, { method: "POST", body: { batchId: Number(sel.value) } }); await ppLoad(); }
+    catch (err) { alert(err.message); }
+    return;
+  }
+  const u = e.target.closest("[data-pp-unassign]");
+  if (u) {
+    if (!confirm("Take this student out of their batch? They stay on the paid list.")) return;
+    try { await japi(`/admin/enrollments/${u.dataset.ppUnassign}/unassign`, { method: "POST", body: {} }); await ppLoad(); }
+    catch (err) { alert(err.message); }
+  }
+});
+
+// ---------- certificates (batch detail) ----------
+async function btLoadCerts(batchId) {
+  const box = document.getElementById("btCerts");
+  if (!box) return;
+  try {
+    const { members } = await japi(`/admin/batches/${batchId}/certificates`);
+    const issued = members.filter(m => m.certStatus === "valid").length;
+    const eligible = members.filter(m => m.eligible && !m.certStatus).length;
+    const rows = members.map(m => {
+      const status = m.certStatus === "valid" ? `<span class="bt-status on">Issued · ${esc(m.certId)}</span> <button class="btn ghost small-btn" type="button" data-revoke="${esc(m.certId)}">Revoke</button>`
+        : m.certStatus === "revoked" ? `<span class="bt-status off">Revoked · ${esc(m.certId)}</span>`
+        : m.eligible ? `<span class="bt-status on">Ready to issue</span>`
+        : `<span class="small">${esc(m.reasons.join(" · "))}</span>`;
+      return `<tr>
+        <td><b>${esc(m.name)}</b><div class="small">${esc(m.email)}</div></td>
+        <td>${m.attended} of ${m.totalSessions}</td>
+        <td><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-ck="practice" data-member="${m.memberId}" ${m.practiceDone ? "checked" : ""}> Done</label></td>
+        <td><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-ck="demo" data-member="${m.memberId}" ${m.demoDone ? "checked" : ""}> Done</label></td>
+        <td>${status}</td></tr>`;
+    }).join("");
+    box.innerHTML = `
+      <div class="bt-cert-head"><span class="small">${issued} issued · ${eligible} ready. A student is eligible after 8 attended sessions, practice tasks and demo day.</span>
+        <button class="btn small-btn" type="button" id="btIssueCerts" ${eligible ? "" : "disabled"}>Issue certificates</button></div>
+      <div class="tablewrap"><table><thead><tr><th>Student</th><th>Attended</th><th>Practice tasks</th><th>Demo day</th><th>Status</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="empty">No students yet.</td></tr>'}</tbody></table></div>`;
+  } catch (err) { box.textContent = err.message; }
+}
+
+document.getElementById("btDetail").addEventListener("change", async e => {
+  const t = e.target;
+  if (!t.dataset.ck) return;
+  const body = t.dataset.ck === "practice" ? { practiceDone: t.checked } : { demoDone: t.checked };
+  try { await japi(`/admin/members/${t.dataset.member}/checklist`, { method: "POST", body }); btLoadCerts(btState.openId); }
+  catch (err) { alert(err.message); t.checked = !t.checked; }
+});
+
+document.getElementById("btDetail").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "btIssueCerts") {
+    if (!confirm("Issue certificates to every eligible student? Each one is emailed a PDF.")) return;
+    t.disabled = true; t.textContent = "Issuing…";
+    try {
+      const r = await japi(`/admin/batches/${btState.openId}/certificates/issue`, { method: "POST", body: {} });
+      const sent = r.issued.filter(x => x.mail === "sent").length;
+      const failed = r.issued.filter(x => x.mail === "failed").length;
+      alert(`Issued ${r.issued.length} certificate${r.issued.length === 1 ? "" : "s"}. Emailed ${sent}${failed ? `, ${failed} failed` : ""}.`);
+      btLoadCerts(btState.openId);
+    } catch (err) { alert(err.message); t.disabled = false; t.textContent = "Issue certificates"; }
+    return;
+  }
+  if (t.dataset.revoke) {
+    if (!confirm(`Revoke certificate ${t.dataset.revoke}? The verify page will show it as revoked.`)) return;
+    try { await japi(`/admin/certificates/${encodeURIComponent(t.dataset.revoke)}/revoke`, { method: "POST", body: {} }); btLoadCerts(btState.openId); }
+    catch (err) { alert(err.message); }
+  }
 });
 
 $("btDetail").addEventListener("click", async e => {

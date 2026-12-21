@@ -5,6 +5,10 @@ import { z } from "zod";
 import { query, exec, tx } from "../db.js";
 import { wrap, HttpError } from "../errors.js";
 import { requireAuth } from "../auth.js";
+import rateLimit from "express-rate-limit";
+import { checkinWindow, checkinStatus, codesMatch, newCheckinCode } from "../checkin.js";
+import { assignEnrollment, dayLimitProblem, getBatchSettings, saveBatchSettings, syncPaidEnrollments, unassignEnrollment } from "../enrollments.js";
+import { store } from "../payments.js";
 import { DEMO_COURSES } from "./demos.js";
 import { DAY_KEYS, generateSessions, isValidDate, istToUtc, istDay, daysBetween } from "../batchTime.js";
 import { canSendMail, sendMail } from "../mailer.js";
@@ -35,7 +39,7 @@ async function linkStudent(req: Request) {
 
 // ---------- Progress, computed from the sessions ----------
 
-interface Session { id: number; batch_id: number; session_no: number; starts_at: Date; status: "scheduled" | "held" | "cancelled" }
+interface Session { id: number; batch_id: number; session_no: number; starts_at: Date; status: "scheduled" | "held" | "cancelled"; checkin_code?: string | null }
 
 function progressOf(sessions: Session[], now: Date) {
   const live = sessions.filter(s => s.status !== "cancelled");
@@ -65,7 +69,7 @@ async function sessionsByBatch(batchIds: number[]): Promise<Map<number, Session[
   const map = new Map<number, Session[]>();
   if (!batchIds.length) return map;
   const rows = await query<Session>(
-    `SELECT id, batch_id, session_no, starts_at, status FROM batch_sessions WHERE batch_id IN (${batchIds.map(() => "?").join(",")}) ORDER BY batch_id, session_no`,
+    `SELECT id, batch_id, session_no, starts_at, status, checkin_code FROM batch_sessions WHERE batch_id IN (${batchIds.map(() => "?").join(",")}) ORDER BY batch_id, session_no`,
     batchIds);
   for (const r of rows) {
     const arr = map.get(r.batch_id) ?? [];
@@ -107,10 +111,12 @@ batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
     batches: mine.map(b => {
       const list = sessions.get(b.id) ?? [];
       const mySessions = list.map(s => ({
+        id: s.id,
         no: s.session_no,
         startsAt: iso(s.starts_at),
         state: sessionState(s, now),
         myAttendance: attendanceBySession.get(s.id) ?? null,
+        checkinOpen: s.status !== "cancelled" && !attendanceBySession.has(s.id) && checkinWindow(new Date(s.starts_at), now).open,
       }));
       const recorded = mySessions.filter(s => s.myAttendance);
       const attended = recorded.filter(s => s.myAttendance !== "absent").length;
@@ -127,6 +133,56 @@ batchesRouter.get("/me/batches", requireAuth, wrap(async (req, res) => {
       };
     }),
   });
+}));
+
+// ---------- Student self check-in with the daily code ----------
+
+const checkinLimit = rateLimit({ windowMs: 10 * 60_000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Too many attempts. Wait a few minutes and try again." } });
+const checkinBody = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code shown in class.") });
+
+batchesRouter.post("/me/batches/:batchId/sessions/:sessionId/checkin", requireAuth, checkinLimit, wrap(async (req, res) => {
+  const body = checkinBody.parse(req.body ?? {});
+  const batchId = ID.parse(req.params.batchId);
+  const sessionId = ID.parse(req.params.sessionId);
+  const [m] = await query<Row>("SELECT id FROM batch_members WHERE batch_id = ? AND uid = ?", [batchId, req.user!.uid]);
+  if (!m) throw new HttpError(403, "You are not enrolled in this batch.");
+  const [s] = await query<Row>("SELECT id, starts_at, status, checkin_code FROM batch_sessions WHERE id = ? AND batch_id = ?", [sessionId, batchId]);
+  if (!s) throw new HttpError(404, "Session not found.");
+  if (s.status === "cancelled") throw new HttpError(400, "This session was cancelled.");
+  const now = new Date();
+  const start = new Date(s.starts_at);
+  const w = checkinWindow(start, now);
+  if (now < w.opensAt) {
+    const when = w.opensAt.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
+    throw new HttpError(400, `Check-in opens at ${when} IST.`);
+  }
+  if (!w.open) throw new HttpError(400, "Check-in is closed for this session. Ask your mentor to mark your attendance.");
+  if (!s.checkin_code) throw new HttpError(400, "Check-in is not open yet. Ask your mentor for the code.");
+  if (!codesMatch(body.code, s.checkin_code)) throw new HttpError(400, "That code is wrong. Check the code shown in class.");
+  const [existing] = await query<Row>("SELECT status FROM batch_attendance WHERE session_id = ? AND member_id = ?", [sessionId, m.id]);
+  if (existing) throw new HttpError(409, "Attendance is already recorded for this session.");
+  const status = checkinStatus(start, now);
+  await tx(async c => {
+    await c.execute("INSERT INTO batch_attendance (session_id, member_id, status, marked_by) VALUES (?, ?, ?, ?)", [sessionId, m.id, status, req.user!.uid]);
+    await c.execute("UPDATE batch_sessions SET status = 'held' WHERE id = ? AND status = 'scheduled'", [sessionId]);
+  });
+  res.json({ ok: true, status });
+}));
+
+async function issueCheckinCode(batchId: number, sessionId: number) {
+  const [s] = await query<Row>("SELECT id, status FROM batch_sessions WHERE id = ? AND batch_id = ?", [sessionId, batchId]);
+  if (!s) throw new HttpError(404, "Session not found.");
+  if (s.status === "cancelled") throw new HttpError(400, "This session is cancelled.");
+  const code = newCheckinCode();
+  await exec("UPDATE batch_sessions SET checkin_code = ?, checkin_code_at = NOW() WHERE id = ?", [code, sessionId]);
+  return { code };
+}
+
+batchesRouter.post("/teaching/batches/:batchId/sessions/:sessionId/checkin-code", requireAuth, wrap(async (req, res) => {
+  const me = await mentorFor(req);
+  if (!me) throw new HttpError(403, "Only assigned mentors can open check-in.");
+  const batch = await assignedBatch(me.uid, ID.parse(req.params.batchId));
+  res.json(await issueCheckinCode(batch.id, ID.parse(req.params.sessionId)));
 }));
 
 // ---------- Mentor: /teaching/batches ----------
@@ -163,6 +219,7 @@ async function batchDetail(batch: Row, opts: { withContact: boolean }) {
       startsAt: iso(s.starts_at),
       status: s.status,
       state: sessionState(s, now),
+      checkinCode: s.checkin_code ?? null,
       attendance: members.map(m => ({ memberId: m.id, ...(attBy.get(`${s.id}:${m.id}`) ?? { status: null, markedAt: null }) })),
     })),
     members: members.map(m => ({
@@ -387,6 +444,10 @@ batchesAdminRouter.post("/batches", wrap(async (req, res) => {
   if (link && !isHttpsLink(link)) throw new HttpError(400, "The meeting link must start with https://");
   const mentorEmail = optionalMentorEmail(b.mentorEmail);
   const mentorName = b.mentorName?.trim() || null;
+  const { batchesPerDay } = await getBatchSettings();
+  const [{ n: startingThatDay }] = await query<Row>("SELECT COUNT(*) AS n FROM batches WHERE start_date = ? AND status = 'active'", [b.startDate]);
+  const dayProblem = dayLimitProblem(Number(startingThatDay), batchesPerDay, b.startDate);
+  if (dayProblem) throw new HttpError(409, dayProblem);
   const starts = generateSessions(b.startDate, b.startTime, b.days, b.totalSessions);
   const id = await tx(async c => {
     const [r] = await c.execute(
@@ -460,11 +521,19 @@ batchesAdminRouter.post("/batches/:id/members", wrap(async (req, res) => {
   const body = memberBody.parse(req.body ?? {});
   const [b] = await query<LinkBatch>("SELECT id, title, days, start_time, duration_min, meeting_link FROM batches WHERE id = ?", [batchId]);
   if (!b) throw new HttpError(404, "Batch not found.");
+  const { capacity } = await getBatchSettings();
+  const [{ n: memberCount }] = await query<Row>("SELECT COUNT(*) AS n FROM batch_members WHERE batch_id = ?", [batchId]);
+  if (Number(memberCount) >= capacity) throw new HttpError(409, `This batch is full (${capacity} students).`);
   try {
     const r = await exec(
       "INSERT INTO batch_members (batch_id, email, name, phone, demo_id) VALUES (?, ?, ?, ?, ?)",
       [batchId, body.email, body.name, body.phone, body.demoId ?? null]);
     const memberId = Number(r.insertId);
+    // If this student already paid for this course and isn't in a batch yet, link their paid record to this batch
+    await exec(
+      `UPDATE course_enrollments e JOIN batches bt ON bt.id = ?
+          SET e.batch_id = ? WHERE e.email = ? AND e.course = bt.course AND e.batch_id IS NULL AND e.status <> 'refunded'`,
+      [batchId, batchId, body.email.toLowerCase()]);
     const mail = await sendMeetingLink(b, memberId);
     res.status(201).json({ ok: true, id: memberId, mail });
   } catch (e: any) {
@@ -492,6 +561,58 @@ batchesAdminRouter.post("/batches/:id/resend-link", wrap(async (req, res) => {
 
 batchesAdminRouter.post("/batches/:batchId/sessions/:sessionId/attendance", wrap(async (req, res) => {
   res.json(await recordAttendance(ID.parse(req.params.batchId), ID.parse(req.params.sessionId), req.user!.uid, req.body));
+}));
+
+batchesAdminRouter.post("/batches/:batchId/sessions/:sessionId/checkin-code", wrap(async (req, res) => {
+  res.json(await issueCheckinCode(ID.parse(req.params.batchId), ID.parse(req.params.sessionId)));
+}));
+
+// ---------- Paid students, batch assignment and batch limits ----------
+
+batchesAdminRouter.get("/enrollments", wrap(async (req, res) => {
+  const course = typeof req.query.course === "string" && req.query.course ? req.query.course : null;
+  const rows = await query<Row>(
+    `SELECT e.id, e.uid, e.course, e.name, e.email, e.phone, e.status, e.amount_paid, e.batch_id, e.synced_at,
+            b.title AS batch_title, b.status AS batch_status, b.start_date AS batch_start
+       FROM course_enrollments e LEFT JOIN batches b ON b.id = e.batch_id
+      ${course ? "WHERE e.course = ?" : ""}
+      ORDER BY (e.batch_id IS NULL) DESC, e.name`,
+    course ? [course] : []);
+  res.json({
+    students: rows.map(r => ({
+      id: r.id, uid: r.uid, course: r.course, name: r.name, email: r.email, phone: r.phone,
+      status: r.status, amountPaid: r.amount_paid === null ? null : Number(r.amount_paid),
+      batchId: r.batch_id ?? null, batchTitle: r.batch_title ?? null, batchStatus: r.batch_status ?? null,
+      batchStart: r.batch_start ? istDay(new Date(r.batch_start)) : null,
+    })),
+  });
+}));
+
+batchesAdminRouter.post("/enrollments/sync", wrap(async (_req, res) => {
+  const result = await syncPaidEnrollments(uid => store().get(uid).catch(() => null), "flutter-10-days");
+  res.json({ ok: true, ...result });
+}));
+
+batchesAdminRouter.post("/enrollments/:id/assign", wrap(async (req, res) => {
+  const body = z.object({ batchId: ID }).parse(req.body ?? {});
+  const { capacity } = await getBatchSettings();
+  res.json(await assignEnrollment(ID.parse(req.params.id), body.batchId, capacity));
+}));
+
+batchesAdminRouter.post("/enrollments/:id/unassign", wrap(async (req, res) => {
+  res.json(await unassignEnrollment(ID.parse(req.params.id)));
+}));
+
+batchesAdminRouter.get("/settings/batches", wrap(async (_req, res) => {
+  res.json(await getBatchSettings());
+}));
+
+batchesAdminRouter.post("/settings/batches", wrap(async (req, res) => {
+  const body = z.object({
+    capacity: z.coerce.number().int().min(1, "Capacity must be at least 1").max(30, "Capacity can be at most 30"),
+    batchesPerDay: z.coerce.number().int().min(1, "At least 1 batch a day").max(10, "At most 10 batches a day"),
+  }).parse(req.body ?? {});
+  res.json(await saveBatchSettings(body.capacity, body.batchesPerDay));
 }));
 
 // The mentor directory is the interviewers table, managed in the admin Mentors tab.

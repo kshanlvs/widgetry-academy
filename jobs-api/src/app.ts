@@ -22,6 +22,7 @@ import { examRouter } from "./routes/exam.js";
 import { feedbackRouter, feedbackAdminRouter } from "./routes/feedback.js";
 import { demosRouter, demosAdminRouter } from "./routes/demos.js";
 import { batchesRouter, batchesAdminRouter } from "./routes/batches.js";
+import { certificatesRouter, certificatesAdminRouter, studentCertificatesRouter } from "./certificates.js";
 import { requireAdmin } from "./auth.js";
 
 export function createApp() {
@@ -77,6 +78,8 @@ export function createApp() {
   api.use(feedbackRouter);
   api.use(demosRouter);
   api.use(batchesRouter);
+  api.use(certificatesRouter);
+  api.use(studentCertificatesRouter);
   api.use(resumeRouter);
   api.use("/admin", requireAdmin, mockAdminRouter);
   api.use("/admin", requireAdmin, overviewRouter);
@@ -84,6 +87,7 @@ export function createApp() {
   api.use("/admin", requireAdmin, feedbackAdminRouter);
   api.use("/admin", requireAdmin, demosAdminRouter);
   api.use("/admin", requireAdmin, batchesAdminRouter);
+  api.use("/admin", requireAdmin, certificatesAdminRouter);
   api.use("/admin", adminRouter);
   api.use((_req, res) => res.status(404).json({ error: "Not found." }));
   api.use(errorHandler);

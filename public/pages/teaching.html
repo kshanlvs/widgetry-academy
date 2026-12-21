@@ -102,6 +102,7 @@ async function openBatch(id) {
       ${d.meetingLink ? `<p><a class="btn small-btn" href="${esc(d.meetingLink)}" target="_blank" rel="noopener">Join class</a></p>` : ''}`;
     activeRegister = renderRegister(document.getElementById('register'), d, {
       canEdit: true,
+      onCode: sessionId => api(`/teaching/batches/${id}/sessions/${sessionId}/checkin-code`, { method: 'POST', body: {} }),
       onSave: async (sessionId, body) => {
         await api(`/teaching/batches/${id}/sessions/${sessionId}/attendance`, { method: 'POST', body });
         showToast('Attendance saved', 'success');
