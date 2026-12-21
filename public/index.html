@@ -1818,6 +1818,11 @@ onAuthStateChanged(auth, async u => {
   if (saving) return;
   me.user = u; me.reg = null;
   if (u) { try { const snap = await getDoc(doc(db, "registrations", u.uid)); if (snap.exists()) me.reg = snap.data(); } catch (_) {} }
+  // Signed-in students land on their dashboard. ?home=1 keeps the homepage open (e.g. to browse courses).
+  if (u && !new URLSearchParams(location.search).has("home")) {
+    location.replace("/pages/dashboard.html");
+    return;
+  }
   me.ready = true; render();
   if (dlg.open) setMode();
   if (u) loadMine(u);
