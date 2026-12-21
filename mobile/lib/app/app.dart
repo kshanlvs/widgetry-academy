@@ -7,6 +7,7 @@ import 'package:widgetry_academy/core/di/injection.dart';
 import 'package:widgetry_academy/core/notifications/push_service.dart';
 import 'package:widgetry_academy/core/router/app_router.dart';
 import 'package:widgetry_academy/core/theme/app_theme.dart';
+import 'package:widgetry_academy/core/update/app_update.dart';
 import 'package:widgetry_academy/core/utils/link_launcher.dart';
 import 'package:widgetry_academy/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:widgetry_academy/features/courses/presentation/cubit/courses_cubit.dart';
@@ -67,6 +68,7 @@ class _PushBridgeState extends State<_PushBridge> {
         ));
     }));
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      unawaited(AppUpdate.checkOnLaunch());
       final launch = await _push.takeLaunchTarget();
       if (launch != null && mounted) _open(launch);
     });
