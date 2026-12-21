@@ -6,9 +6,22 @@ abstract final class AppConfig {
   /// Optional: the OAuth *Web* client ID for native Google sign-in. Usually read automatically from google-services.json.
   static const String googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
 
-  /// Jobs, profile and payments API (Railway). Override for local testing with
-  /// `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api`.
-  static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api.widgetryacademy.in/api');
+  /// Which backend the app talks to. Set at build or run time, never in code:
+  ///   production (default): flutter run / flutter build apk
+  ///   staging:              flutter run --dart-define=APP_ENV=staging --dart-define=STAGING_API_BASE_URL=https://<staging-api>/api
+  /// A local server can still be used with API_BASE_URL (it overrides everything else).
+  /// Both environments use the same Firebase project, so only the API address changes.
+  static const String appEnv = String.fromEnvironment('APP_ENV', defaultValue: 'production');
+  static const String _apiOverride = String.fromEnvironment('API_BASE_URL');
+  static const String _stagingApi = String.fromEnvironment('STAGING_API_BASE_URL');
+  static const String _productionApi = 'https://api.widgetryacademy.in/api';
+
+  static const bool isStaging = appEnv == 'staging';
+  static const String environmentLabel = isStaging ? 'Staging' : 'Production';
+
+  static const String apiBaseUrl = _apiOverride != ''
+      ? _apiOverride
+      : (isStaging ? _stagingApi : _productionApi);
 
   static const String blogFeedUrl = '$siteUrl/blog/feed.json';
   static const String privacyUrl = '$siteUrl/privacy.html';

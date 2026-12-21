@@ -98,9 +98,11 @@ async function openBatch(id) {
     document.getElementById('detailTitle').textContent = 'Attendance: ' + d.title;
     document.getElementById('detailCard').innerHTML = `
       <div class="bt-head"><div><h3>${esc(d.title)}</h3><div class="bt-meta"><span>${d.days.map(x => x[0].toUpperCase() + x.slice(1)).join(', ')} · ${esc(d.startTime)} IST</span><span>${d.members.length} student${d.members.length === 1 ? '' : 's'}</span></div></div></div>
-      ${progressHtml(d.progress, d.sessions.length)}`;
+      ${progressHtml(d.progress, d.sessions.length)}
+      ${d.meetingLink ? `<p><a class="btn small-btn" href="${esc(d.meetingLink)}" target="_blank" rel="noopener">Join class</a></p>` : ''}`;
     activeRegister = renderRegister(document.getElementById('register'), d, {
       canEdit: true,
+      onCode: sessionId => api(`/teaching/batches/${id}/sessions/${sessionId}/checkin-code`, { method: 'POST', body: {} }),
       onSave: async (sessionId, body) => {
         await api(`/teaching/batches/${id}/sessions/${sessionId}/attendance`, { method: 'POST', body });
         showToast('Attendance saved', 'success');
@@ -108,7 +110,8 @@ async function openBatch(id) {
         activeRegister.refresh(fresh);
         document.getElementById('detailCard').innerHTML = `
           <div class="bt-head"><div><h3>${esc(fresh.title)}</h3><div class="bt-meta"><span>${fresh.days.map(x => x[0].toUpperCase() + x.slice(1)).join(', ')} · ${esc(fresh.startTime)} IST</span><span>${fresh.members.length} student${fresh.members.length === 1 ? '' : 's'}</span></div></div></div>
-          ${progressHtml(fresh.progress, fresh.sessions.length)}`;
+          ${progressHtml(fresh.progress, fresh.sessions.length)}
+          ${fresh.meetingLink ? `<p><a class="btn small-btn" href="${esc(fresh.meetingLink)}" target="_blank" rel="noopener">Join class</a></p>` : ''}`;
       },
     });
     showOnly('detail');
