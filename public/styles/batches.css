@@ -53,3 +53,42 @@
 .bt-btn:disabled{opacity:.6;cursor:default}
 .bt-btn.ghost{background:#fff;color:#0f6b56;border:1px solid #0f6b56}
 @media (max-width:520px){.bt-seg button{padding:9px 8px}.bt-card{padding:14px}}
+
+/* Attendance register: summary, search, rows, unsaved changes */
+.bt-chip{position:relative}
+.bt-dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#f2a900}
+.bt-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.bt-sum{border:1px solid #d8e2dc;border-radius:12px;padding:10px 12px;background:#fff;display:grid;gap:2px;border-left-width:4px}
+.bt-sum b{font-family:"Unbounded",sans-serif;font-size:20px;color:#0e1f1a}
+.bt-sum span{font-size:12px;color:#4f6359;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.bt-sum.present{border-left-color:#0f6b56}
+.bt-sum.late{border-left-color:#f2a900}
+.bt-sum.absent{border-left-color:#b42318}
+.bt-sum.none{border-left-color:#9fb2a8}
+.bt-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.bt-search{flex:1 1 220px;min-width:0;font:inherit;font-size:14px;padding:10px 12px;border:1px solid #d8e2dc;border-radius:10px;background:#fff;color:#0e1f1a}
+.bt-quick{display:flex;flex-wrap:wrap;gap:6px}
+.bt-quick .bt-btn{min-height:40px;padding:8px 12px;font-size:13px}
+.bt-reg-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bt-reg-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid #d8e2dc;border-radius:12px;padding:10px 12px;background:#fff}
+.bt-reg-row.is-changed::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:4px;border-radius:12px 0 0 12px;background:#f2a900}
+.bt-who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 180px}
+.bt-avatar{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e6f2ee;color:#0c2a23;font-weight:700;font-size:13px}
+.bt-reg-row.is-present .bt-avatar{background:#0f6b56;color:#fff}
+.bt-reg-row.is-late .bt-avatar{background:#f2a900;color:#0c2a23}
+.bt-reg-row.is-absent .bt-avatar{background:#b42318;color:#fff}
+.bt-who-text{display:grid;min-width:0}
+.bt-who-text b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-who-text small{color:#4f6359;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-rate{display:grid;justify-items:end;min-width:80px}
+.bt-rate b{font-family:"Unbounded",sans-serif;font-size:14px}
+.bt-rate small{font-size:12px;color:#4f6359}
+.bt-savebar{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:12px;background:#0c2a23;color:#fff;box-shadow:0 8px 20px rgba(12,42,35,.25)}
+.bt-savebtns{display:flex;gap:8px;flex-wrap:wrap}
+.bt-savebar .bt-btn.ghost{background:transparent;color:#fff;border-color:#fff}
+@media (max-width:640px){
+  .bt-summary{grid-template-columns:repeat(2,1fr)}
+  .bt-rate{justify-items:start;min-width:0}
+  .bt-reg-row .bt-seg{width:100%}
+  .bt-reg-row .bt-seg button{flex:1}
+}
