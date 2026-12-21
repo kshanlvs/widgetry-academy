@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS course_enrollments (
   status       ENUM('paid','part-paid','refunded') NOT NULL DEFAULT 'paid',
   amount_paid  INT UNSIGNED  NULL,                  -- rupees
   source       VARCHAR(20)   NOT NULL DEFAULT 'sync',
-  batch_id     INT           NULL,
+  batch_id     INT UNSIGNED  NULL,
   synced_at    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   created_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
