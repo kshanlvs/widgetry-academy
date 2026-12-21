@@ -27,6 +27,16 @@ class ApiClient {
 
   Future<Map<String, dynamic>> delete(String path, {Object? body}) => _send(() => _dio.delete<Object?>(path, data: body));
 
+  /// GETs a file (e.g. a certificate PDF) and returns its bytes with headers.
+  Future<ApiFile> getFile(String path, {Duration timeout = const Duration(seconds: 60)}) async {
+    try {
+      final res = await _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes, receiveTimeout: timeout));
+      return ApiFile(Uint8List.fromList(res.data ?? const []), {for (final e in res.headers.map.entries) e.key.toLowerCase(): e.value.join(',')});
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
   /// POSTs JSON and returns the file the server sends back (resume PDF / Word) with its headers.
   Future<ApiFile> postForFile(String path, {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
     try {
