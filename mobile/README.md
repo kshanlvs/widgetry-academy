@@ -270,3 +270,17 @@ In the app, buttons that scroll to a section on the website (fees, syllabus, nex
 | "Can't reach the jobs server" | Check that `https://api.widgetryacademy.in/api/health` returns `{"ok":true}`. |
 | No notifications on iOS | Upload the APNs key to Firebase, add the Push capability, and test on a real device. |
 | Resume PDF fails offline the first time | The fonts download once and are cached. Offline, the PDF uses built-in fonts. |
+
+## Staging or production
+
+The app talks to one backend, chosen when you build or run it. Both use the same Firebase project.
+
+- **Production (default):** `flutter run` or `flutter build apk`
+- **Staging:**
+  ```
+  flutter run --dart-define=APP_ENV=staging --dart-define=STAGING_API_BASE_URL=https://<staging-api-host>/api
+  ```
+  Build a staging APK the same way with `flutter build apk --dart-define=APP_ENV=staging --dart-define=STAGING_API_BASE_URL=...`.
+- **Local server:** `--dart-define=API_BASE_URL=http://10.0.2.2:8080/api` overrides both.
+
+Never put the staging API address in a production release. Use staging test accounts only, and don't send test emails to real students.
