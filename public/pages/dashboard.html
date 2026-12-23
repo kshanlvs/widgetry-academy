@@ -2,322 +2,61 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><script>(function(h){if(h==="widgetry-academy.web.app"||h==="widgetry-academy.firebaseapp.com"||h==="www.widgetryacademy.in"){location.replace("https://widgetryacademy.in"+location.pathname+location.search+location.hash)}})(location.hostname)</script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard | Widgetry Academy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>My courses | Widgetry Academy</title>
   <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap">
   <link rel="stylesheet" href="../styles/base.css">
   <link rel="stylesheet" href="../styles/components.css">
-  <style>
-    .stack-cards{display:grid;gap:14px}
-    .dashboard-header { background: var(--deep); color: var(--deep-fg); padding-block: var(--sp-2xl); border-bottom: 1px solid var(--deep-line); }
-    .dashboard-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg); }
-    .user-greeting h1 { color: var(--deep-fg); margin-bottom: var(--sp-sm); }
-    .user-greeting p { color: var(--deep-muted); }
-    .user-menu { display: flex; gap: var(--sp-md); align-items: center; flex-wrap: wrap; flex-shrink: 0; }
-    .user-menu .btn { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-    .dashboard-content { padding-block: var(--sp-2xl); }
-
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--sp-lg); margin-bottom: var(--sp-2xl); }
-    .stat-card { background: var(--surface); border-radius: var(--radius-md); padding: var(--sp-lg); border: 1px solid var(--line); }
-    .stat-label { color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; margin-bottom: var(--sp-sm); }
-    .stat-value { font-family: var(--display); font-size: 28px; font-weight: 700; color: var(--accent); }
-
-    .section { margin-bottom: var(--sp-3xl); }
-    .section-title { font-size: 24px; font-weight: 700; margin-bottom: var(--sp-lg); padding-bottom: var(--sp-md); border-bottom: 2px solid var(--line); }
-
-    .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-lg); }
-    .course { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--sp-lg); display: flex; flex-direction: column; gap: var(--sp-md); }
-    .course h3 { margin: 0; font-size: 19px; }
-    .course .meta { color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
-    .course .actions { display: flex; gap: var(--sp-sm); flex-wrap: wrap; margin-top: auto; }
-
-    .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; width: fit-content; }
-    .pill.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
-    .pill.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
-    .pill.muted { background: var(--soft); color: var(--muted); }
-
-    .orders { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
-    .order { display: grid; grid-template-columns: 1fr auto auto; gap: var(--sp-md); align-items: center; padding: var(--sp-md) var(--sp-lg); border-top: 1px solid var(--line); }
-    .order:first-child { border-top: 0; }
-    .order .what b { display: block; }
-    .order .what span { color: var(--muted); font-size: 14px; }
-    .order .amt { font-weight: 700; text-align: right; white-space: nowrap; }
-    .order .amt .pill { display: block; margin: 4px 0 0 auto; }
-
-    .empty { text-align: center; padding: var(--sp-2xl); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius-md); color: var(--muted); }
-    .empty b { display: block; color: var(--ink); font-size: 18px; margin-bottom: var(--sp-sm); }
-    .loading { color: var(--muted); }
-    /* Shimmer placeholders while data loads */
-    .sk { position: relative; overflow: hidden; background: var(--soft); border-radius: var(--radius-md); }
-    .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: sk-shine 1.4s ease-in-out infinite; }
-    .sk-card { height: 150px; border: 1px solid var(--line); }
-    .sk-row { height: 64px; margin-bottom: 10px; }
-    @keyframes sk-shine { to { transform: translateX(100%); } }
-    @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
-
-    @media (max-width: 768px) {
-      .dashboard-header .wrap { flex-direction: column; align-items: flex-start; }
-      .user-menu { width: 100%; }
-      .order { grid-template-columns: 1fr auto; }
-      .order .receipt { grid-column: 1 / -1; }
-    }
-  /* Up-next hero for batch students */
-  .hero-next{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;padding:24px;border-radius:18px;background:linear-gradient(135deg,#0c2a23 0%,#0f6b56 100%);color:#fff;margin-bottom:20px}
-  .hn-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a8e6d0}
-  .hero-next h3{margin:6px 0 4px;font-family:"Unbounded",sans-serif;font-size:20px;color:#fff}
-  .hero-next p{margin:0 0 14px;color:#d7efe6;font-size:14px}
-  .hero-next .btn{background:#fff;color:#0c2a23;border-color:transparent}
-  .hn-stats{display:flex;gap:12px}
-  .hn-stats div{background:rgba(255,255,255,.1);border-radius:14px;padding:12px 16px;display:grid;gap:2px;min-width:110px}
-  .hn-stats b{font-family:"Unbounded",sans-serif;font-size:24px}
-  .hn-stats span{font-size:12px;color:#d7efe6}
-  .cert-line{margin:0;font-size:13px;color:#4f6359;padding:10px 12px;background:#f3f6f4;border-radius:10px}
-  @media (max-width:640px){.hero-next{grid-template-columns:1fr}.hn-stats{justify-content:stretch}.hn-stats div{flex:1}}
-  .checkin{margin:14px 0 0;padding:14px;border:1px solid #d8e2dc;border-radius:12px;background:#f3f6f4}
-.checkin label{display:block;font-weight:700}
-.checkin-hint{margin:4px 0 0;font-size:13px;color:#4f6359}
-.checkin-row{display:flex;gap:8px;margin-top:10px}
-.checkin input{flex:1;min-width:0;font:inherit;font-size:20px;letter-spacing:.2em;padding:10px 12px;border:1px solid #d8e2dc;border-radius:10px;background:#fff}
-.checkin-msg{min-height:1.2em;margin:8px 0 0;font-size:13px;color:#8a5a00}
-</style>
   <link rel="stylesheet" href="../styles/batches.css">
+  <link rel="stylesheet" href="../styles/dashboard.css">
 </head>
 <body>
-  <header class="dashboard-header">
-    <div class="wrap">
-      <div class="user-greeting">
-        <h1>Welcome back, <span id="userName">there</span>! 👋</h1>
-        <p id="userEmail"></p>
+  <header class="top"><div class="in">
+    <a class="brand" href="/?home=1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0c2a23"/><rect x="5" y="5" width="6.2" height="6.2" rx="1.6" fill="#f2a900"/><rect x="12.8" y="5" width="6.2" height="6.2" rx="1.6" fill="#3fc79f"/><rect x="5" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#3fc79f"/><rect x="12.8" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#fff"/></svg>Widgetry Academy</a>
+    <nav aria-label="Account">
+      <a href="/?home=1#courses">All courses</a>
+      <a href="profile.html">Profile</a>
+      <a href="apply-mentor.html" id="mentorBtn" hidden>Mentor profile</a>
+      <button type="button" id="logoutBtn">Log out</button>
+    </nav>
+  </div></header>
+
+  <main class="in">
+    <div class="hello"><h1>Hi, <span id="userName">there</span></h1><p id="userEmail"></p></div>
+
+    <div class="cols">
+      <div class="main">
+        <section id="next" class="next" aria-live="polite" aria-label="What's next"><div class="sk" style="height:120px"></div></section>
+
+        <section id="batch-section" hidden><h2>My batch</h2><div id="batches" class="stack"></div></section>
+
+        <section><h2>My courses</h2><div id="courses" class="courses" aria-busy="true"><div class="sk"></div><div class="sk"></div></div></section>
+
+        <section id="tests"><h2>Test your Flutter skills</h2>
+          <p class="sub">Free tests on how Flutter really works. Pass one and get a badge you can add to LinkedIn.</p>
+          <div id="exams" class="exams" aria-busy="true"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>
+
+        <section id="cert-section" hidden><h2>My certificates</h2><div id="certs" class="rows"></div></section>
+
+        <section><h2>Orders and receipts</h2><p class="sub" id="orderSum" hidden></p><div id="orders" aria-busy="true"><div class="sk" style="height:72px"></div></div></section>
       </div>
-      <div class="user-menu">
-        <a href="/?home=1#courses" class="btn ghost">🏠 Home &amp; all courses</a>
-        <a href="../pages/apply-mentor.html" class="btn ghost" id="mentorBtn" hidden>🎓 Edit mentor profile</a>
-        <a href="../pages/profile.html" class="btn ghost">📝 Edit profile</a>
-        <button id="logoutBtn" class="btn ghost">🚪 Logout</button>
-      </div>
-    </div>
-  </header>
 
-  <main class="dashboard-content">
-    <div class="wrap">
-      <div class="stats">
-        <div class="stat-card"><div class="stat-label">Courses enrolled</div><div class="stat-value" id="enrolledCount">–</div></div>
-        <div class="stat-card"><div class="stat-label">Total paid</div><div class="stat-value" id="amountPaid">–</div></div>
-        <div class="stat-card"><div class="stat-label">Orders</div><div class="stat-value" id="orderCount">–</div></div>
-      </div>
-
-      <section class="section" id="batch-section" hidden>
-        <h2 class="section-title">🎓 My batch</h2>
-        <div id="batches" class="stack-cards"></div>
-      </section>
-
-      <section class="section">
-        <h2 class="section-title">📚 My courses</h2>
-        <div id="courses" class="courses" aria-busy="true" aria-label="Loading your courses"><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div></div>
-      </section>
-
-      <section class="section" id="orders-section">
-        <h2 class="section-title">🧾 Orders &amp; receipts</h2>
-        <div id="orders" aria-busy="true" aria-label="Loading your orders"><div class="sk sk-row"></div><div class="sk sk-row"></div></div>
-      </section>
+      <aside class="side">
+        <section class="panel" aria-labelledby="hProg"><h2 id="hProg">Your progress</h2><div id="progress"><div class="sk" style="height:150px"></div></div></section>
+        <section class="panel" id="demo" aria-labelledby="hDemo"><h2 id="hDemo">Free demo class</h2><div id="demoBody"><p>Not sure which course fits? Try a live class first and ask us anything.</p><a class="btn small" href="/demo.html">Book a free demo</a></div></section>
+        <section class="panel" aria-labelledby="hTools"><h2 id="hTools">Get job ready</h2><ul class="tools">
+          <li><a href="/resume-builder.html"><b>Build your resume</b><span>Free, ready to download</span></a></li>
+          <li><a href="/ats-checker.html"><b>Check your resume score</b><span>See what hiring software sees</span></a></li>
+          <li><a href="/mock-interview.html"><b>Practise an interview</b><span>One to one with an engineer</span></a></li>
+          <li><a href="/jobs.html"><b>Browse Flutter jobs</b><span>Fresher and experienced roles</span></a></li>
+        </ul></section>
+      </aside>
     </div>
   </main>
 
   <script src="../site-config.js"></script>
-  <script type="module">
-    import { onAuthReady, logoutUser } from '../js/auth.js';
-    import { showToast } from '../js/ui.js';
-    import { JOBS_API } from '../jobs-api-url.js';
-    import { progressHtml, sessionDotsHtml, esc as escHtml } from '../js/batch-ui.js';
-
-    // Batch progress for students who are enrolled in a batch. Hidden when there is none.
-    let batchHeaders = {};
-
-    // Top card: the next class across all batches, plus attendance so far
-    function nextUpHtml(batches) {
-      const now = Date.now();
-      const upcoming = batches.flatMap(b => b.sessions.map(s => ({ ...s, batch: b })))
-        .filter(s => s.startsAt && s.batch.status !== 'cancelled' && s.myAttendance == null && new Date(s.startsAt).getTime() + 60 * 60000 >= now)
-        .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
-      const next = upcoming[0];
-      const attended = batches.reduce((n, b) => n + b.attendance.attended, 0);
-      const total = batches.reduce((n, b) => n + b.sessions.length, 0);
-      const pct = total ? Math.round((attended / total) * 100) : 0;
-      const meet = next && safeUrl(next.batch.meetingLink);
-      return `<div class="hero-next">
-        <div>
-          <span class="hn-kicker">${next ? 'Up next' : 'All caught up'}</span>
-          <h3>${next ? `Session ${next.no} · ${esc(next.batch.title)}` : 'No upcoming class right now'}</h3>
-          <p>${next ? `${esc(dayTime(next.startsAt))}${next.checkinOpen ? ' · Check-in is open' : ''}` : 'Your next class will show here.'}</p>
-          ${meet ? `<a class="btn small" href="${esc(meet)}" target="_blank" rel="noopener">Join class</a>` : ''}
-        </div>
-        <div class="hn-stats">
-          <div><b>${attended}</b><span>Sessions attended</span></div>
-          <div><b>${pct}%</b><span>of your course</span></div>
-        </div>
-      </div>`;
-    }
-
-    async function loadBatches(headers) {
-      batchHeaders = headers;
-      try {
-        const r = await fetch(JOBS_API + '/me/batches', { headers });
-        if (!r.ok) return;
-        const { batches = [] } = await r.json();
-        if (!batches.length) return;
-        document.getElementById('batch-section').hidden = false;
-        document.getElementById('batches').innerHTML = nextUpHtml(batches) + batches.map(b => {
-          const open = b.sessions.find(x => x.checkinOpen);
-          return `
-          <article class="bt-card">
-            <div class="bt-head">
-              <div>
-                <h3>${escHtml(b.title)}</h3>
-                <div class="bt-meta"><span>Mentor: ${b.mentorName ? escHtml(b.mentorName) : 'to be assigned'}</span>${b.status === 'cancelled' ? '<span class="bt-warn">This batch is cancelled</span>' : ''}</div>
-              </div>
-              <span class="bt-pill ${b.attendance.missed > b.attendance.attended ? 'bad' : ''}">Attended ${b.attendance.attended}${b.attendance.missed ? ' · missed ' + b.attendance.missed : ''}</span>
-            </div>
-            ${progressHtml(b.progress, b.sessions.length)}
-            <p class="cert-line">🎓 Certificate: attend all ${b.sessions.length} sessions, finish the practice tasks and complete demo day.</p>
-            ${b.meetingLink ? `<p><a class="btn small-btn" href="${escHtml(b.meetingLink)}" target="_blank" rel="noopener">Join today's class</a></p>` : ''}
-            ${sessionDotsHtml(b.sessions)}
-            ${open ? `<form class="checkin" data-batch="${b.id}" data-session="${open.id}">
-              <label for="code-${b.id}">Check in to session ${open.no}</label>
-              <p class="checkin-hint">Enter the 6-digit code your mentor shows in class.</p>
-              <div class="checkin-row">
-                <input id="code-${b.id}" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
-                <button class="btn small-btn" type="submit">Check in</button>
-              </div>
-              <p class="checkin-msg" role="status" aria-live="polite"></p>
-            </form>` : ''}
-          </article>`; }).join('');
-      } catch (e) { console.error('Could not load batch', e); }
-    }
-
-    document.getElementById('batches').addEventListener('submit', async e => {
-      const f = e.target.closest('.checkin');
-      if (!f) return;
-      e.preventDefault();
-      const msg = f.querySelector('.checkin-msg');
-      const btn = f.querySelector('button');
-      btn.disabled = true;
-      msg.textContent = '';
-      try {
-        const r = await fetch(`${JOBS_API}/me/batches/${f.dataset.batch}/sessions/${f.dataset.session}/checkin`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', ...batchHeaders },
-          body: JSON.stringify({ code: f.code.value.trim() }),
-        });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(data.error || 'Could not check in. Please try again.');
-        msg.textContent = data.status === 'late' ? 'Checked in. You are marked late.' : 'You are checked in. See you in class!';
-        setTimeout(() => loadBatches(batchHeaders), 1200);
-      } catch (err) {
-        msg.textContent = err.message;
-        btn.disabled = false;
-      }
-    });
-
-
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
-    const day = iso => iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    const dayTime = iso => iso ? new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-    // Links from the server are site paths ("/bloc-crash-course.html") or https URLs; nothing else is used as a link
-    const safeUrl = u => (typeof u === 'string' && (/^https:\/\//i.test(u) || /^\/(?!\/)/.test(u))) ? u : null;
-
-    const COURSE_STATUS = {
-      enrolled:   ['ok', 'Enrolled'],
-      booked:     ['warn', 'Seat booked · balance due'],
-      registered: ['warn', 'Registered · not paid yet'],
-      refunded:   ['muted', 'Refunded'],
-    };
-    const ORDER_STATUS = {
-      paid:           ['ok', 'Paid'],
-      refunded:       ['muted', 'Refunded'],
-      refund_pending: ['warn', 'Refund on its way'],
-    };
-    const pill = (map, s) => { const [cls, label] = map[s] || ['muted', s]; return `<span class="pill ${cls}">${esc(label)}</span>`; };
-
-    function renderCourses(courses) {
-      const el = document.getElementById('courses');
-      el.removeAttribute('aria-busy');
-      document.getElementById('enrolledCount').textContent = courses.filter(c => c.status === 'enrolled' || c.status === 'booked').length;
-      if (!courses.length) {
-        el.outerHTML = `<div class="empty"><b>No courses yet</b>Pick a course to get started.<br><br><a class="btn" href="/#courses">Browse courses</a></div>`;
-        return;
-      }
-      el.innerHTML = courses.map(c => {
-        const when = c.startsAt ? `📅 Starts ${esc(dayTime(c.startsAt))}` : '';
-        const page = safeUrl(c.webPath), brochure = safeUrl(c.brochureUrl), meet = safeUrl(c.meetingLink);
-        const unpaid = c.status === 'registered' || c.status === 'booked';
-        return `<article class="course">
-          ${pill(COURSE_STATUS, c.status)}
-          <h3>${esc(c.title)}</h3>
-          <div class="meta">
-            ${when ? `<span>${when}</span>` : ''}
-            ${c.schedule ? `<span>🕒 ${esc(c.schedule)}</span>` : ''}
-            ${c.amountPaid ? `<span>💳 Paid ${inr(c.amountPaid)}</span>` : ''}
-          </div>
-          <div class="actions">
-            ${meet ? `<a class="btn small" href="${esc(meet)}" target="_blank" rel="noopener">Join class</a>` : ''}
-            ${unpaid && page ? `<a class="btn small" href="${esc(page)}">${c.status === 'booked' ? 'Pay balance' : 'Complete payment'}</a>` : ''}
-            ${page && !unpaid ? `<a class="btn small ghost" href="${esc(page)}">Course page</a>` : ''}
-            ${brochure ? `<a class="btn small ghost" href="${esc(brochure)}" target="_blank" rel="noopener">Brochure</a>` : ''}
-          </div>
-        </article>`;
-      }).join('');
-    }
-
-    function renderOrders(orders) {
-      const el = document.getElementById('orders');
-      el.removeAttribute('aria-busy');
-      document.getElementById('orderCount').textContent = orders.length;
-      document.getElementById('amountPaid').textContent = inr(orders.filter(o => o.status === 'paid').reduce((s, o) => s + o.amount, 0));
-      if (!orders.length) {
-        el.innerHTML = `<div class="empty"><b>No orders yet</b>Everything you buy, with its receipt, shows up here.</div>`;
-        return;
-      }
-      el.innerHTML = `<div class="orders">${orders.map(o => `
-        <div class="order">
-          <div class="what"><b>${esc(o.title)}</b><span>${esc(o.item)} · ${esc(day(o.paidAt))}</span></div>
-          <div class="amt">${inr(o.amount)}${pill(ORDER_STATUS, o.status)}</div>
-          <a class="btn small ghost receipt" href="receipt.html?id=${encodeURIComponent(o.id)}">Receipt</a>
-        </div>`).join('')}</div>`;
-    }
-
-    onAuthReady().then(async user => {
-      if (!user) { location.href = '../pages/login.html?next=' + encodeURIComponent(location.pathname); return; }
-      document.getElementById('userName').textContent = (user.displayName || '').split(' ')[0] || 'there';
-      document.getElementById('userEmail').textContent = user.email || '';
-      const headers = { authorization: 'Bearer ' + (await user.getIdToken()) };
-      loadBatches(headers);
-
-      // Mentors get a shortcut to edit their mentor profile
-      fetch(JOBS_API + '/mentor/me', { headers }).then(r => r.ok ? r.json() : null)
-        .then(d => { if (d && d.application) document.getElementById('mentorBtn').hidden = false; }).catch(() => {});
-
-      try {
-        const r = await fetch(JOBS_API + '/me/purchases', { headers });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const { courses = [], orders = [] } = await r.json();
-        renderCourses(courses);
-        renderOrders(orders);
-      } catch (e) {
-        console.error('Could not load purchases', e);
-        const msg = `<div class="empty"><b>Couldn't load this right now</b>Check your connection and refresh. Your purchases are safe.</div>`;
-        document.getElementById('courses').outerHTML = msg;
-        document.getElementById('orders').innerHTML = msg;
-      }
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', async () => {
-      try {
-        await logoutUser();
-        location.href = '../index.html';
-      } catch (_) { showToast('Logout failed, please try again', 'error'); }
-    });
-  </script>
+  <script type="module" src="../js/dashboard.js"></script>
 </body>
 </html>

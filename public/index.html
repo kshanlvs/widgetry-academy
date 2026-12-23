@@ -1177,10 +1177,10 @@ window.markMine = function () {   // called again when the signed-in student's p
   var strip=document.getElementById('batchStrip');
   if(strip){strip.innerHTML='<b>'+esc(B.name||'Next batch')+'</b>'+(B.startDate?parts.map(function(p){return '<span>'+esc(p)+'</span>';}).join(''):'<span>Dates announced soon. Reserve a seat to hear first.</span>')+(B.seatsLeft!=null?'<span>'+esc(String(B.seatsLeft))+' seats left</span>':'');strip.hidden=false;}
   var nb=document.getElementById('nextBatch');
-  if(nb){var demoUrl=waLink('Hi! I would like to book the free demo class for the Widgetry Academy Flutter workshop.')||'#register';
+  if(nb){var demoUrl='demo.html?course=flutter-10-days';
     nb.innerHTML='<div><p class="nb-k">'+esc(B.name||'Next batch')+'</p><p class="nb-t">'+(B.startDate?'Starts '+esc(B.startDate):'Dates announced soon')+'</p></div>'+
       '<ul>'+(B.days?'<li>'+esc(B.days)+'</li>':'')+(B.time?'<li>'+esc(B.time)+'</li>':'')+(B.mode?'<li>'+esc(B.mode)+'</li>':'')+(B.demo?'<li>'+esc(B.demo)+'</li>':'<li>Free demo class available</li>')+'</ul>'+
-      '<a class="btn" href="'+demoUrl+'"'+(demoUrl.charAt(0)==='#'?'':' target="_blank" rel="noopener"')+'>Book free demo</a>';nb.hidden=false;}
+      '<a class="btn" href="'+demoUrl+'">Book a free demo</a>';nb.hidden=false;}
   var cb=document.getElementById('crsBatch'); if(cb){cb.textContent=B.startDate?('Starts '+B.startDate+(B.time?', '+B.time:'')):'Dates announced soon';}
   var fl=document.getElementById('ebFlag'); if(fl){if(fl.dataset.def==null)fl.dataset.def=fl.textContent; fl.textContent=(B.seatsLeft!=null&&B.seatsLeft!=='')?(B.seatsLeft>0?('Only '+B.seatsLeft+' seat'+(B.seatsLeft==1?'':'s')+' left'):'Batch full'):fl.dataset.def;}
   };
@@ -1202,6 +1202,9 @@ import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWith
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { JOBS_API } from "./jobs-api-url.js";
+import { celebrate } from "./js/confetti.js";
+import { warnInApp } from "./js/inapp.js";
+import "./js/demo-dialog.js";
 
 const app = getApps()[0] || initializeApp(firebaseConfig);
 const auth = getAuth(app); auth.languageCode = "en";
@@ -1310,7 +1313,7 @@ async function google(btn){
     err(friendly(x));
   } finally { btn && (btn.disabled = false); }
 }
-document.querySelectorAll("[data-google]").forEach(b => b.onclick = () => google(b));
+document.querySelectorAll("[data-google]").forEach(b => { b.onclick = () => google(b); warnInApp(b); });
 async function afterGoogle(user, course){
   me.user = user;
   const snap = await getDoc(doc(db, "registrations", user.uid)).catch(() => null);
@@ -1428,6 +1431,7 @@ async function payFee(plan) {
           await feeApi("/payments/verify", { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature });
           window.gtag && gtag("event", "purchase", { transaction_id: resp.razorpay_payment_id, value: plan.amount, currency: "INR" });
           window.fbq && fbq("track", "Purchase", { currency: "INR", value: plan.amount });
+          celebrate();
           toast(plan.id === "booking" ? "Seat booked ✓ Pay the rest before Weekend 2. Your receipt is in My courses." : "Payment received ✓ Your seat is confirmed. Your receipt is in My courses.");
         } catch (e) { toast(e.message); }
         paying = ""; loadFee();
@@ -1452,7 +1456,7 @@ document.addEventListener("click", e => {
           isBuy ? "Register first, then you'll go straight to payment for " + course + "." : "");
 }, true);
 
-async function logOut(){ saving = true; try { await signOut(auth); } finally { saving = false; } me = { user: null, reg: null, ready: true }; render(); toast("You're logged out."); }
+async function logOut(){ saving = true; try { await signOut(auth); } catch (_) { toast("You're still logged in. Check your connection and try again."); return; } finally { saving = false; } window.WG_MINE = {}; window.markMine && window.markMine(); me = { user: null, reg: null, ready: true }; render(); toast("You're logged out."); }
 $("bSignOut").onclick = logOut;
 $("navOut").addEventListener("click", e => { e.preventDefault(); logOut(); });
 

@@ -52,7 +52,7 @@
 
   <script src="../site-config.js"></script>
   <script type="module">
-    import { onAuthReady } from '../js/auth.js';
+    import { api, requireUser } from '../js/auth.js';
     import { JOBS_API } from '../jobs-api-url.js';
 
     const W = window.WIDGETRY || {};
@@ -74,13 +74,10 @@
 
     const id = new URLSearchParams(location.search).get('id') || '';
 
-    onAuthReady().then(async user => {
-      if (!user) { location.href = 'login.html?next=' + encodeURIComponent(location.pathname + location.search); return; }
+    requireUser().then(async user => {
       let data;
       try {
-        const r = await fetch(JOBS_API + '/me/purchases', { headers: { authorization: 'Bearer ' + (await user.getIdToken()) } });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        data = await r.json();
+        data = await api('/me/purchases');
       } catch (_) { return fail("Couldn't load this receipt right now. Check your connection and refresh."); }
 
       const o = (data.orders || []).find(x => x.id === id);

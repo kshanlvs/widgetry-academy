@@ -530,7 +530,7 @@ async function buy() {
         try {
           const v = await api("/resume/premium/verify", { method: "POST", body: { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature }, auth: true });
           premium = { ...premium, ...v }; await refreshPremium();
-          toast("Premium is on ✨ Enjoy!");
+          toast("Premium is on ✨ Enjoy!"); import("./js/confetti.js").then(m => m.celebrate()).catch(() => {});
         } catch (e) { toast(e.message); setTimeout(refreshPremium, 15000); }
         busy = ""; drawTpl(); show("ai");
       },

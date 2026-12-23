@@ -67,12 +67,13 @@ footer{background:var(--deep);color:var(--deep-muted);padding:22px 0;font-size:1
 footer a{color:var(--deep-fg)}
 @media (max-width:820px){.layout{grid-template-columns:1fr;margin-top:-28px}.facts{grid-template-columns:1fr}.nav a.l{margin-left:0}}
 @media (max-width:520px){.row2{grid-template-columns:1fr}.panel{padding:20px}}
+.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:10px 0}.more > div{display:grid;gap:16px;padding-top:8px}
+@media (max-width:820px){.hero .facts{display:none}.nav a.l + a.l{margin-left:18px}}
 </style>
 </head>
 <body>
 <header class="hero"><div class="w">
   <nav class="nav" aria-label="Main"><a class="brand" href="./">Widgetry Academy</a><span><a class="l" href="pages/login.html?next=%2Fdemo.html">Log in</a><a class="l" href="app-mentorship.html">Mentorship</a></span></nav>
-  <p class="eyebrow">Free · Live online · No payment needed</p>
   <h1>Book your free Flutter demo class</h1>
   <p class="lede">See how the course works, ask your questions and decide at your own pace. No pressure, no payment.</p>
   <ul class="facts">
@@ -84,33 +85,18 @@ footer a{color:var(--deep-fg)}
 
 <main class="w">
   <div class="layout">
-    <section class="panel" aria-labelledby="howTitle">
-      <h2 id="howTitle">How it works</h2>
-      <ol class="steps">
-        <li><span class="n">1</span><p><b>Fill in the form.</b> It takes under a minute.</p></li>
-        <li><span class="n">2</span><p><b>Confirm on WhatsApp.</b> We open a chat with your details, and we confirm the time there.</p></li>
-        <li><span class="n">3</span><p><b>Join the demo.</b> You get the Google Meet link before the class.</p></li>
-        <li><span class="n">4</span><p><b>Decide later.</b> Enrol, ask more questions, or take your time.</p></li>
-      </ol>
-    </section>
-
     <section class="panel" aria-labelledby="formTitle">
       <form id="demoForm" novalidate>
-        <h2 id="formTitle" style="margin:0 0 2px">Book your seat</h2>
-        <p class="trust">Your details are used only to arrange your demo.</p>
+        <h2 id="formTitle" style="margin:0 0 2px">Book your free demo</h2>
+        <p class="trust">Takes about 20 seconds. We confirm your time on WhatsApp.</p>
 
         <label for="name">Your name
           <input id="name" name="name" autocomplete="name" required maxlength="60" placeholder="As you'd like us to address you">
         </label>
 
-        <div class="row2">
-          <label for="phone">WhatsApp number
-            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+91 98765 43210">
-          </label>
-          <label for="email">Email <span class="hint">(optional)</span>
-            <input id="email" name="email" type="email" autocomplete="email" maxlength="190" placeholder="you@example.com">
-          </label>
-        </div>
+        <label for="phone">WhatsApp number
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="98765 43210">
+        </label>
 
         <label for="course">Course you're interested in
           <select id="course" name="course" required>
@@ -121,15 +107,6 @@ footer a{color:var(--deep-fg)}
         </label>
 
         <fieldset style="border:0;margin:0;padding:0;display:grid;gap:8px">
-          <legend class="lbl" style="padding:0">Your coding background</legend>
-          <div class="chips" role="group" aria-label="Coding background">
-            <button type="button" class="chip" data-bg="Never coded before" aria-pressed="false">Never coded</button>
-            <button type="button" class="chip" data-bg="Some coding (school or college)" aria-pressed="false">Some coding</button>
-            <button type="button" class="chip" data-bg="Working developer" aria-pressed="false">Working developer</button>
-          </div>
-        </fieldset>
-
-        <fieldset style="border:0;margin:0;padding:0;display:grid;gap:8px">
           <legend class="lbl" style="padding:0">Best time for the demo <span class="hint">(we'll confirm)</span></legend>
           <div class="chips" role="group" aria-label="Preferred time">
             <button type="button" class="chip" data-time="Weekday evening" aria-pressed="false">Weekday evening</button>
@@ -138,9 +115,23 @@ footer a{color:var(--deep-fg)}
           </div>
         </fieldset>
 
+        <details class="more"><summary>Tell us more (optional)</summary><div>
+        <label for="email">Email <span class="hint">(optional)</span>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="190" placeholder="you@example.com">
+          </label>
+        <fieldset style="border:0;margin:0;padding:0;display:grid;gap:8px">
+          <legend class="lbl" style="padding:0">Your coding background</legend>
+          <div class="chips" role="group" aria-label="Coding background">
+            <button type="button" class="chip" data-bg="Never coded before" aria-pressed="false">Never coded</button>
+            <button type="button" class="chip" data-bg="Some coding (school or college)" aria-pressed="false">Some coding</button>
+            <button type="button" class="chip" data-bg="Working developer" aria-pressed="false">Working developer</button>
+          </div>
+        </fieldset>
+
         <label for="note">Anything you'd like us to know? <span class="hint">(optional)</span>
           <textarea id="note" name="note" maxlength="160" placeholder="For example: I'm a final-year student, or I want to build an app for my shop"></textarea>
         </label>
+        </div></details>
 
         <div class="hp" aria-hidden="true"><label>Website <input id="website" name="website" tabindex="-1" autocomplete="off"></label></div>
 
@@ -152,13 +143,24 @@ footer a{color:var(--deep-fg)}
       <div class="done" id="done" role="status" aria-live="polite">
         <div class="tick" aria-hidden="true">✓</div>
         <h2>Your demo request is in</h2>
-        <p id="doneText">Kishan will confirm your time on WhatsApp shortly. Please open the chat below so the confirmation reaches you quickly.</p>
+        <p id="doneText">We'll message you on WhatsApp to confirm the time.</p>
         <div class="actions">
-          <a class="btn" id="waConfirm" href="#" target="_blank" rel="noopener">Open WhatsApp to confirm</a>
+          <a class="btn" id="waConfirm" href="#" target="_blank" rel="noopener">Say hi on WhatsApp</a>
           <a class="btn ghost" href="index.html#courses">See the courses</a>
         </div>
       </div>
     </section>
+
+    <section class="panel" aria-labelledby="howTitle">
+      <h2 id="howTitle">How it works</h2>
+      <ol class="steps">
+        <li><span class="n">1</span><p><b>Send your name and WhatsApp number.</b> Pick a time that suits you.</p></li>
+        <li><span class="n">2</span><p><b>We confirm on WhatsApp.</b> We message you with the exact time.</p></li>
+        <li><span class="n">3</span><p><b>Join the demo.</b> You get the Google Meet link before the class, on WhatsApp and in My courses.</p></li>
+        <li><span class="n">4</span><p><b>Decide later.</b> Enrol, ask more questions, or take your time.</p></li>
+      </ol>
+    </section>
+
   </div>
 
   <div class="cta">
@@ -171,8 +173,9 @@ footer a{color:var(--deep-fg)}
 
 <script src="site-config.js"></script>
 <script type="module">
-import { JOBS_API } from './jobs-api-url.js';
 import { fillCourseSelect } from './js/catalog.js';
+import { api, onAuthReady } from './js/auth.js';
+import { cleanPhone } from './js/demo-dialog.js';
 
 const $ = id => document.getElementById(id);
 const CFG = window.WIDGETRY || {};
@@ -206,6 +209,9 @@ fillCourseSelect($("course")).then(names => {
   Object.assign(COURSE_NAMES, names);
   if (pre && names[pre]) $("course").value = pre;
 });
+
+// Signed in: name and email are already known
+onAuthReady().then(u => { if (!u) return; if (!$("name").value) $("name").value = u.displayName || ""; if (!$("email").value) $("email").value = u.email || ""; });
 
 function showError(field, msg) {
   $("err").textContent = msg;
@@ -241,13 +247,13 @@ $("demoForm").addEventListener("submit", async e => {
   e.preventDefault();
   clearErrors();
   const name = $("name").value.trim();
-  const phone = digits($("phone").value);
+  const phone = cleanPhone($("phone").value);
   const email = $("email").value.trim();
   const course = $("course").value;
   const note = $("note").value.trim();
 
   if (name.length < 2) return showError($("name"), "Please enter your name.");
-  if (phone.length < 10 || phone.length > 15) return showError($("phone"), "Enter a WhatsApp number with the country code, for example +91 98765 43210.");
+  if (!phone) return showError($("phone"), "Enter a 10-digit WhatsApp number. Outside India, start with + and your country code.");
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError($("email"), "Enter a valid email, or leave it empty.");
 
   const data = { name, phone, email: email || null, course, background: background || null, preferredTime: preferredTime || null, note: note || null };
@@ -257,21 +263,11 @@ $("demoForm").addEventListener("submit", async e => {
   btn.disabled = true;
   btn.textContent = "Booking…";
   try {
-    const r = await fetch(JOBS_API + "/demos", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      // The API sends "field: message" for validation problems; show only the message
-      const msg = typeof body?.error === "string" ? body.error.replace(/^\w+: /, "") : "";
-      throw new Error(msg || "We could not book your demo. Please try again.");
-    }
+    await api("/demos", { method: "POST", body: payload });
     // Booking saved. Open WhatsApp with the details filled in so the time can be confirmed.
     const wa = whatsappLink(data);
     if (wa) { $("waConfirm").href = wa; } else { $("waConfirm").hidden = true; }
-    $("doneText").textContent = `Thanks, ${name.split(/\s+/)[0]}. Your request for the ${COURSE_NAMES[course]} demo is saved. Kishan will confirm your time on WhatsApp, and you'll get the Google Meet link by email before the class.`;
+    $("doneText").textContent = `Thanks, ${name.split(/\s+/)[0]}. Your request for the ${COURSE_NAMES[course]} demo is saved. We'll message you on WhatsApp to confirm the time, and send the Google Meet link before the class.`;
     $("demoForm").style.display = "none";
     $("done").classList.add("show");
     $("done").scrollIntoView({ behavior: "smooth", block: "center" });

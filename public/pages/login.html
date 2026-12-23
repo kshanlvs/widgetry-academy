@@ -126,6 +126,16 @@
     .msg.err { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
     .msg.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
     .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .home { text-align: center; margin: 0 0 18px; }
+    .home a { color: #fff; font-family: var(--display); font-weight: 700; font-size: 18px; text-decoration: none; display: inline-block; padding: 8px; }
+    .login-header h1 { color: var(--ink); }
+    .field { font-size: 15px; } .field input { min-height: 50px; font-size: 16px; width: 100%; }
+    .hint, .linkbtn { font-size: 14px; } .linkbtn { padding: 8px 0; }
+    .pwbox { position: relative; display: block; } .pwbox input { padding-right: 72px; }
+    .pwbox button { position: absolute; right: 4px; top: 4px; bottom: 4px; padding: 0 14px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+    /* Until we know whether the person is already logged in, only the heading shows (no flash of the form) */
+    #card[aria-busy="true"] > :not(.login-header), #card[aria-busy="false"] #checking, #card[aria-busy="true"] #subtitle { display: none; }
+    :focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
     .fine { text-align: center; font-size: 13px; color: var(--muted); margin-top: var(--sp-lg); }
     @media (max-width: 480px) { .login-card { padding: var(--sp-lg); } section { padding-block: var(--sp-lg); } }
   </style>
@@ -133,10 +143,12 @@
 <body>
   <section>
     <div class="login-container">
-      <div class="login-card">
+      <p class="home"><a href="/?home=1">Widgetry Academy</a></p>
+      <div class="login-card" id="card" aria-busy="true">
         <div class="login-header">
           <h1 id="title">Welcome back</h1>
           <p id="subtitle">One account for the Widgetry website and app.</p>
+          <p id="checking" role="status">Checking your account…</p>
         </div>
 
         <button class="gbtn" type="button" id="google">
@@ -153,7 +165,7 @@
         <form class="login-form" id="form" novalidate>
           <label class="field" id="nameRow" hidden>Full name<input id="name" autocomplete="name" maxlength="80" placeholder="e.g. Ananya Das"></label>
           <label class="field">Email<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-          <label class="field">Password<input id="password" type="password" autocomplete="current-password" required placeholder="Your password">
+          <label class="field">Password<span class="pwbox"><input id="password" type="password" autocomplete="current-password" required placeholder="Your password"><button type="button" id="showPw" aria-pressed="false" aria-label="Show password">Show</button></span>
             <span class="hint" id="pwHint" hidden>At least 8 characters. Use it on the website and in the app.</span></label>
           <div class="forgot-password" id="forgotRow"><button type="button" class="linkbtn" id="forgot">Forgot password?</button></div>
           <button type="submit" class="btn large" id="submit" style="width:100%">Log in</button>
@@ -167,6 +179,8 @@
 
   <script type="module">
     import { auth } from '../js/firebase-init.js';
+    import { safeNext } from '../js/auth.js';
+    import { warnInApp } from '../js/inapp.js';
     import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail,
              GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 
@@ -174,7 +188,7 @@
     // Where to go after login: ?next=/... (same site only), otherwise the dashboard
     const params = new URLSearchParams(location.search);
     const nextRaw = params.get('next') || '';
-    const NEXT = /^\/(?!\/)/.test(nextRaw) ? nextRaw : '/pages/dashboard.html';
+    const NEXT = safeNext(nextRaw);
     if (params.get('email')) $('email').value = params.get('email');
 
     // Same wording as the app
@@ -188,6 +202,11 @@
       'auth/too-many-requests': 'Too many attempts. Please wait a few minutes and try again.',
       'auth/network-request-failed': 'Network problem. Check your internet connection and try again.',
       'auth/account-exists-with-different-credential': 'This email is linked to a different sign-in method. Try email and password.',
+      'auth/user-disabled': 'This account is switched off. Message us on WhatsApp and we will help.',
+      'auth/unauthorized-domain': "Google sign-in isn't available on this address. Please use your email and password.",
+      'auth/operation-not-allowed': 'This way of signing in is not switched on. Please use your email and password.',
+      'auth/internal-error': 'Google sign-in did not finish. Please try again, or use your email and password.',
+      'auth/web-storage-unsupported': 'Your browser is blocking storage, so it can\'t keep you logged in. Allow cookies for this site and try again.',
       'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups and try again.',
     };
     const friendly = e => MESSAGES[e?.code] || 'Something went wrong. Please try again.';
@@ -207,8 +226,15 @@
     $('tabUp').onclick = () => setMode(true);
     setMode(params.get('mode') === 'signup');
 
-    const go = () => { leaving = true; location.href = NEXT; };
-    onAuthStateChanged(auth, u => { if (u && !busy && !leaving) go(); });
+    // replace(): the Back button then skips this page instead of bouncing between login and the dashboard
+    const go = () => { if (leaving) return; leaving = true; location.replace(NEXT); };
+    const ready = () => { if (!leaving) $('card').setAttribute('aria-busy', 'false'); };
+    onAuthStateChanged(auth, u => { if (u && !busy) go(); else if (!u) ready(); });
+    setTimeout(ready, 4000); // never leave someone without a form
+    // Coming back to this page from the browser's memory: buttons work again
+    window.addEventListener('pageshow', e => { if (e.persisted) { leaving = false; setBusy(false); if (auth.currentUser) go(); else ready(); } });
+    $('showPw').onclick = () => { const show = $('password').type === 'password'; $('password').type = show ? 'text' : 'password'; $('showPw').textContent = show ? 'Hide' : 'Show'; $('showPw').setAttribute('aria-pressed', show); $('showPw').setAttribute('aria-label', show ? 'Hide password' : 'Show password'); };
+    warnInApp($('google'));
 
     function setBusy(on) {
       busy = on;
@@ -254,12 +280,12 @@
       say(''); setBusy(true);
       try { await signInWithPopup(auth, new GoogleAuthProvider()); go(); }
       catch (x) {
-        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(x?.code)) return signInWithRedirect(auth, new GoogleAuthProvider());
+        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(x?.code)) { try { return await signInWithRedirect(auth, new GoogleAuthProvider()); } catch (x2) { x = x2; } }
         setBusy(false);
         if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(x?.code)) say(friendly(x));
       }
     };
-    getRedirectResult(auth).then(r => { if (r && r.user) go(); }).catch(x => say(friendly(x)));
+    getRedirectResult(auth).then(r => { if (r && r.user) go(); }).catch(x => { ready(); say(friendly(x)); });
   </script>
 </body>
 </html>

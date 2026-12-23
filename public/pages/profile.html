@@ -253,7 +253,7 @@
   </div>
 
   <script type="module">
-    import { getCurrentUser, onAuthReady } from '../js/auth.js';
+    import { getCurrentUser, requireUser } from '../js/auth.js';
     import { getRegistration, updateRegistration } from '../js/database.js';
     import { showToast, showFormError, clearFormError, validatePhone, setButtonDisabled } from '../js/ui.js';
 
@@ -261,12 +261,7 @@
     let currentRegistration = null;
 
     // Wait for auth to be ready
-    onAuthReady().then(async (user) => {
-      if (!user) {
-        window.location.href = '../pages/login.html';
-        return;
-      }
-
+    requireUser().then(async (user) => {
       currentUser = user;
 
       // Load user data

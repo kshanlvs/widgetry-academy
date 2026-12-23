@@ -43,22 +43,13 @@ h2{font-family:"Unbounded",system-ui,sans-serif;font-size:18px;margin:4px 0 0}
 </main>
 
 <script type="module">
-import { onAuthReady } from '../js/auth.js';
+import { api, requireUser } from '../js/auth.js';
 import { showToast } from '../js/ui.js';
-import { JOBS_API } from '../jobs-api-url.js';
 import { esc, progressHtml, renderRegister, fmtDay } from '../js/batch-ui.js';
 
 const status = document.getElementById('status');
 const cards = document.getElementById('cards');
-let headers = {};
 let activeRegister = null;
-
-async function api(path, opts = {}) {
-  const r = await fetch(JOBS_API + path, { ...opts, headers: { 'content-type': 'application/json', ...headers, ...(opts.headers || {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || ('Error ' + r.status));
-  return data;
-}
 
 function showOnly(id) {
   for (const s of ['status', 'list', 'detail']) document.getElementById(s).hidden = s !== id;
@@ -126,9 +117,7 @@ cards.addEventListener('click', e => {
 });
 document.getElementById('backBtn').addEventListener('click', showList);
 
-onAuthReady().then(async user => {
-  if (!user) { location.href = 'login.html?next=' + encodeURIComponent(location.pathname); return; }
-  headers = { authorization: 'Bearer ' + (await user.getIdToken()) };
+requireUser().then(async () => {
   showList();
 });
 </script>
