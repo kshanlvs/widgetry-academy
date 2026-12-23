@@ -54,7 +54,7 @@ Five modules, two sessions each: 1) Getting started and Dart basics, 2) Designin
 
 ## Do I get a certificate?
 
-Yes, a Widgetry Academy certificate with a unique ID you can add to your resume and LinkedIn. To earn it, attend at least 8 of the 10 sessions, try the practice tasks, and present your app on demo day.
+Yes, a Widgetry Academy certificate with a unique ID you can add to your resume and LinkedIn. To earn it, attend every session of your batch, finish the practice tasks, and present your app on demo day.
 
 ## Will this help my career?
 

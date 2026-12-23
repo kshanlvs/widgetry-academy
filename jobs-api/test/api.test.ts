@@ -1763,3 +1763,21 @@ test("courses: a new course works end to end without code (catalog, pay, auto-en
     setPaymentServices(null, null);
   }
 });
+
+test("demo requests: country code added, repeat taps don't duplicate, students see their own", async () => {
+  const ME = "dev:demo1:demo1@test.dev:Demo Student", phone = "98765 11111";
+  try {
+    const a = await call("POST", "/demos", { name: "Demo Student", phone, course: "bloc-crash-course", preferredTime: "Weekend morning" }, ME);
+    assert.equal(a.status, 201, JSON.stringify(a.body));
+    const b = await call("POST", "/demos", { name: "Demo Student", phone: "+91 98765 11111", course: "bloc-crash-course" }, ME);
+    assert.deepEqual([b.body.id, b.body.already], [a.body.id, true]);
+    const [rows] = await pool.query("SELECT phone, preferred_time FROM demo_bookings WHERE id = ?", [a.body.id]) as any;
+    assert.deepEqual([rows[0].phone, rows[0].preferred_time], ["919876511111", "Weekend morning"]);
+    const other = await call("POST", "/demos", { name: "Demo Student", phone, course: "flutter-10-days" }, ME);
+    assert.notEqual(other.body.id, a.body.id, "another course is another request");
+    const mine = await call("GET", "/me/demos", undefined, ME);
+    assert.deepEqual(mine.body.demos.map((d: any) => [d.courseName, d.status]), [["Flutter in 10 Days", "booked"], ["Bloc Crash Course", "booked"]]);
+    assert.equal((await call("GET", "/me/demos")).status, 401);
+    assert.equal((await call("GET", "/me/demos", undefined, "dev:other9:o9@test.dev:Other")).body.demos.length, 0);
+  } finally { await pool.query("DELETE FROM demo_bookings WHERE phone = '919876511111'"); }
+});

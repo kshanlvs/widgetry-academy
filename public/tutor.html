@@ -117,7 +117,7 @@
 
     onAuthStateChanged(auth, u => {
       user = u;
-      if (!u) location.href = 'pages/login.html?next=' + encodeURIComponent(location.pathname + location.search);
+      if (!u) location.replace('pages/login.html?next=' + encodeURIComponent(location.pathname + location.search));
       else { const q = new URLSearchParams(location.search).get('q'); if (q) { history.replaceState(null, '', location.pathname); ask(q); } }
     });
 

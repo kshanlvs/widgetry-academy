@@ -3,6 +3,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query, exec } from "../db.js";
+import { requireAuth } from "../auth.js";
 import { wrap, HttpError } from "../errors.js";
 import { sendMail, canSendMail } from "../mailer.js";
 import { buildInvite, parseIstLocal } from "../demoInvite.js";
@@ -13,7 +14,8 @@ export const DEMO_STATUSES = ["booked", "attended", "no_show", "offered", "enrol
 const demoBody = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(60, "Name is too long"),
   phone: z.string().trim()
-    .transform(v => v.replace(/\D/g, ""))
+    // Stored with the country code, so WhatsApp links work. A bare 10-digit Indian mobile gets 91.
+    .transform(v => v.replace(/\D/g, "").replace(/^0?([6-9]\d{9})$/, "91$1"))
     .refine(v => v.length >= 10 && v.length <= 15, "Enter a valid WhatsApp number"),
   email: z.string().trim().max(190).optional().transform(v => (v ? v : null))
     .refine(v => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Enter a valid email"),
@@ -34,10 +36,50 @@ demosRouter.post("/demos", wrap(async (req, res) => {
   }
   const b = demoBody.parse(raw);
   b.course = await assertCourseKey(b.course);
+  // A second tap (or booking again the same day) keeps the first request instead of adding another
+  const [same] = await query<{ id: number }>(
+    "SELECT id FROM demo_bookings WHERE phone = ? AND course = ? AND status = 'booked' AND created_at > NOW() - INTERVAL 1 DAY ORDER BY id DESC LIMIT 1", [b.phone, b.course]);
+  if (same) {
+    await exec("UPDATE demo_bookings SET name = ?, email = COALESCE(?, email), preferred_time = COALESCE(?, preferred_time), background = COALESCE(?, background), uid = COALESCE(uid, ?) WHERE id = ?",
+      [b.name, b.email, b.preferredTime, b.background, req.user?.uid ?? null, same.id]);
+    res.status(201).json({ ok: true, id: Number(same.id), already: true });
+    return;
+  }
   const result = await exec(
     "INSERT INTO demo_bookings (name, phone, email, course, preferred_time, background, uid) VALUES (?, ?, ?, ?, ?, ?, ?)",
     [b.name, b.phone, b.email, b.course, b.preferredTime, b.background, req.user?.uid ?? null]);
   res.status(201).json({ ok: true, id: Number((result as { insertId?: number }).insertId ?? 0) });
+  void alertAdmin(b);
+}));
+
+/** Tells the admin about a new request, so it can be confirmed quickly. Never affects the booking. */
+async function alertAdmin(b: z.infer<typeof demoBody>) {
+  if (!canSendMail()) return;
+  try {
+    await sendMail({
+      to: process.env.ADMIN_NOTIFY_EMAIL || "kishantechdev@gmail.com",
+      subject: `New demo request: ${b.name}`,
+      text: [`${b.name} asked for a free demo of ${await courseLabel(b.course)}.`, "",
+        `Best time: ${b.preferredTime ?? "not given"}`, b.background ? `Background: ${b.background}` : "", b.email ? `Email: ${b.email}` : "",
+        `WhatsApp: https://wa.me/${b.phone}`, "", "Set the time in Admin → Demo bookings."].filter((l, i, a) => l || a[i - 1]).join("\n"),
+    });
+  } catch (e: any) { console.warn(`[demos] admin alert failed: ${e?.message}`); }
+}
+
+// The signed-in student's own requests, for their dashboard. Requests made before signing in are matched by verified email.
+demosRouter.get("/me/demos", requireAuth, wrap(async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  const u = req.user!;
+  const rows = await query<any>(
+    `SELECT id, course, status, preferred_time, scheduled_at, meeting_link, created_at FROM demo_bookings
+      WHERE uid = ? ${u.emailVerified && u.email ? "OR (uid IS NULL AND email = ?)" : ""} ORDER BY id DESC LIMIT 5`,
+    u.emailVerified && u.email ? [u.uid, u.email] : [u.uid]);
+  const demos = [];
+  for (const r of rows) demos.push({
+    id: Number(r.id), course: r.course, courseName: await courseLabel(r.course), status: r.status, preferredTime: r.preferred_time ?? null,
+    scheduledAt: r.scheduled_at ? new Date(r.scheduled_at).toISOString() : null, meetingLink: r.status === "booked" ? r.meeting_link ?? null : null,
+  });
+  res.json({ demos });
 }));
 
 // Admin: every booking, plus counts per status

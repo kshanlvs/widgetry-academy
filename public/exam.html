@@ -798,9 +798,13 @@ async function load() {
   if (user) { try { mine = await api("/exam/mine"); } catch { mine = { badges: [], attempts: [] }; } } else mine = { badges: [], attempts: [] };
   renderLevels(); renderMine(); renderResume();
   $("guestNote").hidden = !!user;
-  const a = $("navAcct"); if (user) { a.textContent = "My profile"; a.href = "my-profile.html"; }
+  const a = $("navAcct"); if (user) { a.textContent = "My courses"; a.href = "pages/dashboard.html"; }
   await claimIfAny();
+  // exam.html?level=junior (from the dashboard) opens that test, unless one is already in progress
+  const want = new URLSearchParams(location.search).get("level");
+  if (want && levels.some(l => l.id === want) && !opened) { opened = true; if (!store.get(sessionStorage, RUN_KEY)) confirmStart(want); }
 }
+let opened = false;
 
 window.addEventListener("beforeunload", e => { if (document.body.classList.contains("running") && !submitting) { e.preventDefault(); e.returnValue = ""; } });
 let first = true;

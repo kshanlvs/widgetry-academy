@@ -1,6 +1,8 @@
 /* ===== The shared course page (course.html): content from the catalog, enrol and pay through our server ===== */
 import { watchAuthState, getCurrentUser } from "./auth.js";
 import { JOBS_API } from "../jobs-api-url.js";
+import { celebrate } from "./confetti.js";
+import "./demo-dialog.js";
 import { cardHtml, cardOfCourse, esc, fetchCourses, inr, istDate } from "./catalog.js";
 
 const $ = id => document.getElementById(id);
@@ -134,6 +136,7 @@ async function pay(e) {
         try { await api("/workshops/verify", { method: "POST", body: { orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature } }); ok = true; }
         catch { /* the payment webhook confirms it shortly */ }
         await loadSale();
+        if (sale?.mine?.status === "confirmed") celebrate();
         if (!ok && sale?.mine?.status !== "confirmed") box(`<h2>Payment received, confirming</h2><p class="muted">Your bank has replied but we haven't confirmed it yet. Don't pay again. Refresh in a minute, or message us with payment ID <b>${esc(r.razorpay_payment_id)}</b>.</p><button class="btn" type="button" onclick="location.reload()">Refresh</button><a class="btn plain" href="${esc(waHref(`Hi! My payment ${r.razorpay_payment_id} for ${course.title} isn't confirmed yet.`))}" ${out}>Message us</a>`);
         $("enrol").scrollIntoView({ block: "center" });
       },
