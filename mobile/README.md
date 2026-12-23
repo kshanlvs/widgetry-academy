@@ -18,28 +18,25 @@ Package / bundle ID: `in.widgetryacademy.app` · Flutter 3.44 or newer · Dart 3
 
 Run these from the `mobile/` folder.
 
+The `android/` folder is in Git, so don't run `flutter create` for Android. Use the Flutter version in `.github/workflows/ci.yml` (`flutter-version`); `pubspec.lock` belongs to it.
+
 ```bash
-# 1. Generate the android/ and ios/ folders (lib/, test/ and pubspec.yaml are kept)
-flutter create --org in.widgetryacademy --project-name widgetry_academy --platforms android,ios .
-
-# 2. Packages
+# 1. Packages
 flutter pub get
-#    If pub reports a version conflict with your Flutter version:
-#    flutter pub upgrade --major-versions
 
-# 3. Generate code (dependency injection, JSON models)
+# 2. Generate code (dependency injection, JSON models). Repeat after changing those files.
 dart run build_runner build --delete-conflicting-outputs
 
-# 4. Connect Firebase (the same project as the website)
+# 3. Connect Firebase: adds android/app/google-services.json, which is not in Git
 dart pub global activate flutterfire_cli
-flutterfire configure --project=flutter-in-10-days --platforms=android,ios \
-  --android-package-name=in.widgetryacademy.app --ios-bundle-id=in.widgetryacademy.app
-#    This overwrites lib/firebase_options.dart and adds google-services.json / GoogleService-Info.plist.
+flutterfire configure --project=flutter-in-10-days --platforms=android --android-package-name=in.widgetryacademy.app
+
+# iOS only (the ios/ folder isn't in Git yet)
+flutter create --org in.widgetryacademy --project-name widgetry_academy --platforms ios .
 ```
 
-`flutter create` names the app `in.widgetryacademy.widgetry_academy`. Change it to **`in.widgetryacademy.app`**:
+For release builds, also put your own `android/key.properties` and keystore in place (see RELEASE.md). They are never in Git: keep a private backup.
 
-- **Android:** in `android/app/build.gradle(.kts)`, set `namespace` and `applicationId` to `in.widgetryacademy.app`, and set `minSdk = 23`. Move `MainActivity.kt` to `android/app/src/main/kotlin/in/widgetryacademy/app/`, change its `package` line to match, and delete the old folder.
 - **iOS:** in Xcode, open `ios/Runner.xcworkspace`, go to Runner → Signing & Capabilities, and set the Bundle Identifier to `in.widgetryacademy.app`. Set the iOS deployment target to **13.0** or higher, both in Xcode and in `ios/Podfile` with `platform :ios, '13.0'`.
 
 ## 2. Platform settings

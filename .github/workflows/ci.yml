@@ -140,14 +140,24 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          # The Flutter version the app is built with. pubspec.lock belongs to it: when you upgrade Flutter, run
+          # `flutter pub get`, commit pubspec.lock and change this line in the same commit.
+          flutter-version: 3.47.9
           channel: stable
           cache: true
       - run: flutter --version
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: dart run build_runner build --delete-conflicting-outputs
       - name: Analyze (errors fail the build)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
+      # Proves the android/ folder in Git builds. google-services.json isn't in Git, so a stand-in is used here.
+      - name: Android debug build
+        run: |
+          cat > android/app/google-services.json <<'JSON'
+          {"project_info":{"project_number":"1","project_id":"ci","storage_bucket":"ci"},"client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"in.widgetryacademy.app"}},"oauth_client":[],"api_key":[{"current_key":"ci"}],"services":{}}],"configuration_version":"1"}
+          JSON
+          flutter build apk --debug
 
   deploy:
     name: Deploy website

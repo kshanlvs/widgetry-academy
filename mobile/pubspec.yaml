@@ -1,8 +1,7 @@
 name: widgetry_academy
 description: Widgetry Academy app. Flutter, Android and iOS jobs, courses, resume and career guides.
 publish_to: none
-# version: 1.0.0+1
-
+# The number after + must go up with every upload to Google Play
 version: 1.0.2+4
 
 environment:
