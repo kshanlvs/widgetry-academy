@@ -11,6 +11,8 @@ import 'package:widgetry_academy/features/blog/presentation/blog_page.dart';
 import 'package:widgetry_academy/features/courses/presentation/pages/course_detail_page.dart';
 import 'package:widgetry_academy/features/courses/presentation/pages/courses_page.dart';
 import 'package:widgetry_academy/features/courses/presentation/pages/registration_page.dart';
+import 'package:widgetry_academy/features/exams/presentation/exam_page.dart';
+import 'package:widgetry_academy/features/exams/presentation/skill_tests_page.dart';
 import 'package:widgetry_academy/features/interviews/presentation/book_interview_page.dart';
 import 'package:widgetry_academy/features/interviews/presentation/interview_detail_page.dart';
 import 'package:widgetry_academy/features/interviews/presentation/interviewer_page.dart';
@@ -108,6 +110,12 @@ class AppRouter {
       GoRoute(path: '/settings', parentNavigatorKey: rootKey, builder: (_, __) => const SettingsPage()),
       GoRoute(path: '/assistant', parentNavigatorKey: rootKey, builder: (_, __) => const AssistantPage()),
       GoRoute(path: '/tutor', parentNavigatorKey: rootKey, builder: (_, s) => TutorPage(question: s.uri.queryParameters['q'])),
+      GoRoute(
+        path: '/skill-tests',
+        parentNavigatorKey: rootKey,
+        builder: (_, __) => const SkillTestsPage(),
+        routes: [GoRoute(path: ':level', parentNavigatorKey: rootKey, builder: (_, s) => ExamPage(level: s.pathParameters['level']!))],
+      ),
       GoRoute(path: '/payments', parentNavigatorKey: rootKey, builder: (_, __) => const PaymentsPage()),
       GoRoute(
         path: '/batch',

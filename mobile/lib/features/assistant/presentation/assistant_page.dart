@@ -10,6 +10,7 @@ import 'package:widgetry_academy/core/widgets/state_views.dart';
 import 'package:widgetry_academy/features/assistant/domain/assistant.dart';
 import 'package:widgetry_academy/features/assistant/presentation/assistant_cubit.dart';
 import 'package:widgetry_academy/features/courses/presentation/cubit/courses_cubit.dart';
+import 'package:widgetry_academy/features/demos/presentation/demo_sheet.dart';
 
 /// Full-screen chat with the Widgetry Assistant.
 class AssistantPage extends StatelessWidget {
@@ -74,6 +75,10 @@ class _AssistantViewState extends State<_AssistantView> {
           context.push('/payments');
         } else if (a.target.startsWith('pages/login.html')) {
           context.push('/sign-in');
+        } else if (a.target.startsWith('exam.html')) {
+          context.push('/skill-tests');
+        } else if (a.target.startsWith('demo.html')) {
+          showDemoSheet(context);
         } else if (a.target.startsWith('jobs.html')) {
           context.go('/jobs');
         } else {

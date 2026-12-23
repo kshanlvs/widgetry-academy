@@ -8,6 +8,7 @@ import 'package:widgetry_academy/core/theme/app_colors.dart';
 import 'package:widgetry_academy/core/utils/formatters.dart';
 import 'package:widgetry_academy/core/utils/link_launcher.dart';
 import 'package:widgetry_academy/core/widgets/common.dart';
+import 'package:widgetry_academy/core/widgets/confetti.dart';
 import 'package:widgetry_academy/core/widgets/state_views.dart';
 import 'package:widgetry_academy/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:widgetry_academy/features/courses/domain/entities/course.dart';
@@ -114,7 +115,10 @@ class _ViewState extends State<_View> {
               IconButton(tooltip: 'Share', icon: const Icon(Icons.ios_share_rounded, size: 21), onPressed: () => links.share('${w.title} at Widgetry Academy\n${AppConfig.siteUrl}${w.webUrlPath}')),
             ],
           ),
-          body: RefreshIndicator(
+          // Outside the list, so scrolling back up can't play it again
+          body: Column(children: [
+            if (enrolled && s.justEnrolled) const ConfettiOnShow() else const SizedBox.shrink(),
+            Expanded(child: RefreshIndicator(
             onRefresh: () => cubit.load(widget.slug),
             child: Form(
               key: _form,
@@ -192,7 +196,8 @@ class _ViewState extends State<_View> {
                 ]),
               ]),
             ),
-          ),
+            )),
+          ]),
           bottomNavigationBar: action == null ? null : BottomActionBar(child: action),
         );
       },

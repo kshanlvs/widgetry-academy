@@ -67,6 +67,9 @@ class Course extends Equatable {
   String? get shortSlug => shortSlugOf(ctaLink);
   static String? shortSlugOf(String? link) => RegExp(r'^([a-z0-9][a-z0-9-]*-course)\.html$').firstMatch((link ?? '').trim())?.group(1);
 
+  /// The course's page name in the catalog (GET /courses), if this card has one.
+  String? get catalogSlug => shortSlug ?? (flagship ? 'flutter-in-10-days' : null);
+
   /// The same rule as the website's course cards: a short course shows its own dates,
   /// other courses their "Starts on" date, and only then the Next batch tab (Flutter in 10 Days).
   bool get usesBatch => (showBatch || flagship) && shortSlug == null && (startDate ?? '').isEmpty;

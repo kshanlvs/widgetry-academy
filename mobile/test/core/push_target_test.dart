@@ -29,6 +29,7 @@ void main() {
 
   test('academy links map to app screens', () {
     expect(PushService.targetFor({'type': 'announcement', 'link': 'https://widgetryacademy.in/#courses'}).route, '/courses');
+    expect(PushService.targetFor({'type': 'announcement', 'link': 'https://widgetryacademy.in/exam.html?level=mid'}).route, '/skill-tests');
     expect(PushService.targetFor({'type': 'announcement', 'link': 'https://widgetryacademy.in/blog/flutter-developer-salary-india.html'}).route, '/blog');
   });
 
