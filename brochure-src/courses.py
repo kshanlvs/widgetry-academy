@@ -145,7 +145,7 @@ COURSES = [
                     ("Prerequisites", "Widgets, StatefulWidget and setState, and basic Dart. OOP is taught from the start"),
                     ("Format", "Live online, code along, questions answered in class"),
                     ("You’ll need", "A laptop with Flutter installed, VS Code or Android Studio, and a GitHub account"),
-                    ("Fee", "₹2,999 · early bird ₹2,499 for the first 10 seats"), ("Refunds", "Full refund if you cancel before the first session")],
+                    ("Fee", "₹4,999 one-time"), ("Refunds", "Full refund if you cancel before the first session")],
         "faq": [("Do I need to know Bloc or clean architecture?", "No. We start both from zero. You need Flutter basics and a little Dart."),
                 ("Do I need to know cricket rules?", "Only the basics: runs, overs, wides, no-balls and wickets. We go through every rule we use."),
                 ("Will I get the code?", "Yes, on GitHub, with a checkpoint for the start and end of every session."),
@@ -218,3 +218,6 @@ COURSES = [
                 COMMON_FAQ_JOIN, ("Can I get a refund?", "See our refund policy at widgetryacademy.in/refund.html, or message us on WhatsApp.")],
     },
 ]
+
+from advanced import course as _advanced
+COURSES.append(_advanced(COMMON_FAQ_JOIN, COMMON_FAQ_REFUND))
