@@ -9,7 +9,8 @@ import rateLimit from "express-rate-limit";
 import { checkinWindow, checkinStatus, codesMatch, newCheckinCode } from "../checkin.js";
 import { assignEnrollment, dayLimitProblem, getBatchSettings, saveBatchSettings, syncPaidEnrollments, unassignEnrollment } from "../enrollments.js";
 import { store } from "../payments.js";
-import { DEMO_COURSES } from "./demos.js";
+import { assertCourseKey } from "../courses.js";
+import { fillWaitingList } from "../enrollments.js";
 import { DAY_KEYS, generateSessions, isValidDate, istToUtc, istDay, daysBetween } from "../batchTime.js";
 import { canSendMail, sendMail } from "../mailer.js";
 
@@ -422,7 +423,7 @@ const optionalMentorEmail = (v: string | null | undefined) => {
 
 const createBatch = z.object({
   title: z.string().trim().min(2, "Enter a batch name").max(140),
-  course: z.enum(DEMO_COURSES, { message: "Choose a course" }),
+  course: z.string().trim().min(1, "Choose a course").max(40, "Choose a course"),
   startDate: z.string().refine(isValidDate, "Choose a valid start date"),
   startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a start time"),
   days: z.array(z.enum(DAY_KEYS)).min(1, "Choose at least one day").max(7).transform(d => [...new Set(d)]),
@@ -436,6 +437,7 @@ const createBatch = z.object({
 
 batchesAdminRouter.post("/batches", wrap(async (req, res) => {
   const b = createBatch.parse(req.body ?? {});
+  b.course = await assertCourseKey(b.course, { batches: true });
   if (b.mentorUid) {
     const [m] = await query<Row>("SELECT uid FROM interviewers WHERE uid = ? AND active = 1", [b.mentorUid]);
     if (!m) throw new HttpError(400, "Choose an active mentor from the Mentors tab.");
@@ -457,10 +459,13 @@ batchesAdminRouter.post("/batches", wrap(async (req, res) => {
     for (let i = 0; i < starts.length; i++) {
       await c.execute("INSERT INTO batch_sessions (batch_id, session_no, starts_at) VALUES (?, ?, ?)", [batchId, i + 1, starts[i]]);
     }
+    await c.execute("INSERT INTO batch_mentor_history (batch_id, from_session_no, mentor_uid, mentor_name, mentor_email) VALUES (?, 1, ?, ?, ?)", [batchId, b.mentorUid ?? null, mentorName, mentorEmail]);
     return batchId;
   });
   const mentorMail = await sendMentorLink(id);
-  res.status(201).json({ ok: true, id, mentorMail });
+  // Paid students of this course who were waiting for a batch are placed now, in the order they paid
+  const placed = await fillWaitingList(id).catch((e: any) => { console.warn(`[batches] fill waiting list for ${id} failed: ${e?.message}`); return 0; });
+  res.status(201).json({ ok: true, id, mentorMail, placed });
 }));
 
 batchesAdminRouter.get("/batches/:id", wrap(async (req, res) => {
@@ -468,8 +473,10 @@ batchesAdminRouter.get("/batches/:id", wrap(async (req, res) => {
   if (!b) throw new HttpError(404, "Batch not found.");
   const detail = await batchDetail(b, { withContact: true });
   const names = await mentorNames(b.mentor_uid ? [b.mentor_uid] : []);
+  const history = await query<Row>("SELECT from_session_no, mentor_uid, mentor_name, mentor_email, created_at FROM batch_mentor_history WHERE batch_id = ? ORDER BY from_session_no, id", [b.id]);
   res.json({ ...detail, mentorUid: b.mentor_uid ?? null, mentorName: b.mentor_uid ? names.get(b.mentor_uid) ?? null : null,
-    batchMentorName: b.mentor_name ?? null, batchMentorEmail: b.mentor_email ?? null });
+    batchMentorName: b.mentor_name ?? null, batchMentorEmail: b.mentor_email ?? null,
+    mentorHistory: history.map(h => ({ fromSession: Number(h.from_session_no), mentorUid: h.mentor_uid ?? null, mentorName: h.mentor_name ?? null, mentorEmail: h.mentor_email ?? null, changedAt: h.created_at })) });
 }));
 
 const updateBatch = z.object({
@@ -479,12 +486,14 @@ const updateBatch = z.object({
   mentorName: z.string().trim().max(120).nullable().optional(),
   mentorEmail: z.string().trim().max(190).nullable().optional(),
   status: z.enum(["active", "cancelled"]).optional(),
+  // The first session the new mentor teaches. Left out: the next one that has not happened yet.
+  fromSession: z.coerce.number().int().min(1).max(30).optional(),
 });
 
 batchesAdminRouter.post("/batches/:id", wrap(async (req, res) => {
   const id = ID.parse(req.params.id);
   const body = updateBatch.parse(req.body ?? {});
-  const [b] = await query<Row>("SELECT id FROM batches WHERE id = ?", [id]);
+  const [b] = await query<Row>("SELECT id, mentor_uid, mentor_name, mentor_email FROM batches WHERE id = ?", [id]);
   if (!b) throw new HttpError(404, "Batch not found.");
   if (body.mentorUid) {
     const [m] = await query<Row>("SELECT uid FROM interviewers WHERE uid = ? AND active = 1", [body.mentorUid]);
@@ -500,6 +509,14 @@ batchesAdminRouter.post("/batches/:id", wrap(async (req, res) => {
   if (body.mentorEmail !== undefined) await exec("UPDATE batches SET mentor_email = ? WHERE id = ?", [optionalMentorEmail(body.mentorEmail), id]);
   if (body.mentorUid !== undefined) await exec("UPDATE batches SET mentor_uid = ? WHERE id = ?", [body.mentorUid, id]);
   if (body.status !== undefined) await exec("UPDATE batches SET status = ? WHERE id = ?", [body.status, id]);
+  // A new mentor starts a new history row: earlier sessions keep the mentor who taught them
+  const [now] = await query<Row>("SELECT mentor_uid, mentor_name, mentor_email FROM batches WHERE id = ?", [id]);
+  if (now && (now.mentor_uid !== b.mentor_uid || now.mentor_name !== b.mentor_name || now.mentor_email !== b.mentor_email)) {
+    const [nx] = await query<Row>("SELECT MIN(session_no) AS n, (SELECT MAX(session_no) FROM batch_sessions WHERE batch_id = ?) AS last FROM batch_sessions WHERE batch_id = ? AND status = 'scheduled' AND starts_at > UTC_TIMESTAMP()", [id, id]);
+    const from = body.fromSession ?? (nx?.n != null ? Number(nx.n) : Number(nx?.last ?? 0) + 1);
+    await exec("INSERT INTO batch_mentor_history (batch_id, from_session_no, mentor_uid, mentor_name, mentor_email) VALUES (?, ?, ?, ?, ?)",
+      [id, Math.min(Math.max(from, 1), 255), now.mentor_uid ?? null, now.mentor_name ?? null, now.mentor_email ?? null]);
+  }
   let mail = { sent: 0, failed: 0, notConfigured: false };
   if (body.meetingLink) {
     const [fresh] = await query<LinkBatch>("SELECT id, title, days, start_time, duration_min, meeting_link FROM batches WHERE id = ?", [id]);

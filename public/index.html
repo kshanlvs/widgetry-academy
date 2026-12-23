@@ -120,47 +120,55 @@ section{padding-block:80px}
 .lede{color:var(--muted);max-width:62ch}
 
 /* nav */
-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:13px;max-width:1320px}
-.brand{font-family:var(--display);font-weight:800;font-size:19px;color:var(--ink);text-decoration:none}
-.brand span{color:var(--accent)}
-.navlinks{display:flex;gap:20px;align-items:center}
-.navlinks a{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap}
-.brand{white-space:nowrap;flex:none}
-.navlinks a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--accent-ink);padding:13px 24px;border-radius:12px;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}
+nav.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.site .wrap{display:flex;align-items:center;gap:12px 28px;min-height:68px;max-width:1200px}
+.brand{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px;white-space:nowrap;flex:none}
+.brand svg{width:30px;height:30px;flex:none}
+.navlinks{display:flex;gap:4px 22px;align-items:center;margin-left:auto}
+.navlinks a,.navmore > button{color:var(--ink);text-decoration:none;font:inherit;font-weight:500;font-size:15.5px;white-space:nowrap;background:none;border:0;cursor:pointer;padding:10px 0}
+.navlinks a:hover,.navmore > button:hover{color:var(--accent)}
+.navmore{position:relative}
+.navmore > button::after{content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-3px) rotate(45deg);margin-left:8px}
+.navmore > div{position:absolute;right:0;top:calc(100% + 6px);min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 18px 40px -18px rgba(8,30,24,.45);display:none}
+.navmore.open > div{display:grid}
+.navmore > div a{padding:10px 12px;border-radius:8px}
+.navmore > div a:hover{background:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--accent-ink);padding:13px 24px;border-radius:10px;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
 .btn:hover{filter:brightness(1.08)}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.navlinks .btn{color:var(--accent-ink);padding:9px 18px;font-size:15px}
-/* Medium screens: drop the least-used links (still in the menu on small screens and in the footer) */
-@media (max-width:1900px){.navlinks .nav-x{display:none}}
-/* Below 1280px the links move into the ☰ menu; Reserve seat stays visible */
-@media (max-width:1280px){.navlinks a:not(.btn){display:none}}
-.navtoggle{display:none;background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;width:42px;height:40px;font-size:20px;line-height:1;cursor:pointer;margin-left:auto;margin-right:10px}
-@media (max-width:1280px){
-  .navtoggle{display:block}
-  .navlinks.open{position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 20px 16px;box-shadow:0 12px 24px rgba(0,0,0,.08)}
-  .navlinks.open a:not(.btn),.navlinks.open .nav-x{display:block;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:16px}
-  .navlinks.open .btn{margin-top:12px;text-align:center}
+.navlinks a.btn{background:var(--accent);color:var(--accent-ink);padding:9px 18px;font-size:15px;font-weight:700;min-height:44px}
+.navlinks a.btn:hover{color:var(--accent-ink)}
+.navtoggle{display:none;align-items:center;gap:8px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;height:44px;padding:0 14px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;margin-left:auto}
+@media (max-width:1040px){
+  .navtoggle{display:inline-flex}
+  .navlinks{display:none}
+  .navlinks.open{display:flex;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 20px 20px;box-shadow:0 18px 30px -18px rgba(8,30,24,.4);max-height:calc(100dvh - 70px);overflow-y:auto}
+  .navlinks.open a:not(.btn){display:block;padding:13px 0;border-bottom:1px solid var(--line);font-size:16.5px}
+  .navmore > button{display:none}
+  .navmore > div{display:block;position:static;border:0;padding:0;box-shadow:none;border-radius:0;background:none}
+  .navmore > div a{border-radius:0}
+  .navlinks.open .btn{margin-top:16px;min-height:50px}
 }
 
+@media (max-width:400px){nav.site .wrap{gap:10px;padding-inline:16px}.brand{font-size:15.5px;gap:8px}}
+
 /* announcement */
-.announce{background:var(--deep);color:var(--deep-fg);font-size:14px;text-align:center;padding:9px 16px}
-.announce{background:var(--accent-2);color:#1d1400;font-weight:500}.announce b{color:#1d1400}
+.announce{background:var(--deep-2);color:var(--deep-fg);font-size:14.5px;text-align:center;padding:9px 16px}
+.announce a{color:var(--accent-2);font-weight:600;text-underline-offset:3px}
 
 /* hero */
-.hero{padding-block:64px 48px;overflow:hidden;background:var(--deep);color:var(--deep-fg);background-image:radial-gradient(circle at 85% 20%,rgba(242,169,0,.18),transparent 45%),radial-gradient(circle at 10% 90%,rgba(63,199,159,.16),transparent 40%)}
-.hero .eyebrow{color:var(--accent-2)}
+.hero{padding-block:72px 64px;overflow:hidden;background:var(--deep);color:var(--deep-fg)}
+
 .hero .lede{color:var(--deep-muted)}
 .hero .chip{background:var(--deep-2);color:var(--deep-fg);border-color:var(--deep-line)}
 .hero .btn{background:var(--accent-2);color:#1d1400}
 .hero .btn.ghost{background:transparent;color:#fff;border-color:var(--deep-line)}
 .hero .proof{color:var(--deep-muted)}
 .hero .proof b{color:#fff!important}
-.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
-.hero h1{font-size:clamp(32px,5vw,56px);font-weight:800;letter-spacing:-.03em;margin-block:14px 20px;color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:48px;align-items:center}
+.hero h1{font-size:clamp(29px,4.6vw,54px);font-weight:700;letter-spacing:-.035em;line-height:1.12;margin:0 0 22px;color:#fff}
 .hero h1 em{font-style:normal;color:var(--accent-2)}
-.hero .lede{font-size:19px}
+.hero .lede{font-size:19px;max-width:54ch;margin-bottom:30px}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-block:26px}
 .chip{font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px}
@@ -168,9 +176,30 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px
 .proof .dots{display:flex}
 .proof .dots i{width:30px;height:30px;border-radius:50%;border:2px solid var(--deep);margin-left:-8px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:#fff}
 .proof .dots i:first-child{margin-left:0}
-.stage{position:relative;height:540px;min-width:0}
-.stage .phone{position:absolute}
-@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}.stage{height:530px}}
+.heroapps{margin:0;min-width:0}
+.heroapps > div{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.heroapps .frame{background:#050f0c;border:1px solid var(--deep-line);border-radius:26px;padding:7px;overflow:hidden}
+.heroapps .frame + .frame{margin-top:44px}
+.heroapps img{display:block;width:100%;height:auto;border-radius:20px;aspect-ratio:520/1014;object-fit:cover}
+.heroapps figcaption{margin-top:16px;color:var(--deep-muted);font-size:14.5px;line-height:1.45}
+.herofacts{list-style:none;margin:34px 0 0;padding:24px 0 0;border-top:1px solid var(--deep-line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px}
+.herofacts b{display:block;color:#fff;font-size:17px;line-height:1.3}
+.herofacts span{color:var(--deep-muted);font-size:15px;line-height:1.45;display:block;margin-top:2px}
+@media (max-width:900px){.hero{padding-block:44px 48px}.hero .wrap{grid-template-columns:minmax(0,1fr);gap:36px}.heroapps{max-width:380px}}
+@media (max-width:560px){.herofacts{grid-template-columns:1fr;gap:14px}.hero .ctas .btn{flex:1 1 100%}}
+
+/* How joining works: a real sequence, so it is numbered */
+.how{border-block:1px solid var(--line);background:var(--surface);padding-block:72px;margin-bottom:0}
+.howlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;counter-reset:h}
+.howlist li{counter-increment:h;position:relative;padding-top:52px}
+.howlist li::before{content:counter(h);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:16px}
+.howlist li:not(:last-child)::after{content:"";position:absolute;left:48px;right:-20px;top:17px;height:2px;background:var(--line)}
+.howlist b{display:block;font-size:18px;line-height:1.3;margin-bottom:6px}
+.howlist p{color:var(--muted);font-size:16px;line-height:1.5}
+.assure{margin:44px 0 0;padding:26px 0 0;border-top:1px solid var(--line);list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 32px}
+.assure b{display:block;font-size:16.5px}
+.assure span{color:var(--muted);font-size:15.5px;line-height:1.5}
+@media (max-width:860px){.howlist{grid-template-columns:1fr;gap:0}.howlist li{padding:4px 0 26px 56px}.howlist li:not(:last-child)::after{left:17px;right:auto;top:42px;bottom:4px;width:2px;height:auto}.assure{grid-template-columns:1fr}.how{padding-block:56px}}
 
 /* phone mockups */
 .phone{width:236px;max-width:100%;background:#0b0f14;border-radius:36px;padding:9px;box-shadow:0 40px 70px -30px rgba(2,50,90,.55),0 0 0 1px rgba(255,255,255,.06) inset}
@@ -335,8 +364,8 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px
 .ti{width:52px;height:52px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:26px;flex:none}
 @media (max-width:900px){.trust{grid-template-columns:1fr 1fr}}@media (max-width:560px){.trust{grid-template-columns:1fr}}
 .batchstrip{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--deep-2);border:1px solid var(--deep-line);border-radius:14px;padding:12px 16px;color:var(--deep-fg);font-size:15px}
-.batchstrip b{color:#f2a900;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
-.batchstrip span{white-space:nowrap}
+.batchstrip b{color:#f2a900;font-weight:700}
+.batchstrip span{overflow-wrap:anywhere}
 .nextbatch{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:var(--deep);color:#eaf3ee;border-radius:20px;padding:22px 26px;margin-bottom:26px}
 .nextbatch .nb-k{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#f2a900}
 .nextbatch .nb-t{font-family:var(--display);font-weight:700;font-size:22px;color:#fff}
@@ -371,8 +400,8 @@ a.mbadge:hover{border-color:var(--accent)}
 /* logos strip */
 .strip{border-block:1px solid var(--line);background:var(--surface);padding-block:26px}
 .strip .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 34px}
-.strip p{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.strip b{font-family:var(--display);font-size:20px;font-weight:700;color:var(--ink);opacity:.82}
+.strip p{font-size:15px;color:var(--muted)}
+.strip b{font-size:17px;font-weight:700;color:var(--ink)}
 
 /* why */
 .why{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--surface)}
@@ -394,29 +423,6 @@ a.mbadge:hover{border-color:var(--accent)}
 .ww .eyebrow{color:var(--accent-2)}
 .ww .lede{color:var(--deep-muted);font-size:18px}
 .ww h3{color:#fff}
-/* Courses */
-.crs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.crs-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:26px clamp(20px,2.6vw,30px);display:flex;flex-direction:column;gap:12px}
-.crs-card.soon{background:linear-gradient(165deg,var(--soft),var(--surface) 60%);border-style:dashed;border-color:var(--accent)}
-.crs-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.crs-status{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;border-radius:99px;background:rgba(242,169,0,.16);color:#9a6a00}
-.crs-status.open{background:rgba(31,157,85,.14);color:var(--ok)}
-.crs-meta{font-size:13.5px;color:var(--muted)}
-.crs-card h3{font-family:var(--display);font-size:clamp(21px,2.4vw,26px);margin:4px 0 0;line-height:1.15}
-.crs-sub{color:var(--muted);margin:0}
-.crs-tags{display:flex;flex-wrap:wrap;gap:6px}
-.crs-tags span{font-size:13px;font-weight:600;padding:5px 10px;border-radius:8px;background:var(--soft);color:var(--accent)}
-.crs-steps{list-style:none;margin:2px 0;padding:0;display:grid;gap:8px;counter-reset:s}
-.crs-steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;column-gap:10px;font-size:14.5px;color:var(--muted);line-height:1.4}
-.crs-steps li::before{content:counter(s);grid-row:span 2;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:13px}
-.crs-steps b{color:var(--ink);font-size:15px}
-.crs-out{margin:0;font-size:15px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
-.crs-mentor{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:6px}
-.crs-mentor img,.crs-av{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}
-.crs-av{display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-family:var(--display);font-weight:700;font-size:17px}
-.crs-mentor b{display:block;font-size:15.5px}
-.crs-mentor span{font-size:13.5px;color:var(--muted)}
-.crs-card .btn{align-self:flex-start}
 .students{padding-top:56px}
 .fb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:28px}
 .fb-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:10px;align-content:start}
@@ -634,184 +640,10 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 .cta-band h2{color:#fff;margin:6px 0}
 .cta-band p{margin:0;color:var(--deep-muted)}
 
-/* ---- hero: three floating app designs ---- */
-.stage{position:relative;height:560px;min-width:0}
-.hp{position:absolute;top:0;left:50%;width:236px;padding:8px;border-radius:38px}
-.stage .hp-shop{z-index:3;translate:-50% 18px;rotate:0deg}
-.stage .hp-ai{z-index:1;width:212px;translate:-118% 70px;rotate:-8deg;filter:saturate(.95)}
-.stage .hp-chat{z-index:2;width:212px;translate:18% 84px;rotate:8deg}
-.hs{border-radius:30px;overflow:hidden;height:480px;display:flex;flex-direction:column;font-family:var(--body);font-size:10.5px;line-height:1.3;position:relative}
-.hp-ai .hs,.hp-chat .hs{height:432px}
-.hs>*{flex-shrink:0}
-.ai-body,.ch-body{flex-shrink:1!important;min-height:0;overflow:hidden}
-.hs-sb{display:flex;justify-content:space-between;padding:9px 18px 4px;font-size:10px;font-weight:700;letter-spacing:.02em}
-.hs-sb span:last-child{letter-spacing:-1px;font-size:8px}
-/* shopping */
-.sh{background:#f6f4ff;color:#1b1530}
-.sh-top{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 8px}
-.sh-top small{display:block;color:#776e95;font-size:10px}
-.sh-top b{font-family:var(--display);font-size:15px;letter-spacing:-.01em}
-.sh-bell{width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(60,40,140,.08)}
-.sh-search{margin:0 14px;background:#fff;border-radius:12px;padding:9px 12px;color:#9a93b4;box-shadow:0 2px 8px rgba(60,40,140,.06)}
-.sh-cats{display:flex;gap:6px;padding:10px 14px 8px}
-.sh-cats span{padding:5px 10px;border-radius:99px;background:#fff;font-weight:600;color:#5b5378}
-.sh-cats .on{background:#5b3df5;color:#fff}
-.sh-hero{margin:0 14px;border-radius:16px;padding:12px 14px;background:linear-gradient(120deg,#5b3df5,#9b5cff 60%,#ff7ab6);color:#fff;display:flex;justify-content:space-between;align-items:center;overflow:hidden}
-.sh-hero small{font-size:8.5px;letter-spacing:.12em;opacity:.85;font-weight:700}
-.sh-hero b{display:block;font-family:var(--display);font-size:15px;margin:2px 0 6px}
-.sh-hero span{display:inline-block;background:#fff;color:#5b3df5;font-weight:700;border-radius:99px;padding:4px 9px;font-size:9.5px}
-.sh-hero-art{font-size:46px;transform:rotate(-18deg);filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
-.sh-row{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px 6px}
-.sh-row b{font-size:12.5px}.sh-row small{color:#5b3df5;font-weight:600}
-.sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 14px}
-.sh-p{background:#fff;border-radius:14px;padding:7px;box-shadow:0 4px 12px rgba(60,40,140,.07)}
-.sh-img{height:78px;border-radius:10px;display:grid;place-items:center;font-size:34px;position:relative}
-.sh-img.a{background:linear-gradient(150deg,#e9e4ff,#d6ccff)}.sh-img.b{background:linear-gradient(150deg,#ffe8d9,#ffd0b5)}
-.sh-img i{position:absolute;top:5px;right:6px;font-style:normal;font-size:11px;width:20px;height:20px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#ff4d7d}
-.sh-p b{display:block;margin-top:6px;font-size:10.5px}.sh-p small{color:#e0a100;font-size:9px}
-.sh-p span{display:block;font-weight:800;font-size:11.5px;margin-top:1px}
-.sh-nav{margin-top:auto;display:flex;justify-content:space-around;align-items:center;background:#fff;padding:10px 6px 14px;border-top:1px solid #eee9ff;font-size:15px;color:#a39bc0}
-.sh-nav .on{color:#5b3df5}
-.sh-nav .cart{position:relative;background:#5b3df5;color:#fff;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:15px;box-shadow:0 6px 14px rgba(91,61,245,.4)}
-.sh-nav .cart em{position:absolute;top:-5px;right:-5px;font-style:normal;font-size:8.5px;font-weight:800;background:#ff4d7d;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;border:2px solid #fff}
-/* AI assistant */
-.ai{background:radial-gradient(120% 60% at 50% 0%,#2a2366 0%,#0e0d1f 60%);color:#ecebff}
-.ai-top{display:flex;gap:9px;align-items:center;padding:8px 14px 10px;border-bottom:1px solid rgba(255,255,255,.07)}
-.ai-orb{width:28px;height:28px;border-radius:50%;background:conic-gradient(from 200deg,#7c5cff,#38d6ff,#ff6ad5,#7c5cff);box-shadow:0 0 18px rgba(124,92,255,.7)}
-.ai-top b{display:block;font-size:12px}.ai-top small{color:#a7a4d6;font-size:9.5px}
-.ai-body{flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.ai-u{align-self:flex-end;max-width:82%;background:#4d3ff0;border-radius:13px 13px 3px 13px;padding:7px 9px}
-.ai-a{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);border-radius:13px 13px 13px 3px;padding:8px 9px}
-.ai-a p{margin:0 0 5px}
-.ai-a ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
-.ai-a li{display:flex;gap:5px;align-items:baseline;background:rgba(255,255,255,.05);border-radius:7px;padding:4px 6px}
-.ai-a li b{color:#9db8ff;font-size:9.5px;min-width:32px}.ai-a li i{margin-left:auto;font-style:normal;color:#a7a4d6;font-size:9px}
-.ai-acts{display:flex;gap:5px;margin-top:6px}.ai-acts span{border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:3px 7px;font-size:9px}
-.ai-typing{display:flex;gap:3px;padding:6px 9px;background:rgba(255,255,255,.07);border-radius:10px;align-self:flex-start}
-.ai-typing i{width:5px;height:5px;border-radius:50%;background:#a7a4d6;animation:hpdot 1.2s infinite}
-.ai-typing i:nth-child(2){animation-delay:.2s}.ai-typing i:nth-child(3){animation-delay:.4s}
-@keyframes hpdot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-2px)}}
-.ai-chips{display:flex;gap:5px;padding:0 12px 8px}.ai-chips span{background:rgba(124,92,255,.18);color:#cfc6ff;border-radius:99px;padding:4px 8px;font-size:9px}
-.ai-in{margin:0 10px 14px;display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 8px 8px 12px;color:#a7a4d6}
-.ai-in b{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#38d6ff);color:#fff;display:grid;place-items:center}
-/* chat */
-.ch{background:#eef3f1;color:#14231d}
-.ch-top{display:flex;gap:8px;align-items:center;padding:6px 12px 9px;background:#0f6b56;color:#fff}
-.ch .hs-sb{background:#0f6b56;color:#fff}
-.ch-back{font-size:18px;line-height:1}
-.ch-av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:9.5px}
-.ch-av.g{background:#f2a900;color:#1d1400}
-.ch-top b{display:block;font-size:11.5px}.ch-top small{font-size:9px;opacity:.85}
-.ch-top small i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7dffb0;margin-right:4px}
-.ch-body{flex:1;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background-image:radial-gradient(rgba(15,107,86,.06) 1px,transparent 1px);background-size:12px 12px}
-.ch-day{align-self:center;background:#fff;border-radius:99px;padding:2px 8px;font-size:8.5px;color:#56695f}
-.ch-m{max-width:80%;padding:6px 8px;border-radius:11px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.ch-m em{display:block;font-style:normal;font-weight:700;font-size:9px;color:#c47b00}
-.ch-m.l{align-self:flex-start;border-top-left-radius:3px}
-.ch-m.r{align-self:flex-end;background:#d4f5e6;border-top-right-radius:3px}
-.ch-m s{text-decoration:none;color:#2b9cf0;font-size:8.5px;margin-left:5px}
-.ch-img{display:flex;flex-direction:column;gap:2px;background:#eef3f1;border-radius:7px;padding:6px 8px;font-size:9px;color:#56695f}
-.ch-img b{color:#0f6b56;font-size:10px}
-.ch-wave{display:flex;align-items:center;gap:2px;color:#0f6b56;font-weight:700}
-.ch-wave i{width:2.5px;border-radius:2px;background:#0f6b56;height:6px}
-.ch-wave i:nth-child(2n){height:11px}.ch-wave i:nth-child(3n){height:8px}
-.ch-in{margin:6px 8px 14px;display:flex;gap:8px;align-items:center;background:#fff;border-radius:99px;padding:6px 6px 6px 10px;color:#8aa096}
-.ch-in .t{flex:1}
-.ch-in b{width:24px;height:24px;border-radius:50%;background:#0f6b56;color:#fff;display:grid;place-items:center;font-size:10px}
-/* floating labels */
-.hp-tag{position:absolute;z-index:4;background:#fff;color:#14231d;font-weight:700;font-size:13px;padding:8px 12px;border-radius:12px;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);white-space:nowrap}
-.hp-tag.t1{left:50%;translate:-6% 400px}
-.hp-tag.t2{left:0;top:26px}
-.hp-tag.t3{right:0;top:120px}
-@media (prefers-reduced-motion:no-preference){
-  .stage .hp-shop{animation:hpf 6s ease-in-out infinite}
-  .stage .hp-ai{animation:hpf 7s ease-in-out infinite -2s}
-  .stage .hp-chat{animation:hpf 6.5s ease-in-out infinite -4s}
-  .hp-tag{animation:hpf 5s ease-in-out infinite}
-  .hp-tag.t2{animation-delay:-1.5s}.hp-tag.t3{animation-delay:-3s}
-  @keyframes hpf{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-}
-@media (max-width:900px){.stage{height:540px;max-width:520px;width:100%;margin-inline:auto}}
-@media (max-width:520px){
-  .stage{height:470px}
-  .stage .hp-shop{width:206px;translate:-50% 10px}
-  .stage .hp-ai,.stage .hp-chat{width:180px}
-  .stage .hp-ai{translate:-112% 62px}.stage .hp-chat{translate:12% 74px}
-  .hp-shop .hs{height:420px}.hp-ai .hs,.hp-chat .hs{height:376px}
-  .hs{font-size:9.5px}
-  .hp-tag{font-size:11.5px;padding:6px 10px}
-  .hp-tag.t1{translate:-4% 352px}.hp-tag.t2{top:14px;left:-4px}.hp-tag.t3{right:-4px;top:250px}
-  .sh-search{display:none}
-}
-
-/* flagship course card */
-.crs{grid-template-columns:1.2fr .8fr;align-items:start}
-.crs-card.flagship{position:relative;border:2px solid var(--accent);padding-top:58px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,var(--surface)),var(--surface) 42%);box-shadow:0 34px 70px -34px rgba(15,107,86,.6),0 0 0 6px color-mix(in srgb,var(--accent) 12%,transparent)}
-.crs-flag{position:absolute;top:-2px;left:-2px;right:-2px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--accent);color:var(--accent-ink);font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:10px 20px;border-radius:22px 22px 0 0}
-.crs-live{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:99px}
-.crs-live i{width:8px;height:8px;border-radius:50%;background:#7dffb0;box-shadow:0 0 0 0 rgba(125,255,176,.7);animation:crsp 1.8s infinite}
-@keyframes crsp{70%{box-shadow:0 0 0 8px rgba(125,255,176,0)}100%{box-shadow:0 0 0 0 rgba(125,255,176,0)}}
-.crs-card.flagship h3{font-size:clamp(25px,3vw,32px)}
-.crs-when{margin:0;font-weight:700;color:var(--accent)}
-.crs-live.wait i{background:#ffd27a;animation:none;box-shadow:none}
-.crs-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-top:2px}
-.crs-price b{font-family:var(--display);font-size:30px;letter-spacing:-.02em}
-.crs-price s{color:var(--muted);font-size:16px}
-.crs-price span{font-size:13.5px;color:var(--muted);flex-basis:100%}
-.crs-card.flagship .btn{padding:14px 24px;font-size:16px}
-.crs-card.soon{opacity:.86}
-.crs.eq{align-items:stretch}
-.crs.eq .crs-card.flagship h3{font-size:clamp(22px,2.3vw,28px)}
-.crs.eq .crs-flag{font-size:11px;letter-spacing:.05em;padding:10px 16px}
-.crs.eq .crs-live{padding:4px 9px}
-.crs-flag{flex-wrap:wrap;row-gap:6px}
-.crs-flag > span:first-child{min-width:0}
-.crs-live{white-space:nowrap}
-.crs-live.mine{background:#fff;color:var(--accent)}
-.crs-card.is-mine{box-shadow:0 0 0 2px var(--accent)}
-.crs-mine-note{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:700;font-size:14px}
 .rg-pwhint{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:4px}
-.crs-more{margin:-2px 0 2px}
-.crs-more summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--accent);list-style:none;padding:4px 0}
-.crs-more summary::-webkit-details-marker{display:none}
-.crs-more summary::after{content:" ▾"}
-.crs-more[open] summary::after{content:" ▴"}
-.crs-more .crs-steps{margin-top:8px}
-.crs-card > .mx-links:last-child{margin-top:auto}
-.crs-card > .crs-mentor + .mx-links{margin-top:0}
-@media (max-width:820px){.crs{grid-template-columns:1fr}}
-@media (max-width:520px){.crs-flag{font-size:11px;padding:10px 14px}.crs-card.flagship{padding-top:54px}.crs-card .mx-links .btn{flex:1 1 100%;text-align:center}}
-
-/* Courses v2: one featured course, then equal compact cards */
-.crs.crs-v2{display:grid;grid-template-columns:1fr;gap:22px}
-.crs-feature{position:relative;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);gap:28px;align-items:start;border:2px solid var(--accent);border-radius:24px;padding:62px clamp(20px,3vw,36px) 30px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 7%,var(--surface)),var(--surface) 50%);box-shadow:0 34px 70px -40px rgba(15,107,86,.55)}
-.crs-feature .cf-main{display:flex;flex-direction:column;gap:12px;min-width:0}
-.crs-feature h3{font-family:var(--display);font-size:clamp(26px,3.2vw,36px);margin:2px 0 0;line-height:1.1}
-.crs-feature .cf-side{display:flex;flex-direction:column;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
-.crs-feature .cf-side .mx-links{display:flex;flex-direction:column;gap:10px;margin:0}
-.crs-feature .cf-side .mx-links .btn{width:100%;justify-content:center;text-align:center}
-.crs-feature .crs-mentor{margin-top:0;padding-top:14px;border-top:1px solid var(--line)}
-.crs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:18px}
-.crs-mini{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
-.crs-mini:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 22px 44px -28px rgba(15,107,86,.55)}
-.crs-mini .cm-top{display:flex}
-.crs-mini h3{font-family:var(--display);font-size:20px;line-height:1.2;margin:2px 0 0}
-.crs-mini .crs-sub{font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.crs-mini{container-type:inline-size}
-.crs-mini .cm-foot{margin-top:auto;padding-top:14px;border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
-@container (max-width:290px){.crs-mini .cm-foot{flex-direction:column;align-items:stretch;gap:10px}.crs-mini .cm-foot .btn{width:100%;justify-content:center;text-align:center}}
-.crs-mini .crs-price{padding:0;gap:6px}
-.crs-mini .crs-price b{font-size:24px}
-.crs-mini .crs-price s{font-size:14px}
-.crs-mini .btn{padding:10px 16px;font-size:14.5px;align-self:auto}
-.crs-dl{font-size:14.5px;font-weight:700;color:var(--accent);text-decoration:none;text-align:center}
-.crs-dl:hover{text-decoration:underline}
-.crs-feature.soon{border-style:dashed;background:linear-gradient(165deg,var(--soft),var(--surface) 60%);box-shadow:none}
-.crs-feature.soon .crs-flag{background:color-mix(in srgb,var(--accent) 75%,#000 0%);opacity:.9}
-.crs-feature + .crs-feature{margin-top:6px}
-.crs-mini.soon{background:linear-gradient(165deg,var(--soft),var(--surface) 60%);border-style:dashed;border-color:var(--accent);opacity:.9}
-@media (max-width:820px){.crs-feature{grid-template-columns:1fr;gap:18px}}
-@media (max-width:520px){.crs-feature{padding-top:56px}}
+/* Small labels inside sections read as plain text */
+.wk,.day .d,.ww-k,.fee .fn,.nextbatch .nb-k,.fee .flag{font-family:var(--body);text-transform:none;letter-spacing:0;font-size:15px}
+.crs-help{margin-top:30px;color:var(--muted)}
 
 /* registration popup + Google button */
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font:inherit;font-weight:700;font-size:16px;padding:12px 16px;border-radius:12px;border:0;background:#fff;color:#1f1f1f;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.2)}
@@ -841,27 +673,33 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 .payreg .payacts{display:grid;gap:8px}
 </style>
 
+<link rel="stylesheet" href="styles/catalog.css">
 </head>
 <body>
-<div class="announce">New batch · Live online · Saturdays & Sundays · <b>Limited seats</b> — <a href="#register" style="color:inherit">reserve yours →</a></div>
+<div class="announce">Live online classes on weekends. <a href="demo.html">Book a free demo class</a></div>
 
-<nav>
+<nav class="site" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="#top">Flutter<span>/</span>10</a>
-    <button class="navtoggle" type="button" aria-expanded="false" aria-controls="navlinks" aria-label="Open menu">☰</button>
+    <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0c2a23"/><rect x="5" y="5" width="6.2" height="6.2" rx="1.6" fill="#f2a900"/><rect x="12.8" y="5" width="6.2" height="6.2" rx="1.6" fill="#3fc79f"/><rect x="5" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#3fc79f"/><rect x="12.8" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#fff"/></svg>Widgetry Academy</a>
+    <button class="navtoggle" type="button" aria-expanded="false" aria-controls="navlinks">Menu</button>
     <div class="navlinks" id="navlinks">
       <a href="#courses">Courses</a>
-      <a href="#why" class="nav-x">Why Widgetry</a>
-      <a href="#schedule">Syllabus</a>
+      <a href="#how">How it works</a>
       <a href="mentor.html">Mentors</a>
-      <a href="apps.html" class="nav-x">My apps</a>
       <a href="jobs.html">Jobs</a>
       <a href="resume-builder.html">Free resume</a>
-      <a href="mock-interview.html" class="nav-x">Mock interview</a>
-      <a href="app-mentorship.html" class="nav-x">App mentorship</a>
-      <a href="exam.html" class="nav-x">Exam Center</a>
-      <a href="#fees">Fees</a>
-      <a href="#faq">FAQ</a>
+      <div class="navmore" id="navMore"><button type="button" aria-expanded="false" aria-controls="navMoreList">More</button>
+        <div id="navMoreList">
+          <a href="#why">Why Widgetry</a>
+          <a href="#schedule">Syllabus</a>
+          <a href="#fees">Fees</a>
+          <a href="#faq">FAQ</a>
+          <a href="mock-interview.html">Mock interview</a>
+          <a href="app-mentorship.html">App mentorship</a>
+          <a href="exam.html">Exam Center</a>
+          <a href="apps.html">My apps</a>
+        </div>
+      </div>
       <a href="pages/login.html?next=%2F%23fees" id="navLogin" class="navout" hidden>Log in</a>
       <a href="pages/dashboard.html" id="navMine" class="navout" hidden>My courses</a>
       <a href="#" id="navOut" class="navout" hidden>Log out</a>
@@ -873,176 +711,102 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <header class="hero" id="top">
   <div class="wrap">
     <div>
-      <div class="stackbadge" aria-label="Course technology: Flutter and Dart, Google's open-source UI toolkit">
-        <span class="sb-main">Flutter</span><span class="sb-plus">+</span><span class="sb-main">Dart</span>
-        <span class="sb-sub">Google's open-source toolkit for Android, iOS &amp; web apps</span>
-      </div>
-      <p class="eyebrow">10-day weekend Flutter app development workshop</p>
-      <h1>Learn Flutter from an engineer who <em>ships real apps.</em></h1>
-      <p class="lede">I build production apps for enterprise clients like Linde and have worked on the Tata Neu super app. In 10 live online weekend sessions, I'll teach you to build your own app the way the industry does it. For students from Class 10 to graduation.</p>
-      <div class="chips">
-        <span class="chip">Live online</span>
-        <span class="chip">Saturdays & Sundays</span>
-        <span class="chip">Class 10 – Graduation</span>
-        <span class="chip">No coding experience needed</span>
-        <span class="chip">Certificate</span>
-      </div>
+      <h1>Learn Flutter from an engineer who ships real apps.</h1>
+      <p class="lede">Live weekend classes, online. You build your own app step by step, get your doubts cleared in class, and finish with work you can show. For students from Class 10 to graduation, and for developers levelling up.</p>
       <div class="ctas">
-        <a class="btn" href="#register">Reserve my seat</a>
-        <a class="btn ghost demo-wa" href="demo.html">Book free demo</a>
-        <a class="btn ghost" href="apps.html">See apps I've built</a>
+        <a class="btn" href="#courses">See courses</a>
+        <a class="btn ghost demo-wa" href="demo.html">Book a free demo class</a>
       </div>
       <div class="batchstrip" id="batchStrip" hidden></div>
-      <div class="proof">
-        <div class="dots" aria-hidden="true"><i style="background:#0f6b56">5+</i><i style="background:#c98a00">50M</i><i style="background:#2f8f74">10</i></div>
-        <span><b>5+ years</b> in Flutter · <b>50M+</b> downloads on apps I've worked on</span>
+      <ul class="herofacts">
+        <li><b>5+ years in Flutter</b><span>Your mentor builds apps for clients like Linde</span></li>
+        <li><b>Live, never pre-recorded</b><span>Small weekend batches</span></li>
+        <li><b>Refunds in writing</b><span>Clear terms in our <a href="refund.html" style="color:inherit">refund policy</a></span></li>
+      </ul>
+    </div>
+    <figure class="heroapps">
+      <div>
+        <div class="frame"><img src="shots/tataneu-home.jpg" width="520" height="1014" alt="Tata Neu app home screen"></div>
+        <div class="frame"><img src="shots/i360-pretrip.jpg" width="520" height="1015" alt="I360 Vehicle Safety app, pre-trip checklist"></div>
       </div>
-    </div>
-
-    <div class="stage" role="img" aria-label="Example app designs: a shopping app, an AI assistant and a chat app">
-      <!-- AI assistant (back left) -->
-      <div class="phone hp hp-ai" aria-hidden="true"><div class="hs ai">
-        <div class="hs-sb"><span>9:41</span><span>●●● ▮</span></div>
-        <div class="ai-top"><div class="ai-orb"></div><div><b>Nova AI</b><small>Your study assistant</small></div></div>
-        <div class="ai-body">
-          <div class="ai-u">Make a 3-day revision plan for my Physics exam</div>
-          <div class="ai-a">
-            <p>Here's a plan that fits 2 hours a day:</p>
-            <ol><li><b>Day 1</b> Motion &amp; Laws <i>45 min</i></li><li><b>Day 2</b> Work &amp; Energy <i>50 min</i></li><li><b>Day 3</b> Mock test <i>60 min</i></li></ol>
-            <div class="ai-acts"><span>Add to calendar</span><span>Shorter</span></div>
-          </div>
-          <div class="ai-typing"><i></i><i></i><i></i></div>
-        </div>
-        <div class="ai-chips"><span>✨ Summarise notes</span><span>Quiz me</span></div>
-        <div class="ai-in"><span>Ask anything…</span><b>↑</b></div>
-      </div></div>
-
-      <!-- Chat app (back right) -->
-      <div class="phone hp hp-chat" aria-hidden="true"><div class="hs ch">
-        <div class="hs-sb"><span>9:41</span><span>●●● ▮</span></div>
-        <div class="ch-top"><span class="ch-back">‹</span><div class="ch-av g">SG</div><div><b>Study Group</b><small><i></i>5 online</small></div></div>
-        <div class="ch-body">
-          <div class="ch-day">Today</div>
-          <div class="ch-m l"><em>Riya</em>Did everyone push the cart screen? 🛒</div>
-          <div class="ch-m r">Yes! Firebase login works too 🎉<s>✓✓</s></div>
-          <div class="ch-m l"><em>Aman</em><span class="ch-img"><b>APK</b>shop_easy.apk · 18 MB</span></div>
-          <div class="ch-m l voice"><em>Riya</em><span class="ch-wave">▶ <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i> 0:12</span></div>
-          <div class="ch-m r">Demo day ready 🚀<s>✓✓</s></div>
-        </div>
-        <div class="ch-in"><span>☺</span><span class="t">Message</span><b>➤</b></div>
-      </div></div>
-
-      <!-- Shopping app (front) -->
-      <div class="phone hp hp-shop" aria-hidden="true"><div class="hs sh">
-        <div class="hs-sb"><span>9:41</span><span>●●● ▮</span></div>
-        <div class="sh-top"><div><small>Hi, Ananya 👋</small><b>Find your style</b></div><span class="sh-bell">🔔</span></div>
-        <div class="sh-search">🔍 <span>Search shoes, watches…</span></div>
-        <div class="sh-cats"><span class="on">All</span><span>Shoes</span><span>Watches</span><span>Audio</span></div>
-        <div class="sh-hero"><div><small>FESTIVE SALE</small><b>Up to 40% off</b><span>Shop now →</span></div><div class="sh-hero-art">👟</div></div>
-        <div class="sh-row"><b>Popular</b><small>See all</small></div>
-        <div class="sh-grid">
-          <div class="sh-p"><div class="sh-img a">🎧<i>♥</i></div><b>Wireless Buds</b><small>★ 4.6</small><span>₹1,999</span></div>
-          <div class="sh-p"><div class="sh-img b">⌚<i>♡</i></div><b>Smart Watch</b><small>★ 4.4</small><span>₹3,499</span></div>
-        </div>
-        <div class="sh-nav"><span class="on">⌂</span><span>♡</span><span class="cart">🛍<em>2</em></span><span>☺</span></div>
-      </div></div>
-
-      <div class="hp-tag t1">🛒 Added to cart</div>
-      <div class="hp-tag t2">✨ AI answer in 1.2s</div>
-      <div class="hp-tag t3">💬 3 new messages</div>
-    </div>
-  </div>
+      <figcaption>Tata Neu (50M+ downloads, worked on in a team) and I360 Vehicle Safety: apps your mentor has worked on.</figcaption>
+    </figure>
   </div>
 </header>
 
 <div class="strip">
   <div class="wrap">
-    <p>Apps & teams I've built for</p>
-    <b>Tata Neu</b><b>Linde · OxyReach</b><b>I360 Vehicle Safety</b><b>Relevance Lab</b><b>Ascendion</b><b>Aseztak</b><a href="apps.html" style="color:inherit;font-weight:600;white-space:nowrap">See the apps →</a>
+    <p>Apps and teams your mentor has built for</p>
+    <b>Tata Neu</b><b>Linde · OxyReach</b><b>I360 Vehicle Safety</b><b>Relevance Lab</b><b>Ascendion</b><b>Aseztak</b><a href="apps.html" style="color:inherit;font-weight:600;white-space:nowrap">See the apps</a>
   </div>
 </div>
 
-<section id="courses" style="padding-top:56px">
+<section id="courses">
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow">Our courses</p>
-      <h2>Start with apps. Grow into full stack.</h2>
-      <p class="lede">Every Widgetry course is taught by a working engineer and built for students: beginner-friendly, weekend-only, and finished with something real you can show.</p>
+      <h2>Choose your course</h2>
+      <p class="lede">Every course is live, runs on weekends and ends with something real you built. New to coding? Start with Flutter in 10 Days.</p>
     </div>
-    <div class="crs">
-      <article class="crs-card flagship" aria-label="Flutter in 10 Days, enrolling now">
-        <div class="crs-flag"><span>★ Flagship course</span><span class="crs-live"><i></i>Enrolling now</span></div>
-        <div class="crs-top"><span class="crs-meta">10 live online sessions · Saturdays &amp; Sundays · 2 hrs each</span></div>
-        <h3>Flutter in 10 Days</h3>
-        <p class="crs-when" id="crsBatch" hidden></p>
-        <p class="crs-sub">Build your own mobile app for Android, from zero. No coding experience needed.</p>
-        <div class="crs-tags"><span>Flutter</span><span>Dart</span><span>Firebase</span><span>APIs</span><span>GitHub</span></div>
-        <p class="crs-out"><b>You finish with:</b> your own installable Android app and a GitHub portfolio.</p>
-        <div class="crs-price"><b>₹4,999</b><span>Full fee · or pay in 2 parts</span></div>
-        <div class="crs-mentor"><img src="shots/mentor-square.jpg" alt="" loading="lazy"><div><b>Kishan Kumar Sharma</b><span>5+ years · Senior Software Engineer, Relevance Lab</span></div></div>
-        <div class="mx-links"><a class="btn" href="#register">Reserve my seat</a><a class="btn ghost" href="#schedule">See syllabus</a></div>
+    <!-- Shown until the live list loads (and if it can't): js/catalog.js draws the same cards from Admin → Courses -->
+    <div class="wcs crs" id="crsList">
+      <article class="crs-card wc wc-lead" data-key="flutter-in-10-days" aria-label="Flutter in 10 Days">
+        <div class="wc-top"><div class="wc-tags"><span class="wc-state s-open">Enrolling now</span><span class="wc-badge">Start here</span></div>
+          <ul class="wtree" aria-label="Topics"><li style="--d:0">Flutter</li><li style="--d:1">Dart</li><li style="--d:2">Firebase</li><li style="--d:3">APIs</li><li style="--d:4">GitHub</li></ul></div>
+        <div class="wc-body"><h3>Flutter in 10 Days</h3><p class="wc-line">Build your own mobile app for Android, from zero. No coding experience needed.</p>
+          <dl class="wc-facts"><div><dt>Format</dt><dd>10 live online sessions, Saturdays &amp; Sundays, 2 hours each</dd></div><div><dt>Next batch</dt><dd id="crsBatch">Dates announced soon</dd></div><div><dt>You finish with</dt><dd>your own installable Android app and a GitHub portfolio.</dd></div></dl></div>
+        <div class="wc-foot"><div class="wc-price"><b>₹4,999</b><span>Full fee, or pay in 2 parts</span></div><div class="wc-acts"><a class="btn" href="flutter-in-10-days.html">View course</a></div></div>
       </article>
-      <article class="crs-card flagship" aria-label="Bloc crash course">
-        <div class="crs-flag"><span>★ New · Crash course</span><span class="crs-live"><i></i>Enrolling now</span></div>
-        <div class="crs-top"><span class="crs-meta">2 live sessions · one weekend · 5 hours</span></div>
-        <h3>Bloc Crash Course</h3>
-        <p class="crs-sub">Learn Bloc state management the way companies use it, in one weekend. For people who know Flutter basics.</p>
-        <div class="crs-tags"><span>Bloc</span><span>Cubit</span><span>bloc_test</span><span>Clean architecture</span></div>
-        <p class="crs-out"><b>You finish with:</b> a working shopping cart feature built with Bloc, with tests, on your GitHub.</p>
-        <div class="crs-price"><b>₹799</b><s>₹999</s><span>Early-bird fee · first 15 seats</span></div>
-        <div class="mx-links"><a class="btn" href="bloc-crash-course.html">See details &amp; enrol</a></div>
+      <article class="crs-card wc" data-key="bloc-crash-course" aria-label="Bloc Crash Course">
+        <div class="wc-top"><div class="wc-tags"><span class="wc-state s-open">Weekend course</span><span class="wc-badge">Crash course</span></div>
+          <ul class="wtree" aria-label="Topics"><li style="--d:0">Bloc</li><li style="--d:1">Cubit</li><li style="--d:2">bloc_test</li><li style="--d:3">Clean architecture</li></ul></div>
+        <div class="wc-body"><h3>Bloc Crash Course</h3><p class="wc-line">Learn Bloc state management the way companies use it, in one weekend.</p>
+          <dl class="wc-facts"><div><dt>Format</dt><dd>2 live sessions, one weekend, 5 hours</dd></div><div><dt>You finish with</dt><dd>a working shopping cart feature built with Bloc, with tests, on your GitHub.</dd></div></dl></div>
+        <div class="wc-foot"><div class="wc-price"><b>₹999</b><span>One-time fee</span></div><div class="wc-acts"><a class="btn" href="bloc-crash-course.html">View course</a></div></div>
       </article>
-      <article class="crs-card flagship" aria-label="Flutter, Bloc and Clean Architecture">
-        <div class="crs-flag"><span>★ New · Intermediate</span><span class="crs-live"><i></i>Enrolling now</span></div>
-        <div class="crs-top"><span class="crs-meta">6 live sessions · 3 weekends · about 15 hours</span></div>
-        <h3>Flutter, Bloc &amp; Clean Architecture</h3>
-        <p class="crs-sub">Dart OOP, clean architecture, Bloc and testing, learned by building a ball-by-ball cricket scorer app.</p>
-        <div class="crs-tags"><span>OOP</span><span>Clean architecture</span><span>Bloc</span><span>Testing</span><span>Cricket scorer</span></div>
-        <p class="crs-out"><b>You finish with:</b> a tested cricket scorer app on your GitHub that you can use in your own matches and explain in interviews.</p>
-        <div class="crs-price"><b>₹2,499</b><s>₹2,999</s><span>Early-bird fee · first 10 seats</span></div>
-        <div class="mx-links"><a class="btn" href="flutter-clean-architecture-course.html">See details &amp; enrol</a></div>
-      </article>
-      <article class="crs-card soon">
-        <div class="crs-top"><span class="crs-status">◷ Coming soon</span><span class="crs-meta">Weekends · Beginner friendly</span></div>
-        <h3>Full-Stack Web Development</h3>
-        <p class="crs-sub">Build a complete website with your own backend, and put it live on the internet.</p>
-        <ol class="crs-steps">
-          <li><b>JavaScript basics</b>Make web pages that think and respond</li>
-          <li><b>React</b>Build modern, interactive screens</li>
-          <li><b>Your own API with .NET</b>The backend that stores and serves data</li>
-          <li><b>Deployment</b>Put your project live with a link to share</li>
-          <li><b>CI/CD</b>Your site updates itself when you push code</li>
-        </ol>
-        <p class="crs-out"><b>You finish with:</b> a live full-stack project with a frontend, an API and a real link.</p>
-        <button class="btn crs-soon" type="button" disabled aria-disabled="true">Coming soon</button>
-      </article>
-      <article class="crs-card" aria-label="One-to-one app mentorship">
-        <div class="crs-top"><span class="crs-meta">One-to-one · Monthly package</span></div>
-        <h3>One-to-One App Mentorship</h3>
-        <p class="crs-sub">Work on your own app idea with a Flutter engineer beside you: planning, pair coding, code review and release help.</p>
-        <p class="crs-out"><b>You finish with:</b> your own app, built with a mentor, ready for the Play Store.</p>
-        <div class="crs-price"><b>From ₹4,999/month</b><span>Final price depends on your project</span></div>
-        <div class="mx-links"><a class="btn" href="app-mentorship.html">See details &amp; enquire</a></div>
+      <article class="crs-card wc" data-key="flutter-clean-architecture-course" aria-label="Flutter, Bloc &amp; Clean Architecture">
+        <div class="wc-top"><div class="wc-tags"><span class="wc-state s-open">Weekend course</span><span class="wc-badge">Intermediate</span></div>
+          <ul class="wtree" aria-label="Topics"><li style="--d:0">OOP</li><li style="--d:1">Clean architecture</li><li style="--d:2">Bloc</li><li style="--d:3">Testing</li><li style="--d:4">Cricket scorer</li></ul></div>
+        <div class="wc-body"><h3>Flutter, Bloc &amp; Clean Architecture</h3><p class="wc-line">Dart OOP, clean architecture, Bloc and testing, learned by building a ball-by-ball cricket scorer app.</p>
+          <dl class="wc-facts"><div><dt>Format</dt><dd>6 live sessions, 3 weekends, about 15 hours</dd></div><div><dt>You finish with</dt><dd>a tested cricket scorer app on your GitHub that you can explain in interviews.</dd></div></dl></div>
+        <div class="wc-foot"><div class="wc-price"><b>₹2,999</b><span>One-time fee</span></div><div class="wc-acts"><a class="btn" href="flutter-clean-architecture-course.html">View course</a></div></div>
       </article>
     </div>
+    <p class="crs-help">Building your own app idea? <a href="app-mentorship.html">Get one-to-one app mentorship</a>. Not sure where to start? <a class="demo-wa" href="demo.html">Book a free demo class</a> and ask us.</p>
+  </div>
+</section>
+
+<section id="how" class="how" aria-labelledby="howTitle">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="howTitle">How joining works</h2>
+    </div>
+    <ol class="howlist">
+      <li><b>Pick a course</b><p>Read the syllabus, dates and fee before you decide anything.</p></li>
+      <li><b>Pay securely</b><p>Create a free account, then pay by UPI, card or net banking through Razorpay.</p></li>
+      <li><b>Get your batch</b><p>We place you in a batch and tell you its dates. Your class link appears in My courses.</p></li>
+      <li><b>Attend and get certified</b><p>Join live every weekend. Finish the course to get your certificate.</p></li>
+    </ol>
+    <ul class="assure">
+      <li><b>Receipts for every payment</b><span>Download them any time from My courses.</span></li>
+      <li><b>Refund terms you can read first</b><span>What you get back, and until when, is in our <a href="refund.html">refund policy</a>.</span></li>
+      <li><b>Certificates anyone can check</b><span>Each one has an ID that employers can <a href="verify.html">verify on this site</a>.</span></li>
+    </ul>
   </div>
 </section>
 
 <section id="students" class="students" hidden>
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow">What students say</p>
       <h2>Feedback from people who took our courses</h2>
     </div>
     <div class="fb-grid" id="fbGrid"></div>
-    <p class="fb-more"><a href="feedback.html">Took a course? Share your experience →</a></p>
+    <p class="fb-more"><a href="feedback.html">Took a course? Share your experience</a></p>
   </div>
 </section>
 <section id="why" class="ww">
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow">Why Widgetry</p>
-      <h2>Other courses give you notes. We give you <em>your own app.</em></h2>
+      <h2>Other courses give you notes. We give you your own app.</h2>
       <p class="lede">We don't lecture topics one by one. We build a real product together and explain each concept the moment you need it. That's how we work on big projects every day, and it's how you learn to never get stuck.</p>
     </div>
 
@@ -1088,7 +852,6 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
     <div class="mx">
       <img class="mx-photo" src="shots/mentor-square.jpg" width="300" height="300" alt="Kishan Kumar Sharma" loading="lazy">
       <div>
-        <p class="eyebrow">Your mentor</p>
         <h2>Kishan Kumar Sharma</h2>
         <p class="mx-role">Senior Software Engineer, Relevance Lab · MCA · 5+ years in Flutter</p>
         <p style="margin:0">I lead Flutter architecture for enterprise apps and mentor the engineers on my team. This workshop brings the same mentoring to students, live, every weekend.</p>
@@ -1098,7 +861,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
           <li><b>100K+</b><span>Aseztak Wholesale<small>Google Play</small></span></li>
         </ul>
         <div class="mx-links">
-          <a class="btn" href="apps.html">See apps I've built →</a>
+          <a class="btn" href="apps.html">See apps I've built</a>
           <a class="btn ghost" href="mentor.html">Meet all our mentors</a>
         </div>
       </div>
@@ -1109,8 +872,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <section id="schedule" style="padding-top:0">
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow">The syllabus</p>
-      <h2>Five weekends, one finished app</h2>
+      <h2>Flutter in 10 Days: five weekends, one finished app</h2>
       <p class="lede">Built for beginners. One app, built step by step, with something new running on your phone after every session.</p>
       <p style="margin-top:6px"><a class="btn ghost" href="Widgetry-Academy-Flutter-Brochure.pdf" download style="padding:9px 16px;font-size:15px">Download full syllabus &amp; brochure (PDF)</a></p>
     </div>
@@ -1137,7 +899,6 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <section style="padding-top:0">
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow">What you take home</p>
       <h2>Proof you can build, not just a certificate</h2>
     </div>
     <div class="take">
@@ -1156,7 +917,6 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <section id="certificate" style="padding-top:0">
   <div class="wrap cert-wrap">
     <div>
-      <p class="eyebrow">Your certificate</p>
       <h2 style="margin-block:8px 14px">Finish the workshop, earn your certificate</h2>
       <p class="lede">Every student who completes all 10 sessions and presents their app on demo day receives a Widgetry Academy certificate of completion.</p>
       <ul class="cert-points">
@@ -1196,9 +956,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <section id="fees" style="padding-top:0">
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow">Fees</p>
-      <h2>Simple, one-time fee</h2>
-      <p class="lede">Pay securely with UPI, cards or net banking through Razorpay. Fill in the registration form first, then pay to confirm your seat.</p>
+      <h2>Flutter in 10 Days fee</h2>
+      <p class="lede">One simple fee. Pay with UPI, cards or net banking through Razorpay. Other courses are paid for on their own page: <a href="#courses">see all courses</a>.</p>
     </div>
     <div class="nextbatch" id="nextBatch" hidden></div>
     <div class="fees">
@@ -1225,7 +984,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 
 <section id="faq" style="padding-top:0">
   <div class="wrap">
-    <div class="head"><p class="eyebrow">Questions</p><h2>Frequently asked</h2></div>
+    <div class="head"><h2>Frequently asked</h2></div>
     <details><summary>Are classes online or offline?</summary><p>Live online. You join from home on your laptop, code along with me in real time and ask questions as we go. There are no pre-recorded videos.</p></details>
     <details><summary>How long is each session?</summary><p>2 hours each, on Saturdays and Sundays: 10 sessions over 5 weekends, 20 hours in total. Exact timings for each batch are on the batch card above.</p></details>
     <details><summary>I've never written code. Can I join?</summary><p>Yes. Days 1 and 2 cover setup and Dart from the beginning. If you can use a computer comfortably, you can follow along.</p></details>
@@ -1245,7 +1004,6 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   <div class="wrap">
     <div class="register">
       <div>
-        <p class="eyebrow">Register once · takes 30 seconds</p>
         <h2 style="margin-block:8px 14px">Reserve your seat</h2>
         <p class="lede">Register to book the free demo or join any course. I'll contact you on WhatsApp with batch dates and timings.</p>
       </div>
@@ -1260,7 +1018,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
           <h3>You're registered 🎉</h3>
           <p>Thanks, <b id="doneName"></b>. I'll contact you on WhatsApp at <b id="donePhone"></b> with batch dates and timings.</p>
           <p style="margin:0">Interested in: <b id="doneCourse"></b></p>
-          <a class="btn reg-btn" href="#fees" style="text-decoration:none">Pay for Flutter in 10 Days →</a>
+          <a class="btn reg-btn" href="#fees" style="text-decoration:none">Pay for Flutter in 10 Days</a>
           <a class="btn ghostd" href="#courses" style="text-decoration:none">Join another course</a>
           <p class="tip" style="margin:0">Not you? <button class="linkbtn" type="button" id="bSignOut">Sign out</button></p>
         </div>
@@ -1273,8 +1031,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   <form id="fDetails" novalidate>
     <button type="button" class="rg-x" aria-label="Close" data-close>✕</button>
     <div>
-      <p class="eyebrow" style="margin:0">Takes 30 seconds · free</p>
-      <h2 id="rgTitle">Register to continue</h2>
+            <h2 id="rgTitle">Register to continue</h2>
       <p class="rg-sub" id="rgSub">Register once to book the free demo or join any course.</p>
     </div>
     <div id="rgGoogleRow">
@@ -1315,8 +1072,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   <div style="max-width:1100px;margin:0 auto;padding:0 20px">
     <div style="background:var(--deep);color:var(--deep-fg);border-radius:24px;padding:32px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap">
       <div style="max-width:620px">
-        <p style="margin:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-2);font-weight:700">Teach with Widgetry</p>
-        <h2 style="margin:8px 0 8px;color:#fff">Working IT professional? Become a Widgetry mentor.</h2>
+                <h2 style="margin:0 0 8px;color:#fff">Working IT professional? Become a Widgetry mentor.</h2>
         <p style="margin:0;color:var(--deep-muted)">Teach on weekends with a ready-made course kit. We handle students, payments and marketing.</p>
       </div>
       <a class="btn" href="pages/apply-mentor.html" style="background:var(--accent-2);color:#1d1400">Apply as a mentor</a>
@@ -1326,7 +1082,6 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <section class="appcta" aria-labelledby="appctaTitle">
   <div class="wrap">
     <div>
-      <span class="eyebrow">Android app</span>
       <h2 id="appctaTitle">Learn Flutter in your pocket</h2>
       <p>Get the Widgetry Academy app on your Android phone. Open your batch, join today's class and keep up with your course from anywhere.</p>
       <ul>
@@ -1351,13 +1106,19 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 </footer>
 
 <script>
-(function(){var b=document.querySelector('.navtoggle'),n=document.getElementById('navlinks');if(!b||!n)return;
-b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o);b.textContent=o?'✕':'☰';});
-n.addEventListener('click',function(e){if(e.target.tagName==='A'){n.classList.remove('open');b.setAttribute('aria-expanded','false');b.textContent='☰';}});})();
+(function(){var b=document.querySelector('.navtoggle'),n=document.getElementById('navlinks'),m=document.getElementById('navMore'),mb=m.querySelector('button');
+function menu(o){n.classList.toggle('open',o);b.setAttribute('aria-expanded',o);b.textContent=o?'Close':'Menu';}
+function more(o){m.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);}
+b.addEventListener('click',function(){menu(!n.classList.contains('open'));});
+mb.addEventListener('click',function(){more(!m.classList.contains('open'));});
+n.addEventListener('click',function(e){if(e.target.closest('a')){menu(false);more(false);}});
+document.addEventListener('click',function(e){if(!m.contains(e.target))more(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(m.classList.contains('open')){more(false);mb.focus();}if(n.classList.contains('open')){menu(false);b.focus();}}});})();
 </script>
 <script src="site-config.js"></script>
 <script src="chatbot.js" defer></script>
 <script type="module">
+import { fetchCourses, mergeCards, cardHtml } from "./js/catalog.js";
 // Next batch details saved from the admin page (settings/batch). Falls back to site-config.js if this fails.
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getFirestore, doc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -1372,143 +1133,27 @@ try {
     window.renderBatch(window.WIDGETRY.batch);
   }
 } catch (e) { console.warn("Using batch details from site-config.js:", e.code || e.message); }
-// Course cards: saved in Admin → Courses (Firestore). If none are saved or Firestore can't be read,
-// the built-in list below is used. One featured course across the top, the rest as equal compact cards.
-const MENTOR = { mentorName: "Kishan Kumar Sharma", mentorLine: "5+ years · Senior Software Engineer, Relevance Lab", mentorPhoto: "shots/mentor-square.jpg" };
-const FLUTTER = { title: "Flutter in 10 Days", status: "open", flagship: true, order: 1, badge: "★ Flagship course", showBatch: true,
-  meta: "10 live online sessions · Saturdays & Sundays · 2 hrs each", tagline: "Build your own mobile app for Android, from zero. No coding experience needed.",
-  tags: ["Flutter", "Dart", "Firebase", "APIs", "GitHub"], outcome: "your own installable Android app and a GitHub portfolio.",
-  price: 4999, mrp: null, priceNote: "Full fee · or pay in 2 parts", ...MENTOR, cta: "Reserve my seat", ctaLink: "flutter-in-10-days.html", cta2: "See syllabus", cta2Link: "#schedule" };
-const DEFAULT_COURSES = [FLUTTER,
-  { title: "Bloc Crash Course", status: "open", order: 2, badge: "★ New · Crash course", meta: "2 live sessions · one weekend · 5 hours",
-    tagline: "Learn Bloc state management the way companies use it, in one weekend.", tags: ["Bloc", "Cubit", "bloc_test", "Clean architecture"], outcome: "a working shopping cart feature built with Bloc, with tests, on your GitHub.", price: 799, mrp: 999, priceNote: "Early-bird fee · first 15 seats", ...MENTOR, ctaLink: "bloc-crash-course.html" },
-  { title: "Flutter, Bloc & Clean Architecture", status: "open", order: 3, badge: "★ New · Intermediate", meta: "6 live sessions · 3 weekends · ~15 hours",
-    tagline: "Dart OOP, clean architecture, Bloc and testing, learned by building a ball-by-ball cricket scorer app.", tags: ["OOP", "Clean architecture", "Bloc", "Testing", "Cricket scorer"], outcome: "a tested cricket scorer app on your GitHub that you can use in your own matches and explain in interviews.", price: 2499, mrp: 2999, priceNote: "Early-bird fee · first 10 seats", ...MENTOR, ctaLink: "flutter-clean-architecture-course.html" },
-  { title: "Full-Stack Web Development", status: "soon", order: 9, meta: "Weekends · Beginner friendly", tagline: "Build a complete website with your own backend, and put it live on the internet.", tags: ["JavaScript", "React", ".NET"] },
-];
-// Brochures for courses saved before the "brochure" field existed (matched by title)
-const KNOWN_BROCHURES = {
-  "flutter in 10 days": "Widgetry-Academy-Flutter-Brochure.pdf",
-  "bloc crash course": "brochures/bloc-crash-course.pdf",
-  "bloc state management crash course": "brochures/bloc-crash-course.pdf",
-  "flutter, bloc & clean architecture": "brochures/flutter-clean-architecture-course.pdf",
-  "food delivery app with flutter & firebase": "brochures/food-delivery-app-course.pdf",
+// Course cards: the catalog (Admin → Courses) plus any card saved before the catalog existed. See js/catalog.js.
+// If neither can be read, the cards already in the page stay.
+window.WG_CARDS = [];
+window.markMine = function () {   // called again when the signed-in student's purchases are known
+  const box = document.getElementById("crsList"), mine = window.WG_MINE || {};
+  if (!box || !window.WG_CARDS.length) return;
+  box.innerHTML = window.WG_CARDS.map(c => cardHtml(c, { mine: mine[c.slug] })).join("");
+  window.renderBatch && window.renderBatch(window.WIDGETRY?.batch || {});
 };
-const brochureFor = c => {
-  const b = (c.brochure || "").trim() || KNOWN_BROCHURES[(c.title || "").toLowerCase().replace(/\s*&\s*/g, " & ").replace(/\s+/g, " ").trim()] || "";
-  return /^([\w./-]+\.pdf|https:\/\/\S+)$/i.test(b) ? b : "";
-};
-// Short courses (cards whose button opens e.g. bloc-crash-course.html) take their dates, enrolment and price
-// from Admin → Short courses, exactly like their own page. null = couldn't load (keep the card as saved).
-let SHORT = null;
-const shortSlug = u => (/^([a-z0-9][a-z0-9-]*-course)\.html$/.exec((u || "").trim()) || [])[1] || null;
-const istDate = iso => new Date(iso).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) + " IST";
-function liveFor(c) {
-  const sl = shortSlug(c.ctaLink);
-  if (!sl || !SHORT) return null;
-  const w = SHORT[sl], d = w ? (w.schedule || (w.startsAt ? "Starts " + istDate(w.startsAt) : "")) : "";
-  if (!w) return { when: "Next batch dates coming soon", open: false, tag: "Dates soon" };
-  const price = w.earlyPrice || w.price, mrp = w.earlyPrice ? w.price : null;
-  const note = w.earlyPrice ? "Early-bird price" + (w.earlySeatsLeft != null ? " · " + w.earlySeatsLeft + " seat" + (w.earlySeatsLeft === 1 ? "" : "s") + " left" : "") : "";
-  if (w.status === "open" && w.seatsLeft > 0) return { when: d || "Dates coming soon", open: true, price, mrp, note };
-  if (w.status === "open") return { when: "This batch is full", open: false, tag: "Batch full", price, mrp, note };
-  return { when: d ? d + " · enrolment opens soon" : "Dates coming soon", open: false, tag: "Dates soon", price, mrp, note };
-}
-function renderCourses(list) {
-  const box = document.querySelector("#courses .crs");
-  if (!box || !list.length) return;
-  const esc = t => { const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; };
-  const link = u => /^(#[\w-]+|[\w./-]+\.html(#[\w-]+)?|https:\/\/\S+)$/.test(u || "") ? u : "#register";
-  const ext = u => /^https:/.test(u) ? ' target="_blank" rel="noopener"' : "";
-  const img = u => /^([\w./-]+\.(jpg|jpeg|png|webp|svg)|https:\/\/\S+)$/i.test(u || "") ? u : "";
-  const inr = n => "₹" + Number(n).toLocaleString("en-IN");
-  const tags = (c, max) => (c.tags || []).length ? '<div class="crs-tags">' + c.tags.slice(0, max).map(t => "<span>" + esc(t) + "</span>").join("") + "</div>" : "";
-
-  // Every course gets the same wide card, one under another: details on the left, price and buttons on the right.
-  // Order: the flagship (or Flutter in 10 Days) first, then the order set in admin; "coming soon" ones last.
-  const first = list.find(c => c.flagship && c.status !== "soon") || list.find(c => /^flutter in 10 days$/i.test((c.title || "").trim()));
-  const ordered = [...(first ? [first] : []), ...list.filter(c => c !== first && c.status !== "soon"), ...list.filter(c => c !== first && c.status === "soon")];
-  let batchUsed = false;
-  const html = ordered.map(c => {
-    const soon = c.status === "soon";
-    const ph = img(c.mentorPhoto), ini = (c.mentorName || "").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
-    const page = /^[\w./-]+\.html(#[\w-]+)?$/.test(c.ctaLink || "");
-    const band = soon ? "◷ Coming soon" : ((c.badge || "").trim() || (c === first ? "★ Flagship course" : "★ New course"));
-    // One rule for the date line (same in the app): short course → its own dates; else "Starts on"; else the Next batch tab.
-    const live = soon ? null : liveFor(c), linked = !!shortSlug(c.ctaLink);
-    if (live && live.price != null) c = { ...c, price: live.price, mrp: live.mrp, priceNote: live.note };
-    let when = "";
-    if (live) when = '<p class="crs-when">🗓 ' + esc(live.when) + "</p>";
-    else if (!soon && !linked && (c.startDate || "").trim()) when = '<p class="crs-when">🗓 Starts ' + esc(c.startDate.trim()) + "</p>";
-    else if (c.showBatch && !soon && !linked && !batchUsed) { when = '<p class="crs-when" id="crsBatch" hidden></p>'; batchUsed = true; }
-    const liveTag = live && !live.open ? '<span class="crs-live wait"><i></i>' + esc(live.tag) + "</span>" : '<span class="crs-live"><i></i>Enrolling now</span>';
-    const steps = (c.steps || []).length ? '<details class="crs-more"><summary>See all ' + c.steps.length + ' topics</summary><ol class="crs-steps">' + c.steps.map(st => "<li><b>" + esc(st.t) + "</b>" + esc(st.d || "") + "</li>").join("") + "</ol></details>" : "";
-    const btns = soon
-      ? '<button class="btn crs-soon" type="button" disabled aria-disabled="true">Coming soon</button>'
-      : '<a class="btn" href="' + esc(link(c.ctaLink)) + '"' + ext(link(c.ctaLink)) + ">" + esc(c.cta || (page ? (live && !live.open ? "See details" : "See details & enrol") : "Reserve my seat")) + "</a>" +
-        (c.cta2 ? '<a class="btn ghost" href="' + esc(link(c.cta2Link)) + '"' + ext(link(c.cta2Link)) + ">" + esc(c.cta2) + "</a>" : "");
-    const key = shortSlug(c.ctaLink) || (c === first ? "flutter-in-10-days" : "");
-    return '<article class="crs-card crs-feature' + (soon ? " soon" : "") + '"' + (key && !soon ? ' data-key="' + esc(key) + '"' : "") + ' aria-label="' + esc(c.title) + (soon ? ", coming soon" : live && !live.open ? ", " + live.tag.toLowerCase() : ", enrolling now") + '">' +
-      '<div class="crs-flag"><span>' + esc(band) + "</span>" + (soon ? "" : liveTag) + "</div>" +
-      '<div class="cf-main">' +
-        (c.meta ? '<span class="crs-meta">' + esc(c.meta) + "</span>" : "") +
-        "<h3>" + esc(c.title) + "</h3>" + when +
-        (c.tagline ? '<p class="crs-sub">' + esc(c.tagline) + "</p>" : "") + tags(c, 8) + steps +
-        (c.outcome ? '<p class="crs-out"><b>You finish with:</b> ' + esc(c.outcome) + "</p>" : "") +
-      "</div>" +
-      '<div class="cf-side">' +
-        (soon ? '<p class="crs-meta" style="margin:0">Dates will be announced soon.</p>'
-              : (c.price != null ? '<div class="crs-price"><b>' + inr(c.price) + "</b>" + (c.mrp ? "<s>" + inr(c.mrp) + "</s>" : "") + (c.priceNote ? "<span>" + esc(c.priceNote) + "</span>" : "") + "</div>" : "")) +
-        '<div class="mx-links">' + btns + "</div>" +
-        (brochureFor(c) ? '<a class="crs-dl" href="' + esc(brochureFor(c)) + '" download>⬇ Download syllabus (PDF)</a>' : "") +
-        (c.mentorName ? '<div class="crs-mentor">' + (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy">' : '<span class="crs-av">' + esc(ini) + "</span>") + "<div><b>" + esc(c.mentorName) + "</b><span>" + esc(c.mentorLine || "") + "</span></div></div>" : "") +
-      "</div></article>";
-  }).join("");
-  box.innerHTML = html;
-  box.classList.add("crs-v2");
-  box.style.gridTemplateColumns = "";
-  if (window.renderBatch) window.renderBatch((window.WIDGETRY && window.WIDGETRY.batch) || {});
-  if (window.markMine) window.markMine();
-}
-// Courses the signed-in student already has (set by the sign-in script from /api/me/purchases):
-// the card says so and its main button opens their dashboard instead of selling the course again.
-window.markMine = function () {
-  const mine = window.WG_MINE || {};
-  document.querySelectorAll("#courses .crs-card[data-key]").forEach(card => {
-    const st = mine[card.dataset.key];
-    if ((st !== "enrolled" && st !== "booked") || card.classList.contains("is-mine")) return;
-    card.classList.add("is-mine");
-    const label = st === "enrolled" ? "✓ Enrolled" : "✓ Seat booked";
-    const live = card.querySelector(".crs-flag .crs-live");
-    if (live) { live.className = "crs-live mine"; live.textContent = label; }
-    card.setAttribute("aria-label", card.querySelector("h3").textContent + ", " + label.slice(2).toLowerCase());
-    const links = card.querySelector(".mx-links");
-    if (links) {
-      const main = links.querySelector("a.btn");
-      if (main) { main.classList.add("ghost"); if (!/^#/.test(main.getAttribute("href"))) main.textContent = "Course details"; else main.remove(); }
-      const go = document.createElement("a"); go.className = "btn"; go.href = "pages/dashboard.html";
-      go.textContent = st === "enrolled" ? "Go to my course" : "Pay balance & details";
-      links.prepend(go);
-      const note = document.createElement("p"); note.className = "crs-mine-note";
-      note.textContent = st === "enrolled" ? "You're enrolled in this course. Class link, schedule and receipts are in My courses." : "Your seat is booked. Pay the balance before the course starts.";
-      links.before(note);
-    }
-  });
-};
-const shortP = fetch(JOBS_API + "/workshops").then(r => r.ok ? r.json() : null).then(d => d && Array.isArray(d.items) ? Object.fromEntries(d.items.map(w => [w.slug, w])) : null).catch(() => null);
-try {
-  const app = getApps()[0] || initializeApp(firebaseConfig);
-  const snap = await getDocs(collection(getFirestore(app), "courses"));
-  SHORT = await shortP;
-  const list = snap.docs.map(d => d.data()).filter(c => c.showOnSite === true && c.status !== "hidden" && c.title).sort((a, b) => (a.order || 99) - (b.order || 99));
-  if (!list.length) renderCourses(DEFAULT_COURSES);
-  else {
-    // Keep the built-in Flutter in 10 Days course unless one has been saved in admin
-    const hasFlutter = list.some(c => /^flutter in 10 days$/i.test((c.title || "").trim()));
-    if (!hasFlutter) list.forEach(c => { c.flagship = false; });
-    renderCourses(hasFlutter ? list : [FLUTTER, ...list]);
+{
+  const saved = getDocs(collection(getFirestore(getApps()[0] || initializeApp(firebaseConfig)), "courses")).then(q => q.docs.map(d => d.data())).catch(e => { console.warn("Saved course cards not loaded:", e.code || e.message); return []; });
+  const [items, docs] = await Promise.all([fetchCourses({ all: true }), saved]);
+  if (items?.length || docs.length) { window.WG_CARDS = mergeCards(items, docs); window.markMine(); }
+  // Tell search engines about every course, including ones added in Admin
+  if (items?.length) {
+    const ld = document.createElement("script"); ld.type = "application/ld+json";
+    ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", itemListElement: items.filter(c => c.kind !== "listing" && c.onSite !== false).map((c, i) => ({ "@type": "ListItem", position: i + 1,
+      item: { "@type": "Course", name: c.title, description: c.tagline || c.title, url: "https://widgetryacademy.in" + c.pagePath, provider: { "@type": "EducationalOrganization", name: "Widgetry Academy", url: "https://widgetryacademy.in/" } } })) });
+    document.head.append(ld);
   }
-} catch (e) { console.warn("Using built-in course cards:", e.code || e.message); SHORT = await shortP; renderCourses(DEFAULT_COURSES); }
+}
 </script>
 
 <script>
@@ -1523,17 +1168,20 @@ try {
     wf.addEventListener('click',function(){window.fbq&&fbq('track','Contact');});}
   // Batch strip (hero) + next batch card (fees). Called with the code defaults now,
   // and again with the live details saved from the admin page (see the module script below).
-  window.renderBatch=function(B){B=B||{};
+  window.renderBatch=function(B){B=Object.assign({},B);
+  // A start date that has passed is not "the next batch": say dates are coming until Admin → Next batch is updated
+  var iso=B.startISO,at=iso?new Date(iso+'T23:59:59+05:30'):B.startDate?new Date(B.startDate.replace(/^\w+,\s*/,'')+' 23:59:59 GMT+0530'):null;
+  if(at&&!isNaN(at)&&at<new Date()){B.startDate='';B.time='';B.demo='';B.seatsLeft=null;B.name='Next batch';}
   var parts=[];
   if(B.startDate)parts.push('Starts '+B.startDate); if(B.days)parts.push(B.days); if(B.time)parts.push(B.time); if(B.mode)parts.push(B.mode);
   var strip=document.getElementById('batchStrip');
-  if(strip){strip.innerHTML='<b>'+esc(B.name||'Next batch')+'</b>'+(B.startDate?parts.map(function(p){return '<span>'+esc(p)+'</span>';}).join(''):'<span>Dates announced soon · Reserve now to get first access</span>')+(B.seatsLeft!=null?'<span>🔥 '+esc(String(B.seatsLeft))+' early-bird seats left</span>':'');strip.hidden=false;}
+  if(strip){strip.innerHTML='<b>'+esc(B.name||'Next batch')+'</b>'+(B.startDate?parts.map(function(p){return '<span>'+esc(p)+'</span>';}).join(''):'<span>Dates announced soon. Reserve a seat to hear first.</span>')+(B.seatsLeft!=null?'<span>'+esc(String(B.seatsLeft))+' seats left</span>':'');strip.hidden=false;}
   var nb=document.getElementById('nextBatch');
   if(nb){var demoUrl=waLink('Hi! I would like to book the free demo class for the Widgetry Academy Flutter workshop.')||'#register';
     nb.innerHTML='<div><p class="nb-k">'+esc(B.name||'Next batch')+'</p><p class="nb-t">'+(B.startDate?'Starts '+esc(B.startDate):'Dates announced soon')+'</p></div>'+
-      '<ul>'+(B.days?'<li>🗓 '+esc(B.days)+'</li>':'')+(B.time?'<li>⏰ '+esc(B.time)+'</li>':'')+(B.mode?'<li>📍 '+esc(B.mode)+'</li>':'')+(B.demo?'<li>🎓 '+esc(B.demo)+'</li>':'<li>🎓 Free demo class available</li>')+'</ul>'+
+      '<ul>'+(B.days?'<li>'+esc(B.days)+'</li>':'')+(B.time?'<li>'+esc(B.time)+'</li>':'')+(B.mode?'<li>'+esc(B.mode)+'</li>':'')+(B.demo?'<li>'+esc(B.demo)+'</li>':'<li>Free demo class available</li>')+'</ul>'+
       '<a class="btn" href="'+demoUrl+'"'+(demoUrl.charAt(0)==='#'?'':' target="_blank" rel="noopener"')+'>Book free demo</a>';nb.hidden=false;}
-  var cb=document.getElementById('crsBatch'); if(cb){cb.textContent=B.startDate?('🗓 Next batch starts '+B.startDate):'🗓 Next batch dates announced soon';cb.hidden=false;}
+  var cb=document.getElementById('crsBatch'); if(cb){cb.textContent=B.startDate?('Starts '+B.startDate+(B.time?', '+B.time:'')):'Dates announced soon';}
   var fl=document.getElementById('ebFlag'); if(fl){if(fl.dataset.def==null)fl.dataset.def=fl.textContent; fl.textContent=(B.seatsLeft!=null&&B.seatsLeft!=='')?(B.seatsLeft>0?('Only '+B.seatsLeft+' seat'+(B.seatsLeft==1?'':'s')+' left'):'Batch full'):fl.dataset.def;}
   };
   renderBatch(B);
@@ -1842,6 +1490,7 @@ render();
 
 <script type="module">
 import { JOBS_API } from './jobs-api-url.js';
+import { fetchCourses } from './js/catalog.js';
 (function () {
   var COURSES = {
     'flutter-10-days': 'Flutter in 10 Days', 'bloc-crash-course': 'Bloc Crash Course',
@@ -1850,6 +1499,10 @@ import { JOBS_API } from './jobs-api-url.js';
   };
   fetch(JOBS_API + '/feedback/approved')
     .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {   // names of courses added in Admin
+      if (!d || !(d.items || []).some(function (f) { return f.course && !COURSES[f.course]; })) return d;
+      return fetchCourses().then(function (l) { (l || []).forEach(function (c) { COURSES[c.key] = c.shortTitle; }); return d; });
+    })
     .then(function (d) {
       var items = (d && d.items) || [];
       if (!items.length) return;                 // nothing approved yet: keep the section hidden

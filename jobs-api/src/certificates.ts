@@ -11,16 +11,14 @@ import { query, exec } from "./db.js";
 import { wrap, HttpError } from "./errors.js";
 import { canSendMail, sendMail } from "./mailer.js";
 import { requireAuth } from "./auth.js";
+import { LEGACY_LABEL, certificateTitle, courseLabel } from "./courses.js";
 
 type Row = Record<string, any>;
 
-const VERIFY_BASE = process.env.CERT_VERIFY_BASE || "https://widgetryacademy.in";
-const COURSE_LABEL: Record<string, string> = {
-  "flutter-10-days": "Flutter in 10 Days",
-  "bloc-crash-course": "Bloc Crash Course",
-  "flutter-clean-architecture": "Flutter, Bloc & Clean Architecture",
-};
+/** The course name a certificate was signed with: saved on the certificate when it was issued, so renaming a course later never affects it. */
+const labelOf = (c: Row): string => c.course_label || LEGACY_LABEL[c.course] || c.course;
 
+const VERIFY_BASE = process.env.CERT_VERIFY_BASE || "https://widgetryacademy.in";
 // No 0, O, 1, I so IDs are easy to read out loud and type.
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const CERT_ID = /^WA-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/;
@@ -80,7 +78,10 @@ const COURSE_TITLE: Record<string, string> = {
 const ASSET_DIR = path.join(process.cwd(), "assets", "certificate");
 const PDF_COLOURS = { deep: "#0C2A23", accent: "#0F6B56", gold: "#C98A00", paper: "#FFFDF7", ink: "#14231D", body: "#2B3D35", muted: "#56695F", line: "#D8E2DC", chip: "#3B5249" };
 
-export type CertPdf = { id: string; name: string; course: string; batchTitle: string; startS: string; endS: string; hours: number; verifyUrl: string; qr: Buffer; sample?: boolean };
+/** What the training was in. The original courses keep the sentence their certificates have always had. */
+const certificateBody = (key: string, label: string) => (LEGACY_LABEL[key] ? undefined : `in ${label}, including the course project.`);
+
+export type CertPdf = { id: string; name: string; course: string; batchTitle: string; startS: string; endS: string; hours: number; verifyUrl: string; qr: Buffer; sample?: boolean; body?: string };
 
 /** Renders the certificate in the website's sample design. sample: true adds the SAMPLE watermark (for previews only). */
 export function renderPdf(p: CertPdf): Promise<Buffer> {
@@ -132,7 +133,11 @@ export function renderPdf(p: CertPdf): Promise<Buffer> {
     const C_W = right - padX;
     doc.fillColor(C.gold).font("Mono").fontSize(u * 11).text("CERTIFICATE OF COMPLETION", 0, u * 0 + 172, { align: "center", width: W, characterSpacing: u * 2.6, lineBreak: false });
     const title = COURSE_TITLE[p.course] || p.course;
-    doc.fillColor(C.deep).font("Unbounded-Bold").fontSize(u * 23).text(title, padX, 188, { width: C_W, align: "center", lineBreak: false });
+    // A long course name shrinks to fit on its one line
+    let titleSize = u * 23;
+    doc.font("Unbounded-Bold").fontSize(titleSize);
+    while (titleSize > u * 12 && doc.widthOfString(title) > C_W) doc.fontSize(titleSize -= u);
+    doc.fillColor(C.deep).text(title, padX, 188, { width: C_W, align: "center", lineBreak: false });
     doc.fillColor(C.muted).font("DM").fontSize(u * 13).text("This certificate is proudly presented to", padX, 224, { width: C_W, align: "center", lineBreak: false });
     doc.fillColor(C.accent).font("Unbounded-Bold").fontSize(u * 30).text(p.name, padX, 242, { width: C_W, align: "center", lineBreak: false });
     doc.moveTo(cx - u * 230, 288).lineTo(cx + u * 230, 288).lineWidth(u * 1.5).strokeColor(C.line).stroke();
@@ -140,7 +145,7 @@ export function renderPdf(p: CertPdf): Promise<Buffer> {
     // Body: two centred lines, the hours in bold (measured, so the bold part centres correctly)
     const bodyLine1Lead = "for completing ";
     const bodyLine1Bold = `${p.hours} hours of hands-on, instructor-led training`;
-    const bodyLine2 = "in cross-platform mobile app development and delivering a working app as a capstone project.";
+    const bodyLine2 = p.body || "in cross-platform mobile app development and delivering a working app as a capstone project.";
     const bodySize = u * 13.5;
     doc.font("DM").fontSize(bodySize);
     const wLead = doc.widthOfString(bodyLine1Lead);
@@ -149,7 +154,7 @@ export function renderPdf(p: CertPdf): Promise<Buffer> {
     let bx1 = cx - (wLead + wBold) / 2;
     doc.font("DM").fontSize(bodySize).fillColor(C.body).text(bodyLine1Lead, bx1, 302, { lineBreak: false });
     doc.font("DM-Bold").fillColor(C.deep).text(bodyLine1Bold, bx1 + wLead, 302, { lineBreak: false });
-    doc.font("DM").fillColor(C.body).text(bodyLine2, padX, 320, { width: C_W, align: "center", lineBreak: false });
+    doc.font("DM").fillColor(C.body).fontSize(bodySize).text(bodyLine2, padX, 320, { width: C_W, align: "center", lineBreak: false });
 
     // Footer: signature, seal, date
     const footY = 436;
@@ -187,14 +192,14 @@ export function renderPdf(p: CertPdf): Promise<Buffer> {
 
 async function makeCertificate(e: Awaited<ReturnType<typeof eligibility>>[number]): Promise<{ id: string }> {
   const r = e._row;
-  const fields = { name: r.name as string, course: COURSE_LABEL[r.course] || r.course, batch_title: r.batch_title as string, start_s: r.start_s as string, end_s: r.end_s as string };
+  const fields = { name: r.name as string, course: await courseLabel(r.course), batch_title: r.batch_title as string, start_s: r.start_s as string, end_s: r.end_s as string };
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = newCertId();
     const sig = signature({ id, ...fields });
     try {
       await exec(
-        `INSERT INTO certificates (id, batch_id, member_id, name, course, batch_title, start_date, end_date, signature) VALUES (?,?,?,?,?,?,?,?,?)`,
-        [id, r.batch_id, r.member_id, fields.name, r.course, fields.batch_title, fields.start_s, fields.end_s, sig]);
+        `INSERT INTO certificates (id, batch_id, member_id, name, course, course_label, batch_title, start_date, end_date, signature) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        [id, r.batch_id, r.member_id, fields.name, r.course, fields.course, fields.batch_title, fields.start_s, fields.end_s, sig]);
       return { id };
     } catch (err: any) {
       if (err?.code !== "ER_DUP_ENTRY") throw err;
@@ -219,7 +224,7 @@ export async function issueCertificates(batchId: number) {
     const qr = await QRCode.toBuffer(verifyUrl, { margin: 1, width: 300 });
     const hours = Math.round((Number(r.batch_sessions) * Number(r.duration_min)) / 60);
     const pdf = await renderPdf({
-      id, name: r.name, course: r.course, batchTitle: r.batch_title,
+      id, name: r.name, course: await certificateTitle(r.course), body: certificateBody(r.course, await courseLabel(r.course)), batchTitle: r.batch_title,
       startS: r.start_s, endS: r.end_s, hours, verifyUrl, qr,
     });
     let mail: "sent" | "failed" | "not-configured" = "not-configured";
@@ -258,10 +263,10 @@ certificatesRouter.get("/certificates/:id", verifyLimit, wrap(async (req, res) =
   const id = String(req.params.id || "").trim().toUpperCase();
   if (!CERT_ID.test(id)) return res.status(404).json({ valid: false, authentic: false, reason: "not-found" });
   const [c] = await query<Row>(
-    `SELECT id, name, course, batch_title, DATE_FORMAT(start_date,'%Y-%m-%d') AS start_s, DATE_FORMAT(end_date,'%Y-%m-%d') AS end_s,
+    `SELECT id, name, course, course_label, batch_title, DATE_FORMAT(start_date,'%Y-%m-%d') AS start_s, DATE_FORMAT(end_date,'%Y-%m-%d') AS end_s,
             issued_at, status, signature FROM certificates WHERE id = ?`, [id]);
   if (!c) return res.status(404).json({ valid: false, authentic: false, reason: "not-found" });
-  const authentic = signature({ id: c.id, name: c.name, course: COURSE_LABEL[c.course] || c.course, batch_title: c.batch_title, start_s: c.start_s, end_s: c.end_s }) === c.signature;
+  const authentic = signature({ id: c.id, name: c.name, course: labelOf(c), batch_title: c.batch_title, start_s: c.start_s, end_s: c.end_s }) === c.signature;
   res.json({
     valid: authentic && c.status === "valid",
     authentic,
@@ -269,7 +274,7 @@ certificatesRouter.get("/certificates/:id", verifyLimit, wrap(async (req, res) =
     reason: !authentic ? "altered" : c.status === "revoked" ? "revoked" : "ok",
     id: c.id,
     name: c.name,
-    course: COURSE_LABEL[c.course] || c.course,
+    course: labelOf(c),
     batchTitle: c.batch_title,
     startDate: c.start_s,
     endDate: c.end_s,
@@ -279,7 +284,7 @@ certificatesRouter.get("/certificates/:id", verifyLimit, wrap(async (req, res) =
 
 // ---------- student: own certificates ----------
 // Only the signed-in student's own certificates. The PDF is rebuilt from the stored details, after the signature check.
-const certRowSql = `SELECT c.id, c.name, c.course, c.batch_title, c.status, c.signature, c.issued_at,
+const certRowSql = `SELECT c.id, c.name, c.course, c.course_label, c.batch_title, c.status, c.signature, c.issued_at,
        DATE_FORMAT(c.start_date, '%Y-%m-%d') AS start_s, DATE_FORMAT(c.end_date, '%Y-%m-%d') AS end_s,
        b.total_sessions, b.duration_min
      FROM certificates c
@@ -287,7 +292,7 @@ const certRowSql = `SELECT c.id, c.name, c.course, c.batch_title, c.status, c.si
      JOIN batches b ON b.id = c.batch_id`;
 
 function isAuthentic(c: Row): boolean {
-  return signature({ id: c.id, name: c.name, course: COURSE_LABEL[c.course] || c.course, batch_title: c.batch_title, start_s: c.start_s, end_s: c.end_s }) === c.signature;
+  return signature({ id: c.id, name: c.name, course: labelOf(c), batch_title: c.batch_title, start_s: c.start_s, end_s: c.end_s }) === c.signature;
 }
 
 export const studentCertificatesRouter = Router();
@@ -299,7 +304,7 @@ studentCertificatesRouter.get("/me/certificates", requireAuth, wrap(async (req, 
     certificates: rows.map(c => ({
       id: c.id,
       name: c.name,
-      course: COURSE_LABEL[c.course] || c.course,
+      course: labelOf(c),
       batchTitle: c.batch_title,
       startDate: c.start_s,
       endDate: c.end_s,
@@ -322,7 +327,7 @@ studentCertificatesRouter.get("/me/certificates/:id/pdf", requireAuth, wrap(asyn
   const verifyUrl = `${VERIFY_BASE}/verify.html?id=${c.id}`;
   const qr = await QRCode.toBuffer(verifyUrl, { margin: 1, width: 300 });
   const pdf = await renderPdf({
-    id: c.id, name: c.name, course: COURSE_LABEL[c.course] || c.course, batchTitle: c.batch_title,
+    id: c.id, name: c.name, course: labelOf(c), body: certificateBody(c.course, labelOf(c)), batchTitle: c.batch_title,
     startS: c.start_s, endS: c.end_s, hours: Math.round((Number(c.total_sessions) * Number(c.duration_min)) / 60), verifyUrl, qr,
   });
   res.set({ "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="Widgetry-Certificate-${c.id}.pdf"`, "Cache-Control": "private, no-store" });

@@ -73,12 +73,13 @@ overviewRouter.get("/overview", wrap(async (req, res) => {
     query<any>("SELECT full_name, headline, created_at FROM candidates WHERE created_at >= ?", [prevFrom]),
     query<any>("SELECT created_at FROM device_tokens WHERE created_at >= ?", [prevFrom]),
   ]);
-  const [[todoJobs], [todoReports], [todoRefunds], [todoFeedback], [upcoming]] = await Promise.all([
+  const [[todoJobs], [todoReports], [todoRefunds], [todoFeedback], [upcoming], [waiting]] = await Promise.all([
     query<any>("SELECT COUNT(*) AS n FROM jobs WHERE status = 'pending'"),
     query<any>("SELECT COUNT(*) AS n FROM job_reports WHERE status = 'open'").catch(() => [{ n: 0 }]),
     query<any>("SELECT COUNT(*) AS n FROM mock_bookings WHERE status = 'refund_due'"),
     query<any>("SELECT COUNT(*) AS n FROM mock_bookings WHERE status = 'confirmed' AND starts_at < ?", [now]),
     query<any>("SELECT COUNT(*) AS n FROM mock_bookings WHERE status = 'confirmed' AND starts_at >= ?", [now]),
+    query<any>("SELECT COUNT(*) AS n FROM course_enrollments WHERE status = 'paid' AND batch_id IS NULL"),
   ]);
 
   const rupees = (paise: number) => Math.round(Number(paise) / 100);
@@ -128,6 +129,7 @@ overviewRouter.get("/overview", wrap(async (req, res) => {
       reportedJobs: Number(todoReports?.n ?? 0),
       refundsDue: Number(todoRefunds?.n ?? 0),
       feedbackPending: Number(todoFeedback?.n ?? 0),
+      waitingForBatch: Number(waiting?.n ?? 0),
       newMentors: mentorList.filter(m => m.status === "new").length,
       unpaidRegistrations: regsList.filter(r => !PAID.has(r.payStatus) && !["refunded", "cancelled"].includes(r.payStatus)).length,
     },

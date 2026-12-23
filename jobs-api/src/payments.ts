@@ -11,6 +11,8 @@ import { query, exec } from "./db.js";
 import { HttpError } from "./errors.js";
 import { notifyUser, SITE } from "./notify.js";
 import { reportExternal } from "./play.js";
+import { courseBySlug } from "./courses.js";
+import { enrolPaidStudent } from "./enrollments.js";
 
 const env = process.env;
 export const razorpayConfig = () => ({
@@ -168,6 +170,12 @@ export async function fulfil(orderId: string, paymentId: string, method?: string
     await exec("UPDATE payments SET status = 'created', payment_id = NULL, method = NULL, paid_at = NULL WHERE order_id = ?", [orderId]);
     throw e;
   }
+  // Record the student for the course's batches and place them when they're fully paid (never fails the payment)
+  try {
+    const reg = await store().get(order.uid);
+    const key = (await courseBySlug("flutter-in-10-days"))?.key ?? "flutter-10-days";
+    if (reg && (status === "paid" || status === "part-paid")) await enrolPaidStudent({ uid: order.uid, course: key, name: reg.name, email: reg.email, phone: reg.phone, status, amountPaid: Number(reg.amountPaid ?? 0) });
+  } catch (e: any) { console.warn(`[payments] enrol ${order.uid} failed: ${e?.message}`); }
   // Razorpay chosen on Google's choice screen: Google must be told within 24 hours (retried if this fails)
   void reportExternal(orderId).catch(e => console.warn(`[play] report ${orderId} failed: ${e?.message}`));
   void notifyUser(order.uid, {
