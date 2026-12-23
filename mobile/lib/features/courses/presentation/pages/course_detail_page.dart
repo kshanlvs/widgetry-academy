@@ -12,6 +12,8 @@ import 'package:widgetry_academy/core/widgets/common.dart';
 import 'package:widgetry_academy/core/widgets/state_views.dart';
 import 'package:widgetry_academy/features/courses/domain/entities/course.dart';
 import 'package:widgetry_academy/features/courses/presentation/cubit/courses_cubit.dart';
+import 'package:widgetry_academy/features/courses/presentation/widgets/my_course.dart' show EnrolmentStage, stageOf;
+import 'package:widgetry_academy/features/demos/presentation/demo_sheet.dart';
 import 'package:widgetry_academy/features/workshops/presentation/workshop_page.dart' show shortCourseSlug;
 
 class CourseDetailPage extends StatelessWidget {
@@ -141,6 +143,15 @@ class CourseDetailPage extends StatelessWidget {
                   ],
                   Divider(color: p.line),
                   const SizedBox(height: Space.sm),
+                  if (c.isOpen && !(registered && !s.registration!.isClosed && stageOf(s.registration!) != EnrolmentStage.registered) && !s.myShortCourses.any((m) => m.slug == c.shortSlug))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.play_circle_outline_rounded, color: p.accent),
+                      title: const Text('Book a free demo class'),
+                      subtitle: const Text('Live online, no payment'),
+                      trailing: Icon(Icons.chevron_right_rounded, size: 20, color: p.faint),
+                      onTap: () => showDemoSheet(context, slug: c.catalogSlug),
+                    ),
                   if (c.brochureUrl(AppConfig.siteUrl) case final String pdf)
                     ListTile(
                       contentPadding: EdgeInsets.zero,

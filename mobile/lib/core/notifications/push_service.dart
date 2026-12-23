@@ -172,6 +172,8 @@ class PushService {
     if (link.startsWith(AppConfig.siteUrl)) {
       final path = link.substring(AppConfig.siteUrl.length);
       if (path.contains('#courses') || path.contains('#fees') || path == '/' || path.isEmpty) return const PushTarget(route: '/courses');
+      if (path.startsWith('/exam')) return const PushTarget(route: '/skill-tests');
+      if (path.startsWith('/demo') || path.startsWith('/pages/dashboard')) return const PushTarget(route: '/courses');
       if (path.startsWith('/blog')) return const PushTarget(route: '/blog');
       if (path.startsWith('/jobs')) return const PushTarget(route: '/jobs');
       if (path.startsWith('/resume')) return const PushTarget(route: '/profile/resume');
