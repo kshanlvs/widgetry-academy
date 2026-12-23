@@ -96,8 +96,11 @@ footer a{color:var(--deep-fg)}
 
 <script type="module">
 import { JOBS_API } from './jobs-api-url.js';
+import { fillCourseSelect } from './js/catalog.js';
 
 const $ = id => document.getElementById(id);
+// Courses added in Admin appear here on their own
+fillCourseSelect($("course"), { first: new Option("Choose one", ""), extra: ["app-mentorship", "mock-interview", "other"] });
 const RATE_WORDS = { 1: "Poor", 2: "Fair", 3: "Good", 4: "Very good", 5: "Excellent" };
 
 function selectedRating() {

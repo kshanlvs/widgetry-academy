@@ -1616,3 +1616,150 @@ test("exam: order questions need the exact order; tampered and expired attempts 
   const cm = createHmac("sha256", config.examSecret).update(claimLike).digest("base64url");
   assert.equal((await call("POST", "/exam/submit", { token: `${claimLike}.${cm}`, answers: {} }, undefined, "10.9.0.3")).status, 400);
 });
+
+test("courses: a new course works end to end without code (catalog, pay, auto-enrol, waiting list, mentor history, certificates)", async () => {
+  process.env.RAZORPAY_KEY_ID = "rzp_test_abc"; process.env.RAZORPAY_KEY_SECRET = "test_secret"; process.env.RAZORPAY_WEBHOOK_SECRET = "hook_secret";
+  process.env.CERT_SECRET = "test-certificate-secret-0123456789";
+  const rzp = new Map<string, { id: string; order_id: string; amount: number; status: string; method?: string }>();
+  let n = 7000;
+  setPaymentServices({
+    async createOrder(o) { n++; return { id: "order_C" + n, amount: o.amount, currency: "INR" }; },
+    async fetchPayment(id) { return rzp.get(id)!; },
+    async orderPayments(orderId) { return [...rzp.values()].filter(p => p.order_id === orderId); },
+  }, { async get() { return null; }, async addPayment() { return "paid"; }, async earlyBirdOpen() { return false; } });
+  const sign = (o: string, p: string) => createHmac("sha256", "test_secret").update(`${o}|${p}`).digest("hex");
+  const SLUG = "testing-flutter-course";
+  const P1 = "dev:cstu1:c1@test.dev:Course One", P2 = "dev:cstu2:c2@test.dev:Course Two", P3 = "dev:cstu3:c3@test.dev:Course Three";
+  const prev = (await call("GET", "/admin/settings/batches", undefined, ADMIN)).body;
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const row = async (uid: string) => ((await pool.query("SELECT * FROM course_enrollments WHERE uid = ? AND course = ?", [uid, SLUG])) as any)[0][0];
+  const pay = async (tok: string, name: string, phone: string, payId: string) => {
+    const e = await call("POST", `/workshops/${SLUG}/enroll`, { name, phone }, tok);
+    assert.equal(e.status, 201, JSON.stringify(e.body));
+    rzp.set(payId, { id: payId, order_id: e.body.orderId, amount: e.body.amount, status: "captured", method: "upi" });
+    const v = await call("POST", "/workshops/verify", { orderId: e.body.orderId, paymentId: payId, signature: sign(e.body.orderId, payId) }, tok);
+    assert.equal(v.body.status, "confirmed");
+  };
+  try {
+    // The three existing courses are in the catalog under the keys they already had
+    const pub = await call("GET", "/courses");
+    assert.equal(pub.status, 200);
+    const keys = pub.body.items.map((i: any) => i.key);
+    for (const k of ["flutter-10-days", "bloc-crash-course", "flutter-clean-architecture"]) assert.ok(keys.includes(k), `${k} is in the catalog`);
+    const flagship = pub.body.items.find((i: any) => i.slug === "flutter-in-10-days");
+    assert.equal(flagship.pagePath, "/flutter-in-10-days.html");
+    assert.equal(typeof flagship.price, "number");
+    assert.equal((await call("GET", "/admin/courses", undefined, P1)).status, 403);
+
+    // Add a new course in Admin: no code change
+    const course = { slug: SLUG, title: "Flutter Testing Course", tagline: "State management with Riverpod, in a weekend.", price: 1499, seats: 20, sessionCount: 2, sessionMin: 120 };
+    assert.equal((await call("POST", "/admin/courses", { ...course, slug: "riverpod-basics" }, ADMIN)).status, 400, "link names end in -course");
+    assert.equal((await call("POST", "/admin/courses", { ...course, price: undefined }, ADMIN)).status, 400, "a short course needs a fee");
+    const made = await call("POST", "/admin/courses", course, ADMIN);
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    assert.equal(made.body.pagePath, `/${SLUG}.html`);
+    assert.ok(made.body.workshopId > 0);
+    // A "coming soon" card can be sold later without a new course
+    const soon = await call("POST", "/admin/courses", { slug: "coming-later-course", kind: "listing", title: "Coming Later", status: "soon" }, ADMIN);
+    assert.equal(soon.status, 201, JSON.stringify(soon.body));
+    assert.equal((await call("GET", "/courses/coming-later-course")).body.course.enrolment, "soon");
+    assert.equal((await call("PUT", `/admin/courses/${soon.body.id}`, { title: "Coming Later", sell: true }, ADMIN)).status, 400, "needs a fee");
+    const sold = await call("PUT", `/admin/courses/${soon.body.id}`, { title: "Coming Later", sell: true, price: 999 }, ADMIN);
+    assert.ok(sold.body.workshopId > 0, JSON.stringify(sold.body));
+    assert.equal((await call("GET", "/courses/coming-later-course")).body.course.price, 999);
+    assert.equal((await call("POST", "/admin/courses", course, ADMIN)).status, 409, "already exists");
+
+    // Open enrolment from the existing Short courses screen
+    const wsId = (await call("GET", "/admin/workshops", undefined, ADMIN)).body.items.find((w: any) => w.slug === SLUG).id;
+    const edit = { title: "Flutter Testing Course", startsAt: new Date(Date.now() + 10 * 86_400_000).toISOString(), schedule: "Sat & Sun", durationMin: 240, price: 1499, seats: 20, status: "open" };
+    assert.equal((await call("PUT", `/admin/workshops/${wsId}`, edit, ADMIN)).status, 200);
+    const page = await call("GET", `/courses/${SLUG}`);
+    assert.equal(page.body.course.enrolment, "open");
+    assert.equal(page.body.course.live.price, 1499);
+
+    // Two students per batch
+    assert.equal((await call("POST", "/admin/settings/batches", { capacity: 2, batchesPerDay: 5 }, ADMIN)).status, 200);
+
+    // A student pays and no batch exists yet: recorded and waiting
+    await pay(P1, "Course One", "9876500001", "pay_C1");
+    let r1 = await row("cstu1");
+    assert.deepEqual([r1.status, r1.batch_id, r1.email], ["paid", null, "c1@test.dev"]);
+
+    // Create the batch: the waiting student is placed on their own
+    assert.equal((await call("POST", "/admin/batches", { title: "Testing B1", course: "nope", startDate: day(14), startTime: "10:00", days: ["sat", "sun"], totalSessions: 2 }, ADMIN)).status, 400, "unknown course");
+    const b1 = await call("POST", "/admin/batches", { title: "Testing B1", course: SLUG, startDate: day(14), startTime: "10:00", days: ["sat", "sun"], durationMin: 120, totalSessions: 2 }, ADMIN);
+    assert.equal(b1.status, 201, JSON.stringify(b1.body));
+    assert.equal(b1.body.placed, 1);
+    r1 = await row("cstu1");
+    assert.equal(Number(r1.batch_id), b1.body.id);
+    assert.equal((((await pool.query("SELECT uid FROM batch_members WHERE batch_id = ?", [b1.body.id])) as any)[0][0]).uid, "cstu1");
+
+    // A second student pays after the batch exists: placed straight away
+    await pay(P2, "Course Two", "9876500002", "pay_C2");
+    assert.equal(Number((await row("cstu2")).batch_id), b1.body.id);
+
+    // The batch is full: the third student waits and the admin sees it
+    await pay(P3, "Course Three", "9876500003", "pay_C3");
+    assert.equal((await row("cstu3")).batch_id, null);
+    const listed = (await call("GET", "/admin/courses", undefined, ADMIN)).body.items.find((c: any) => c.key === SLUG);
+    assert.deepEqual([listed.enrolled, listed.waiting, listed.activeBatches], [3, 1, 1]);
+
+    // A second batch picks the waiting student up; nobody already placed is moved
+    const b2 = await call("POST", "/admin/batches", { title: "Testing B2", course: SLUG, startDate: day(21), startTime: "10:00", days: ["sat", "sun"], durationMin: 120, totalSessions: 2 }, ADMIN);
+    assert.equal(b2.body.placed, 1);
+    assert.equal(Number((await row("cstu3")).batch_id), b2.body.id);
+    assert.equal(Number((await row("cstu1")).batch_id), b1.body.id, "already placed students stay put");
+
+    // Changing the mentor keeps who taught the earlier sessions
+    assert.equal((await call("POST", `/admin/batches/${b1.body.id}`, { mentorName: "Asha Rao", mentorEmail: "asha@test.dev", fromSession: 2 }, ADMIN)).status, 200);
+    const detail = await call("GET", `/admin/batches/${b1.body.id}`, undefined, ADMIN);
+    assert.deepEqual(detail.body.mentorHistory.map((h: any) => [h.fromSession, h.mentorName]), [[1, null], [2, "Asha Rao"]]);
+
+    // Demo bookings and feedback accept the new course; unknown ones are still refused
+    assert.equal((await call("POST", "/demos", { name: "Demo Person", phone: "9876543210", course: SLUG })).status, 201);
+    assert.equal((await call("POST", "/demos", { name: "Demo Person", phone: "9876543210", course: "nope" })).status, 400);
+    const fb = { rating: 5, comment: "A great course, I learned a lot." };
+    assert.equal((await call("POST", "/feedback", { ...fb, course: SLUG })).status, 201);
+    assert.equal((await call("POST", "/feedback", { ...fb, course: "other" })).status, 201);
+    assert.equal((await call("POST", "/feedback", { ...fb, course: "nope" })).status, 400);
+
+    // A certificate keeps the course name it was signed with, even after the course is renamed
+    const memberId = (((await pool.query("SELECT id FROM batch_members WHERE batch_id = ? AND uid = 'cstu1'", [b1.body.id])) as any)[0][0]).id;
+    const label = "Flutter Testing Course (first name)";
+    const certId = "WA-2222-3333", sig = createHmac("sha256", process.env.CERT_SECRET!).update([certId, "Course One", label, "Testing B1", "2027-01-09", "2027-01-10"].join("|")).digest("hex");
+    await pool.query("INSERT INTO certificates (id, batch_id, member_id, name, course, course_label, batch_title, start_date, end_date, signature) VALUES (?,?,?,?,?,?,?,?,?,?)",
+      [certId, b1.body.id, memberId, "Course One", SLUG, label, "Testing B1", "2027-01-09", "2027-01-10", sig]);
+    const cid = (await call("GET", "/admin/courses", undefined, ADMIN)).body.items.find((c: any) => c.key === SLUG).id;
+    const rename = await call("PUT", `/admin/courses/${cid}`, { title: "Flutter Testing Masterclass", shortTitle: "Flutter Testing Masterclass", status: "open" }, ADMIN);
+    assert.equal(rename.status, 200, JSON.stringify(rename.body));
+    const v = await call("GET", `/certificates/${certId}`);
+    assert.deepEqual([v.body.authentic, v.body.valid, v.body.course], [true, true, label]);
+    assert.equal((await call("GET", `/courses/${SLUG}`)).body.course.title, "Flutter Testing Masterclass");
+
+    // A refund marks the student refunded and leaves their batch and records alone
+    const people = (await call("GET", `/admin/workshops/${wsId}/enrollments`, undefined, ADMIN)).body.items;
+    const p1 = people.find((p: any) => p.name === "Course One");
+    assert.equal((await call("PATCH", `/admin/workshop-enrollments/${p1.id}`, { status: "refunded" }, ADMIN)).status, 200);
+    r1 = await row("cstu1");
+    assert.deepEqual([r1.status, Number(r1.batch_id)], ["refunded", b1.body.id]);
+
+    // "Only people with the link": the page opens, the homepage doesn't list it
+    assert.equal((await call("PUT", `/admin/courses/${cid}`, { title: "Flutter Testing Masterclass", showOnSite: false }, ADMIN)).status, 200);
+    assert.equal((await call("GET", `/courses/${SLUG}`)).status, 200);
+    assert.equal((await call("GET", "/courses")).body.items.find((i: any) => i.slug === SLUG).onSite, false);
+
+    // Hidden courses leave the website
+    assert.equal((await call("PUT", `/admin/courses/${cid}`, { title: "Flutter Testing Masterclass", status: "hidden" }, ADMIN)).status, 200);
+    assert.equal((await call("GET", `/courses/${SLUG}`)).status, 404);
+    assert.ok(!(await call("GET", "/courses")).body.items.some((i: any) => i.slug === SLUG));
+  } finally {
+    await call("POST", "/admin/settings/batches", { capacity: prev.capacity, batchesPerDay: prev.batchesPerDay }, ADMIN);
+    await pool.query("DELETE FROM batches WHERE course = ?", [SLUG]);
+    await pool.query("DELETE FROM course_enrollments WHERE course = ?", [SLUG]);
+    await pool.query("DELETE FROM workshops WHERE slug IN (?, 'coming-later-course')", [SLUG]);
+    await pool.query("DELETE FROM courses WHERE course_key IN (?, 'coming-later-course')", [SLUG]);
+    await pool.query("DELETE FROM demo_bookings WHERE course = ?", [SLUG]);
+    await pool.query("DELETE FROM feedback WHERE course IN (?, 'other')", [SLUG]);
+    setPaymentServices(null, null);
+  }
+});

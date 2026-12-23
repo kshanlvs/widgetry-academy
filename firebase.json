@@ -5,6 +5,12 @@
       "firebase.json",
       "**/.*"
     ],
+    "rewrites": [
+      {
+        "source": "/*-course.html",
+        "destination": "/course.html"
+      }
+    ],
     "headers": [
       {
         "source": "**/*.@(html|js|css)",

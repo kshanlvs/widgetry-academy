@@ -6,8 +6,8 @@ import { query, exec } from "../db.js";
 import { wrap, HttpError } from "../errors.js";
 import { sendMail, canSendMail } from "../mailer.js";
 import { buildInvite, parseIstLocal } from "../demoInvite.js";
+import { assertCourseKey, courseLabel } from "../courses.js";
 
-export const DEMO_COURSES = ["flutter-10-days", "bloc-crash-course", "flutter-clean-architecture"] as const;
 export const DEMO_STATUSES = ["booked", "attended", "no_show", "offered", "enrolled", "declined"] as const;
 
 const demoBody = z.object({
@@ -17,7 +17,7 @@ const demoBody = z.object({
     .refine(v => v.length >= 10 && v.length <= 15, "Enter a valid WhatsApp number"),
   email: z.string().trim().max(190).optional().transform(v => (v ? v : null))
     .refine(v => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Enter a valid email"),
-  course: z.enum(DEMO_COURSES, { message: "Choose a course" }),
+  course: z.string().trim().min(1, "Choose a course").max(40, "Choose a course"),
   preferredTime: z.string().trim().max(120).optional().transform(v => v || null),
   background: z.string().trim().max(160).optional().transform(v => v || null),
   website: z.string().optional(), // hidden field for bots: must stay empty
@@ -33,6 +33,7 @@ demosRouter.post("/demos", wrap(async (req, res) => {
     return;
   }
   const b = demoBody.parse(raw);
+  b.course = await assertCourseKey(b.course);
   const result = await exec(
     "INSERT INTO demo_bookings (name, phone, email, course, preferred_time, background, uid) VALUES (?, ?, ?, ?, ?, ?, ?)",
     [b.name, b.phone, b.email, b.course, b.preferredTime, b.background, req.user?.uid ?? null]);
@@ -99,7 +100,7 @@ demosAdminRouter.post("/demos/:id/schedule", wrap(async (req, res) => {
   else if (!canSendMail()) emailError = "Email is not set up on the server yet.";
   else {
     try {
-      const inv = buildInvite({ name: b.name, course: b.course, when, link: body.meetingLink, uid: id });
+      const inv = buildInvite({ name: b.name, course: b.course, courseName: await courseLabel(b.course), when, link: body.meetingLink, uid: id });
       await sendMail({
         to: b.email,
         subject: inv.subject,
@@ -114,7 +115,7 @@ demosAdminRouter.post("/demos/:id/schedule", wrap(async (req, res) => {
     }
   }
 
-  const inv = buildInvite({ name: b.name, course: b.course, when, link: body.meetingLink, uid: id });
+  const inv = buildInvite({ name: b.name, course: b.course, courseName: await courseLabel(b.course), when, link: body.meetingLink, uid: id });
   const firstName = b.name.trim().split(/\s+/)[0] || "there";
   const waText = `Hi ${firstName}, your free demo class is confirmed for ${inv.when}.\nJoin here: ${body.meetingLink}\n\nI've also emailed the details. Kishan, Widgetry Academy`;
   const whatsappUrl = `https://wa.me/${b.phone.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`;

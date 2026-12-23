@@ -22,8 +22,8 @@ const istFormat = (d: Date) => d.toLocaleString("en-IN", {
 
 const icsStamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
-export function buildInvite(p: { name: string; course: string; when: Date; link: string; uid: number }) {
-  const course = COURSE_NAMES[p.course] ?? "our course";
+export function buildInvite(p: { name: string; course: string; courseName?: string; when: Date; link: string; uid: number }) {
+  const course = p.courseName || COURSE_NAMES[p.course] || "our course";
   const first = p.name.trim().split(/\s+/)[0] || "there";
   const when = istFormat(p.when);
   const end = new Date(p.when.getTime() + DEMO_MINUTES * 60_000);

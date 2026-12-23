@@ -172,6 +172,7 @@ footer a{color:var(--deep-fg)}
 <script src="site-config.js"></script>
 <script type="module">
 import { JOBS_API } from './jobs-api-url.js';
+import { fillCourseSelect } from './js/catalog.js';
 
 const $ = id => document.getElementById(id);
 const CFG = window.WIDGETRY || {};
@@ -199,6 +200,12 @@ bindChips("time", v => { preferredTime = v; });
 // Pre-select a course from the link, e.g. demo.html?course=bloc-crash-course
 const pre = new URLSearchParams(location.search).get("course");
 if (pre && COURSE_NAMES[pre]) $("course").value = pre;
+// Courses added in Admin appear here on their own; the list above stays if they can't be loaded
+fillCourseSelect($("course")).then(names => {
+  if (!names) return;
+  Object.assign(COURSE_NAMES, names);
+  if (pre && names[pre]) $("course").value = pre;
+});
 
 function showError(field, msg) {
   $("err").textContent = msg;
