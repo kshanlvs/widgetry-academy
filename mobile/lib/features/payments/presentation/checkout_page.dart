@@ -8,6 +8,7 @@ import 'package:widgetry_academy/core/theme/app_theme.dart';
 import 'package:widgetry_academy/core/utils/formatters.dart';
 import 'package:widgetry_academy/core/utils/link_launcher.dart';
 import 'package:widgetry_academy/core/widgets/common.dart';
+import 'package:widgetry_academy/core/widgets/confetti.dart';
 import 'package:widgetry_academy/core/widgets/state_views.dart';
 import 'package:widgetry_academy/features/courses/presentation/cubit/courses_cubit.dart';
 import 'package:widgetry_academy/features/courses/presentation/pages/course_detail_page.dart';
@@ -297,13 +298,14 @@ class _Done extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = Palette.of(context);
     final (icon, color, title, text) = switch (outcome.kind) {
-      PaymentOutcomeKind.paid => (Icons.check_rounded, AppColors.ok, already ? 'Your fee is paid' : 'Payment successful', 'Your seat is confirmed. Batch details and the class link come on WhatsApp.'),
+      PaymentOutcomeKind.paid => (Icons.check_rounded, AppColors.ok, already ? 'Your fee is paid' : 'Payment successful', 'Your seat is confirmed. Your batch and its dates show in the Courses tab once we add you, and we message you on WhatsApp.'),
       PaymentOutcomeKind.partPaid => (Icons.check_rounded, AppColors.ok, 'Seat booked', 'We received your booking payment. Pay the balance from the course screen before the course starts.'),
       _ => (Icons.hourglass_top_rounded, AppColors.warn, 'Confirming your payment', 'Your bank is confirming the payment. This usually takes a minute; we notify you when it is done. Please don\'t pay again.'),
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.page + 4, Space.xxl, Space.page + 4, Space.xxl),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (!already && (outcome.kind == PaymentOutcomeKind.paid || outcome.kind == PaymentOutcomeKind.partPaid)) const ConfettiOnShow(),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.6, end: 1),
           duration: const Duration(milliseconds: 420),

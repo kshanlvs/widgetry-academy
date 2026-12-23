@@ -11,8 +11,8 @@ import 'package:widgetry_academy/core/widgets/common.dart';
 import 'package:widgetry_academy/core/widgets/state_views.dart';
 import 'package:widgetry_academy/features/courses/domain/entities/course.dart';
 import 'package:widgetry_academy/features/courses/presentation/cubit/courses_cubit.dart';
-import 'package:widgetry_academy/features/batch/presentation/batch_entry_card.dart';
 import 'package:widgetry_academy/features/courses/presentation/widgets/my_course.dart';
+import 'package:widgetry_academy/features/courses/presentation/widgets/student_hub.dart';
 import 'package:widgetry_academy/features/payments/domain/payments.dart';
 
 class CoursesPage extends StatelessWidget {
@@ -56,7 +56,7 @@ class CoursesPage extends StatelessWidget {
                     ]),
                   ),
                 ),
-                const SliverToBoxAdapter(child: BatchEntryCard()),
+                const SliverToBoxAdapter(child: StudentHub()),
                 if (s.loading && s.courses.isEmpty)
                   const SliverFillRemaining(hasScrollBody: true, child: SkeletonList(count: 2, leading: false))
                 else if (s.courses.isEmpty)
