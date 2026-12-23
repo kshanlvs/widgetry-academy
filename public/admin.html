@@ -344,6 +344,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     </div>
   </section>
   <section id="capp" hidden>
+    <p class="note" id="testNote" hidden style="margin:0 0 16px">This is the test site. Courses you save here are for testing only and never appear on the live website or app. The other screens that use Firebase (Next batch, Registrations, Mentors and website-only cards) show live data, so don't change those here.</p>
     <div id="cMan"></div>
     <div id="wPeople" hidden></div>
     <details class="cm-more" id="cardsBox" hidden><summary>Website-only cards (<span id="cardsN">0</span>)</summary>
@@ -683,6 +684,7 @@ import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, updateD
 import { firebaseConfig } from "./firebase-config.js";
 import { JOBS_API } from "./jobs-api-url.js";
 import { courseManager } from "./js/admin-courses.js";
+import { TEST_SITE, saveTestCard, withTestCards } from "./js/catalog.js";
 import { renderRegister, progressHtml, fmtDateTime, fmtDay, daysText } from "./js/batch-ui.js";
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
@@ -1650,15 +1652,17 @@ $("iReload").onclick = loadInterviews; $("bStatus").onchange = loadMockBookings;
 
 
 /* ---------- Courses (js/admin-courses.js) ---------- */
+$("testNote").hidden = !TEST_SITE;
 let cardOnly = [];                 // homepage cards that aren't a course in the catalog
 const BT_COURSE = {};              // course key → short name, for batches, paid students and demo bookings
 const cardsCol = () => collection(db, "courses");
 const courseMan = courseManager($("cMan"), {
   api: japi, toast: say, ask,
   store: {
-    list: async () => (await getDocs(cardsCol())).docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.title),
-    add: async data => (await addDoc(cardsCol(), { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })).id,
-    update: (id, data) => updateDoc(doc(db, "courses", id), { ...data, updatedAt: serverTimestamp() }),
+    list: async () => withTestCards((await getDocs(cardsCol())).docs.map(d => ({ id: d.id, ...d.data() }))).filter(d => d.title),
+    // On the staging site copies stay in this browser: the Firestore cards belong to the live homepage and app
+    add: async data => { if (TEST_SITE) { const id = "test-" + data.catalogKey; saveTestCard(id, data); return id; } return (await addDoc(cardsCol(), { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })).id; },
+    update: async (id, data) => TEST_SITE ? saveTestCard(id, data) : updateDoc(doc(db, "courses", id), { ...data, updatedAt: serverTimestamp() }),
   },
   openStudents: id => wPeople(id),
   newBatch: key => { showTab("btapp"); btNewFor(key); },

@@ -16,6 +16,19 @@ const okLink = u => /^(#[\w-]+|\/?[\w./-]+\.html([?#][\w=&%-]+)?|https:\/\/\S+)$
 // "★ New · Crash course" → "New, crash course": the card has its own marks
 const cleanBadge = b => (b || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 
+/* The staging site shares Firestore with the live site. There, card copies made by the course manager stay in this
+   browser, so testing a course never changes the live homepage or the Android app. */
+export const TEST_SITE = /--[a-z0-9-]+\.web\.app$/.test(location.hostname) || !!window.WG_TEST_SITE;
+const TEST_KEY = "wgTestCards";
+const readTest = () => { try { return JSON.parse(localStorage.getItem(TEST_KEY) || "{}"); } catch { return {}; } };
+export function saveTestCard(id, data) { const all = readTest(); all[id] = { ...all[id], ...data }; try { localStorage.setItem(TEST_KEY, JSON.stringify(all)); } catch { /* storage off: the live cards show */ } }
+/** Saved cards ({id, ...card}) with this browser's test edits applied on the staging site; unchanged on the live site. */
+export function withTestCards(docs) {
+  if (!TEST_SITE) return docs;
+  const test = readTest(), ids = new Set(docs.map(d => d.id));
+  return [...docs.map(d => ({ ...d, ...test[d.id] })), ...Object.entries(test).filter(([id]) => !ids.has(id)).map(([id, d]) => ({ id, ...d }))];
+}
+
 /** Slug of the course page a saved card opens ("bloc-crash-course.html" → "bloc-crash-course"). */
 export const slugOfLink = u => (/^\/?([a-z0-9][a-z0-9-]*-course)\.html$/.exec((u || "").trim()) || [])[1] || null;
 const isFlagshipDoc = d => /^flutter in 10 days$/i.test((d.title || "").trim());

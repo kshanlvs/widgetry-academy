@@ -1118,7 +1118,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(m.classL
 <script src="site-config.js"></script>
 <script src="chatbot.js" defer></script>
 <script type="module">
-import { fetchCourses, mergeCards, cardHtml } from "./js/catalog.js";
+import { fetchCourses, mergeCards, cardHtml, withTestCards } from "./js/catalog.js";
 // Next batch details saved from the admin page (settings/batch). Falls back to site-config.js if this fails.
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getFirestore, doc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -1143,7 +1143,7 @@ window.markMine = function () {   // called again when the signed-in student's p
   window.renderBatch && window.renderBatch(window.WIDGETRY?.batch || {});
 };
 {
-  const saved = getDocs(collection(getFirestore(getApps()[0] || initializeApp(firebaseConfig)), "courses")).then(q => q.docs.map(d => d.data())).catch(e => { console.warn("Saved course cards not loaded:", e.code || e.message); return []; });
+  const saved = getDocs(collection(getFirestore(getApps()[0] || initializeApp(firebaseConfig)), "courses")).then(q => withTestCards(q.docs.map(d => ({ id: d.id, ...d.data() })))).catch(e => { console.warn("Saved course cards not loaded:", e.code || e.message); return []; });
   const [items, docs] = await Promise.all([fetchCourses({ all: true }), saved]);
   if (items?.length || docs.length) { window.WG_CARDS = mergeCards(items, docs); window.markMine(); }
   // Tell search engines about every course, including ones added in Admin
