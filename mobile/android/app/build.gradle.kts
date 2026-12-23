@@ -53,13 +53,6 @@ android {
     }
 }
 
-// androidx.core 1.18+ asks for a newer compileSdk than 36. Keep the last version that builds with it.
-configurations.all {
-    resolutionStrategy {
-        force("androidx.core:core:1.17.0", "androidx.core:core-ktx:1.17.0")
-    }
-}
-
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
