@@ -132,7 +132,7 @@ jobs:
   app:
     name: Flutter app (analyze + tests)
     runs-on: ubuntu-24.04   # pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 does not support yet
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: mobile
@@ -151,13 +151,29 @@ jobs:
       - name: Analyze (errors fail the build)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('mobile/pubspec.lock', 'mobile/android/**/*.kts', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
       # Proves the android/ folder in Git builds. google-services.json isn't in Git, so a stand-in is used here.
       - name: Android debug build
         run: |
           cat > android/app/google-services.json <<'JSON'
           {"project_info":{"project_number":"1","project_id":"ci","storage_bucket":"ci"},"client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"in.widgetryacademy.app"}},"oauth_client":[],"api_key":[{"current_key":"ci"}],"services":{}}],"configuration_version":"1"}
           JSON
-          flutter build apk --debug
+          # Maven Central sometimes answers "Too Many Requests" to GitHub's shared machines: wait and try again
+          for i in 1 2 3 4; do
+            flutter build apk --debug && exit 0
+            echo "::warning::Android build attempt $i failed"; sleep $((i * 45))
+          done
+          exit 1
 
   deploy:
     name: Deploy website
