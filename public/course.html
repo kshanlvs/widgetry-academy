@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script>(function(h){if(h==="widgetry-academy.web.app"||h==="widgetry-academy.firebaseapp.com"||h==="www.widgetryacademy.in"){location.replace("https://widgetryacademy.in"+location.pathname+location.search+location.hash)}})(location.hostname)</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- One page for every course added in Admin → Courses. Firebase Hosting serves it for /<name>-course.html (firebase.json). -->
+<title>Course | Widgetry Academy</title>
+<meta name="description" content="Live online weekend courses from Widgetry Academy, taught by working engineers.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Widgetry Academy">
+<meta property="og:title" content="Widgetry Academy course"><meta property="og:image" content="https://widgetryacademy.in/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<style>
+:root{
+  --bg:#f3f6f4; --surface:#fff; --ink:#0e1f1a; --muted:#4f6359; --line:#d8e2dc; --soft:#e3efe9;
+  --accent:#0f6b56; --accent-ink:#fff; --gold:#f2a900; --deep:#0c2a23; --deep-line:#245446; --deep-fg:#eaf3ee; --deep-muted:#b3cbbf; --bad:#b3372f;
+  --display:"Unbounded","Segoe UI",system-ui,sans-serif; --body:"DM Sans","Segoe UI",system-ui,sans-serif; color-scheme:light;
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body);padding-bottom:env(safe-area-inset-bottom)}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.025em;line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:clamp(23px,2.8vw,30px)}
+.w{max-width:1160px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn{display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;padding:13px 22px;border-radius:10px;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer;min-height:52px;text-align:center}
+.btn:hover{filter:brightness(1.08)}.btn[disabled]{opacity:.65;cursor:wait}
+.btn.plain{background:none;color:var(--accent);border:1.5px solid var(--line)}
+.site{background:var(--surface);border-bottom:1px solid var(--line)}
+.site .w{display:flex;align-items:center;gap:22px;min-height:68px}
+.brand{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px;margin-right:auto;white-space:nowrap}
+.brand svg{width:30px;height:30px}
+.site a.l{color:var(--ink);text-decoration:none;font-weight:500;font-size:15.5px;padding:10px 0}.site a.l:hover{color:var(--accent)}
+.lead{background:var(--deep);color:var(--deep-fg);padding:28px 0 52px}
+.back{color:var(--deep-muted);font-size:15.5px;display:inline-block;padding:8px 0}
+.lead h1{color:#fff;font-size:clamp(29px,4.4vw,48px);line-height:1.13;margin:18px 0 16px;max-width:17ch}
+.lead .line{font-size:19px;color:var(--deep-muted);max-width:52ch;margin:0}
+.state{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:15px;margin-top:14px}
+.state::before{content:"";width:9px;height:9px;border-radius:50%;background:#4fd8a4}.state.wait::before{background:none;box-shadow:inset 0 0 0 2px var(--gold)}
+/* Two columns: the enrol box stays in view while reading */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:0 56px;align-items:start}
+.lead .cols{align-items:end}
+.main{padding:48px 0 64px;display:grid;gap:56px}
+.side{position:sticky;top:20px;margin-top:-230px;padding-bottom:40px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;display:grid;gap:16px;box-shadow:0 22px 48px -30px rgba(8,30,24,.5);scroll-margin-top:16px}
+.box h2{font-size:19px}
+.price{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.price b{font-family:var(--display);font-size:36px;line-height:1.1;letter-spacing:-.03em}.price s{color:var(--muted);font-size:19px}
+.price span{flex-basis:100%;font-weight:600;color:#7a5400;font-size:15.5px}
+.kv{margin:0;display:grid;font-size:16px;line-height:1.45}
+.kv > div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500}
+.box form{display:grid;gap:14px}
+.box label{display:grid;gap:6px;font-weight:600;font-size:15.5px}
+.box input{font:inherit;font-size:17px;padding:11px 13px;border:1.5px solid #b9c8c0;border-radius:10px;background:#fff;color:var(--ink);min-height:50px;width:100%}
+.box input:focus{outline:3px solid #9fd8c4;border-color:var(--accent)}
+.box p{margin:0}
+.safe{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:15px;line-height:1.45;color:var(--muted)}
+.safe li{padding-left:26px;position:relative}.safe li::before,.tick li::before{content:"";position:absolute;left:3px;top:5px;width:7px;height:12px;border:solid var(--accent);border-width:0 2.4px 2.4px 0;transform:rotate(42deg)}
+.err{color:var(--bad);font-weight:600}.muted{color:var(--muted)}.small{font-size:15px;line-height:1.45}
+.next{margin:0;padding-left:22px;display:grid;gap:8px}
+.next li::marker{font-weight:700;color:var(--accent)}
+.finish{border-left:4px solid var(--gold);padding:4px 0 4px 20px;font-size:20px;line-height:1.45;font-weight:500;margin:14px 0 0}
+/* Syllabus as the widget tree from the course card */
+.tree{list-style:none;margin:24px 0 0;padding:0;position:relative}
+.tree li{position:relative;padding:0 0 24px 44px}
+.tree li::before{content:"";position:absolute;left:3px;top:6px;width:16px;height:16px;border-radius:5px;background:var(--accent)}
+.tree li:nth-child(even)::before{background:var(--gold)}
+.tree li:not(:last-child)::after{content:"";position:absolute;left:10px;top:28px;bottom:0;width:2px;background:var(--line)}
+.tree b{display:block;font-size:18px;line-height:1.5}.tree span{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:18px 0 0;padding:0}.chips li{background:var(--soft);border-radius:8px;padding:6px 12px;font-weight:500;font-size:16px}
+.tick{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
+.tick li{position:relative;padding-left:28px}.tick b{display:block}.tick span{color:var(--muted);font-size:16px}
+.mentor{display:flex;gap:20px;align-items:center;margin-top:20px}
+.mentor img,.mentor i{width:88px;height:88px;border-radius:50%;object-fit:cover;flex:none;background:var(--soft);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:26px;color:var(--accent)}
+.mentor b{font-size:19px;display:block}.mentor span{color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;font-size:18px;padding:14px 32px 14px 0;list-style:none;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:6px;top:20px;width:9px;height:9px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(225deg);top:25px}
+details p{margin:0 0 16px;color:var(--muted);max-width:68ch;white-space:pre-line}
+.other{background:var(--surface);border-top:1px solid var(--line);padding:56px 0 64px}.other h2{margin-bottom:26px}
+footer{background:var(--deep);color:var(--deep-muted);padding:28px 0;font-size:15px}
+footer .w{display:flex;justify-content:space-between;gap:12px 28px;flex-wrap:wrap}footer a{color:var(--deep-fg);margin-right:18px;display:inline-block;padding:4px 0}
+.skel{border-radius:8px;background:linear-gradient(90deg,#dfe9e4,#eef4f1,#dfe9e4);background-size:200% 100%;animation:sh 1.4s linear infinite}
+.lead .skel{background:linear-gradient(90deg,#16392f,#1d483b,#16392f);background-size:200% 100%}
+@keyframes sh{to{background-position:-200% 0}}
+.bar{display:none}
+@media (max-width:940px){
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;margin:-28px 0 0;padding:0}
+  .lead{padding-bottom:56px}
+  .body .side{order:-1}
+  .main{padding-top:44px;gap:48px}
+  .bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding:10px 20px calc(10px + env(safe-area-inset-bottom));align-items:center;justify-content:space-between;gap:16px}
+  .bar b{font-family:var(--display);font-size:19px;display:block;line-height:1.2}.bar small{color:var(--muted);display:block;line-height:1.3}
+  .bar .btn{min-height:48px;padding:10px 24px}
+  body.has-bar footer{padding-bottom:100px}
+}
+@media (max-width:560px){.site .l.hide{display:none}.tick{grid-template-columns:1fr}.box{padding:22px 20px}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}html{scroll-behavior:auto}}
+</style>
+<link rel="stylesheet" href="/styles/catalog.css">
+</head>
+<body>
+<header class="site"><div class="w">
+  <a class="brand" href="/?home=1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0c2a23"/><rect x="5" y="5" width="6.2" height="6.2" rx="1.6" fill="#f2a900"/><rect x="12.8" y="5" width="6.2" height="6.2" rx="1.6" fill="#3fc79f"/><rect x="5" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#3fc79f"/><rect x="12.8" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#fff"/></svg>Widgetry Academy</a>
+  <a class="l hide" href="/#courses">Courses</a><a class="l hide" href="/demo.html">Free demo</a><a class="l" id="acct" href="/pages/login.html">Log in</a>
+</div></header>
+
+<main id="page">
+  <div class="lead"><div class="w cols"><div>
+    <a class="back" href="/#courses">All courses</a>
+    <div id="intro"><div class="skel" style="height:52px;max-width:460px;margin:26px 0 16px"></div><div class="skel" style="height:24px;max-width:380px"></div><div style="height:72px"></div></div>
+  </div></div></div>
+  <div class="w cols body">
+    <div class="main" id="details"><div class="skel" style="height:320px"></div></div>
+    <aside class="side"><div class="box" id="enrol" aria-live="polite" aria-label="Enrol"><div class="skel" style="height:40px;width:60%"></div><div class="skel" style="height:110px"></div><div class="skel" style="height:52px"></div></div></aside>
+  </div>
+</main>
+<section class="other" id="other" hidden><div class="w"><h2>Other courses</h2><div class="wcs" id="otherList"></div></div></section>
+<footer><div class="w"><span>© 2026 Widgetry Academy, Kolkata, India<br>Registered MSME: UDYAM-WB-22-0009252</span><span><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/refund.html">Refund policy</a><a href="/contact.html">Contact</a></span></div></footer>
+<div class="bar" id="bar" hidden><div><b id="barPrice"></b><small id="barNote"></small></div><a class="btn" href="#enrol" id="barBtn">Enrol</a></div>
+
+<script src="/site-config.js"></script>
+<script type="module" src="/js/course-page.js"></script>
+</body>
+</html>

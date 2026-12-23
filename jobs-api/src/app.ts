@@ -17,6 +17,7 @@ import { mockRouter, mockAdminRouter } from "./routes/mock.js";
 import { mentorsRouter } from "./routes/mentors.js";
 import { overviewRouter } from "./routes/overview.js";
 import { workshopsRouter, workshopsAdminRouter } from "./routes/workshops.js";
+import { coursesRouter, coursesAdminRouter } from "./routes/courses.js";
 import { chatRouter } from "./routes/chat.js";
 import { examRouter } from "./routes/exam.js";
 import { feedbackRouter, feedbackAdminRouter } from "./routes/feedback.js";
@@ -73,6 +74,7 @@ export function createApp() {
   api.use(mockRouter);
   api.use(mentorsRouter);
   api.use(workshopsRouter);
+  api.use(coursesRouter);
   api.use(chatRouter);
   api.use(examRouter);
   api.use(feedbackRouter);
@@ -84,6 +86,7 @@ export function createApp() {
   api.use("/admin", requireAdmin, mockAdminRouter);
   api.use("/admin", requireAdmin, overviewRouter);
   api.use("/admin", requireAdmin, workshopsAdminRouter);
+  api.use("/admin", requireAdmin, coursesAdminRouter);
   api.use("/admin", requireAdmin, feedbackAdminRouter);
   api.use("/admin", requireAdmin, demosAdminRouter);
   api.use("/admin", requireAdmin, batchesAdminRouter);
@@ -95,7 +98,12 @@ export function createApp() {
   app.use("/api", api);
 
   // Local development only: serve the website from ../public so pages and /api share one origin
-  if (config.serveStatic) app.use(express.static(path.resolve(config.serveStatic), { extensions: ["html"] }));
+  if (config.serveStatic) {
+    const root = path.resolve(config.serveStatic);
+    app.use(express.static(root, { extensions: ["html"] }));
+    // Same rule as firebase.json: new courses share one page
+    app.get(/^\/[a-z0-9-]+-course(\.html)?$/, (_req, res) => res.sendFile(path.join(root, "course.html")));
+  }
 
   return app;
 }

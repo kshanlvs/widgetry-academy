@@ -10,6 +10,8 @@ import { wrap, HttpError } from "../errors.js";
 import { requireAuth } from "../auth.js";
 import { gateway, paymentsEnabled, razorpayConfig, validPaymentSignature } from "../payments.js";
 import { notifyUser, SITE } from "../notify.js";
+import { batchKeyForSlug } from "../courses.js";
+import { enrolPaidStudent, markEnrollmentRefunded } from "../enrollments.js";
 import { INDIA_STATES, playAccountId, playApi, playConfig, reportExternalWorkshop, workshopPlayProduct, workshopProductPrice } from "../play.js";
 
 const HOLD_MINUTES = 15;   // an unpaid enrolment keeps a seat this long
@@ -56,6 +58,12 @@ const workshopOut = (w: any, s: { seatsLeft: number; earlySold: number }) => {
   };
 };
 
+/** Live price, seats and dates of a short course (as shown to students), or null if the slug has no payment record. */
+export async function liveWorkshop(slug: string) {
+  const [w] = await query<any>("SELECT * FROM workshops WHERE slug = ?", [String(slug).slice(0, 60)]);
+  return w ? { ...workshopOut(w, await seatInfo(w)), enrolment: w.status as string } : null;
+}
+
 // ---------- Confirming a payment (idempotent) ----------
 export async function fulfilWorkshop(orderId: string, paymentId: string, method?: string): Promise<{ status: string; first: boolean } | null> {
   const [e] = await query<any>("SELECT e.*, w.title, w.schedule, w.slug FROM workshop_enrollments e JOIN workshops w ON w.id = e.workshop_id WHERE e.order_id = ?", [orderId]);
@@ -67,6 +75,9 @@ export async function fulfilWorkshop(orderId: string, paymentId: string, method?
   // Any other unpaid attempts by the same person for this course are no longer needed
   await exec("UPDATE workshop_enrollments SET status = 'cancelled' WHERE workshop_id = ? AND uid = ? AND status = 'created' AND id <> ?", [e.workshop_id, e.uid, e.id]);
   if (e.ext_token) void reportExternalWorkshop(orderId).catch(x => console.warn(`[play] report ${orderId} failed: ${x?.message}`));
+  // A course that runs in batches: record the student and place them in a batch with room (never fails the payment)
+  const batchKey = await batchKeyForSlug(e.slug).catch(() => null);
+  if (batchKey) await enrolPaidStudent({ uid: e.uid, course: batchKey, name: e.name ?? undefined, email: e.email ?? undefined, phone: e.phone ?? undefined, status: "paid", amountPaid: rupees(e.amount) ?? 0 });
   void notifyUser(e.uid, { title: "You're enrolled 🎉", body: `${e.title}${e.schedule ? " · " + e.schedule : ""}. The joining link will be on the course page.`, data: { type: "workshop", slug: e.slug } });
   return { status: "confirmed", first: true };
 }
@@ -309,7 +320,11 @@ workshopsAdminRouter.get("/workshops/:id/enrollments", wrap(async (req, res) => 
 
 workshopsAdminRouter.patch("/workshop-enrollments/:id", wrap(async (req, res) => {
   const { status } = z.object({ status: z.enum(["refunded"]) }).parse(req.body);
-  const r = await exec("UPDATE workshop_enrollments SET status = ? WHERE id = ? AND status = 'confirmed'", [status, Number(req.params.id) || 0]);
+  const id = Number(req.params.id) || 0;
+  const [paid] = await query<any>("SELECT e.uid, w.slug FROM workshop_enrollments e JOIN workshops w ON w.id = e.workshop_id WHERE e.id = ? AND e.status = 'confirmed'", [id]);
+  const r = await exec("UPDATE workshop_enrollments SET status = ? WHERE id = ? AND status = 'confirmed'", [status, id]);
   if (!r.affectedRows) throw new HttpError(404, "Only a paid enrolment can be marked refunded.");
+  const batchKey = paid ? await batchKeyForSlug(paid.slug).catch(() => null) : null;
+  if (batchKey) await markEnrollmentRefunded(paid.uid, batchKey).catch(() => 0);
   res.json({ ok: true });
 }));

@@ -208,12 +208,36 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 .bt-status.off{background:#eceaea;color:#5b5b5b}
 .bt-cert-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 </style>
+<link rel="stylesheet" href="styles/catalog.css">
+<link rel="stylesheet" href="styles/admin.css">
 </head>
 <body>
-<header><div class="w"><div><b>Widgetry Academy</b><small>Admin</small></div><div id="who" hidden><span id="whoEmail" class="small" style="color:#a8c2b6;margin-right:10px"></span><button class="btn ghost" id="bOut">Sign out</button></div></div></header>
+<aside class="rail" id="who" hidden aria-label="Admin menu">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#174539"/><rect x="5" y="5" width="6.2" height="6.2" rx="1.6" fill="#f2a900"/><rect x="12.8" y="5" width="6.2" height="6.2" rx="1.6" fill="#3fc79f"/><rect x="5" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#3fc79f"/><rect x="12.8" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#fff"/></svg>Widgetry Admin</div>
+  <nav class="tabs" id="tabs" hidden>
+    <button class="tab" type="button" data-tab="oapp" aria-selected="true">Overview</button>
+    <p>Teaching</p>
+    <button class="tab" type="button" data-tab="capp" aria-selected="false">Courses <span class="c" id="cCrs"></span></button>
+    <button class="tab" type="button" data-tab="btapp" aria-selected="false">Batches <span class="c" id="cBatch"></span></button>
+    <button class="tab" type="button" data-tab="ppapp" aria-selected="false">Paid students <span class="c" id="cPaid"></span></button>
+    <button class="tab" type="button" data-tab="bapp" aria-selected="false">Next batch</button>
+    <p>People</p>
+    <button class="tab" type="button" data-tab="app" aria-selected="false">Registrations <span class="c" id="cStu"></span></button>
+    <button class="tab" type="button" data-tab="dmapp" aria-selected="false">Demo bookings <span class="c" id="cDemo"></span></button>
+    <button class="tab" type="button" data-tab="mapp" aria-selected="false">Mentors <span class="c" id="cMen"></span></button>
+    <button class="tab" type="button" data-tab="fapp" aria-selected="false">Feedback <span class="c" id="cFb"></span></button>
+    <p>Jobs and interviews</p>
+    <button class="tab" type="button" data-tab="japp" aria-selected="false">Jobs <span class="c" id="cJobs"></span></button>
+    <button class="tab" type="button" data-tab="tapp" aria-selected="false">Talent <span class="c" id="cTal"></span></button>
+    <button class="tab" type="button" data-tab="iapp" aria-selected="false">Interviews <span class="c" id="cInt"></span></button>
+  </nav>
+  <div class="rail-foot"><span id="whoEmail"></span><button class="btn ghost" id="bOut" type="button">Sign out</button></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="topbar" id="topbar" hidden><button class="menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="who">Menu</button><h1 id="pageTitle">Overview</h1><a href="/?home=1" target="_blank" rel="noopener">View site</a></div>
 <main>
   <form class="login" id="fLogin" hidden>
-    <h1>Admin sign in</h1>
+    <h1>Sign in to Widgetry Admin</h1>
     <label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
     <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label>
     <button class="btn" id="bIn" type="submit">Sign in</button>
@@ -222,24 +246,9 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 
   <div id="denied" class="note" hidden></div>
 
-  <div class="tabs" id="tabs" hidden>
-    <button class="tab" data-tab="oapp" aria-selected="true">Overview</button>
-    <button class="tab" data-tab="app" aria-selected="false">Students <span class="c" id="cStu">0</span></button>
-    <button class="tab" data-tab="mapp" aria-selected="false">Mentors <span class="c" id="cMen">0</span></button>
-    <button class="tab" data-tab="bapp" aria-selected="false">Next batch</button>
-    <button class="tab" data-tab="capp" aria-selected="false">Courses <span class="c" id="cCrs">0</span></button>
-    <button class="tab" data-tab="japp" aria-selected="false">Jobs <span class="c" id="cJobs">0</span></button>
-    <button class="tab" data-tab="tapp" aria-selected="false">Talent <span class="c" id="cTal">0</span></button>
-    <button class="tab" data-tab="iapp" aria-selected="false">Interviews <span class="c" id="cInt">0</span></button>
-    <button class="tab" data-tab="fapp" aria-selected="false">Feedback <span class="c" id="cFb">0</span></button>
-    <button class="tab" data-tab="dmapp" aria-selected="false">Demos <span class="c" id="cDemo">0</span></button>
-    <button class="tab" data-tab="btapp" aria-selected="false">Batches <span class="c" id="cBatch">0</span></button>
-    <button class="tab" data-tab="ppapp" aria-selected="false">Paid students <span class="c" id="cPaid">0</span></button>
-  </div>
-
   <section id="oapp" hidden>
     <div class="ov-top">
-      <h2>What's happening</h2>
+      <h2>Needs your attention</h2>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <span class="small" id="ovUpdated"></span>
         <div class="seg" id="ovRange"><button data-d="7" aria-pressed="false">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90" aria-pressed="false">90 days</button></div>
@@ -252,7 +261,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <div class="charts" id="ovCharts"></div>
     <h2 style="font-size:17px;margin:8px 0 10px">Latest activity</h2>
     <div class="feed" id="ovFeed"><p class="small" style="padding:12px 16px">Loading…</p></div>
-    <p class="small" style="margin-top:10px">Revenue counts payments made online (app and website checkout) and mock interviews. Payments you record by hand in Students aren't included. Times are India time.</p>
+    <p class="small" style="margin-top:10px">Revenue counts payments made online (app and website checkout) and mock interviews. Payments you record by hand in Registrations aren't included. Times are India time.</p>
   </section>
 
   <section id="app" hidden>
@@ -335,18 +344,17 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     </div>
   </section>
   <section id="capp" hidden>
+    <p class="note" id="testNote" hidden style="margin:0 0 16px">This is the test site. Courses you save here are for testing only and never appear on the live website or app. The other screens that use Firebase (Next batch, Registrations, Mentors and website-only cards) show live data, so don't change those here.</p>
+    <div id="cMan"></div>
+    <div id="wPeople" hidden></div>
+    <details class="cm-more" id="cardsBox" hidden><summary>Website-only cards (<span id="cardsN">0</span>)</summary>
+    <p class="small" style="margin:0 0 14px">Homepage cards that aren't a course yet, for example a "Coming soon" idea or a link to another page. Turn one into a course to give it a page, payment and batches.</p>
     <div class="cgrid">
       <div class="bcard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <h2>Courses</h2>
-          <button class="btn" type="button" id="cNew">+ New course</button>
-        </div>
-        <p class="small" style="margin:0">These are the course cards on the homepage, in this order. Hidden courses are kept here but not shown on the site.</p>
-        <div class="note" id="cSeed" hidden><span id="cSeedMsg"></span><div id="cSeedBtns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Cards</h2><button class="btn ghost small-btn" type="button" id="cNew">Add a card</button></div>
         <div class="clist" id="cList"><p class="small">Loading…</p></div>
         <p class="err" id="cListErr" hidden></p>
       </div>
-
       <form class="bcard" id="fCourse" novalidate>
         <h2 id="cFormTitle">New course</h2>
         <label>Course name *<input id="cTitle" maxlength="60" required placeholder="e.g. Flutter in 10 Days"></label>
@@ -416,46 +424,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
         </div>
       </form>
     </div>
-
-    <div class="cgrid" style="margin-top:22px">
-      <div class="bcard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <h2>Short courses with online payment</h2>
-          <button class="btn ghost" type="button" id="wReload">Refresh</button>
-        </div>
-        <p class="small" style="margin:0">Crash courses people pay for on their own page (for example <a href="bloc-crash-course.html" target="_blank" rel="noopener">bloc-crash-course.html</a>). Set the dates and price, then set Status to <b>Enrolment open</b>.</p>
-        <div class="jl" id="wList"><p class="small">Loading…</p></div>
-        <p class="err" id="wListErr" hidden></p>
-        <div id="wPeople" hidden></div>
-      </div>
-      <form class="bcard" id="fWs" novalidate hidden>
-        <h2 id="wFormTitle">Edit course</h2>
-        <label>Course name *<input id="wTitle" maxlength="140" required></label>
-        <div class="row2">
-          <label>First session starts *<input id="wStart" type="datetime-local"></label>
-          <label>Total length (minutes)<input id="wDur" type="number" min="30" step="15" value="300"></label>
-        </div>
-        <label><span>Dates as shown on the page <span class="opt">(e.g. Sat 8 &amp; Sun 9 Nov · 11 AM–1:30 PM IST)</span></span><input id="wSched" maxlength="200"></label>
-        <div class="row3">
-          <label>Price (₹) *<input id="wPrice" type="number" min="1" step="1"></label>
-          <label>Early-bird price (₹)<input id="wEarly" type="number" min="1" step="1" placeholder="optional"></label>
-          <label>Early-bird seats<input id="wEarlySeats" type="number" min="1" step="1" placeholder="optional"></label>
-        </div>
-        <div class="row2">
-          <label>Early bird ends<input id="wEarlyUntil" type="datetime-local"></label>
-          <label>Total seats *<input id="wSeats" type="number" min="1" step="1" value="40"></label>
-        </div>
-        <label><span>Joining link <span class="opt">(Google Meet / Zoom · shown only to people who paid)</span></span><input id="wLink" maxlength="500" placeholder="https://meet.google.com/..."></label>
-        <label><span>Syllabus / brochure PDF <span class="opt">(shown as "Download syllabus" in the app)</span></span><input id="wBrochure" maxlength="300" placeholder="brochures/my-course.pdf"></label>
-        <label>Status<select id="wStatus"><option value="draft">Draft (page says dates coming soon)</option><option value="open">Enrolment open</option><option value="closed">Enrolment closed</option><option value="done">Finished</option></select></label>
-        <p class="err" id="wErr" hidden></p>
-        <p class="okmsg" id="wOk" hidden></p>
-        <div class="acts">
-          <button class="btn ghost" type="button" id="wCancel">Close</button>
-          <button class="btn" type="submit" id="wSave">Save</button>
-        </div>
-      </form>
-    </div>
+    </details>
   </section>
   <section id="japp" hidden>
     <p class="note" id="jOff" hidden></p>
@@ -496,8 +465,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
   <section id="btapp" hidden>
     <div class="bt-admin-top">
       <div>
-        <h2 style="font-family:Unbounded,sans-serif;font-size:18px;margin:0">Batches</h2>
-        <p class="small" style="margin:4px 0 0">Set up a batch, assign a mentor, add students, and track sessions and attendance. Mentors are added in the <b>Interviews</b> tab.</p>
+                <p class="small" style="margin:4px 0 0">Set up a batch, assign a mentor, add students, and track sessions and attendance. Mentors you can pick from are added in <b>Interviews</b>.</p>
       </div>
       <div class="acts" style="justify-content:flex-end;gap:8px">
         <button class="btn small-btn" id="btNewToggle" type="button">New batch</button>
@@ -505,14 +473,11 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     </div>
 
     <form id="btNewForm" class="bt-panel bt-form" hidden>
-      <h3 style="margin:0;font-size:15px">New batch</h3>
+      <h3 style="margin:0;font-size:18px">New batch</h3>
+      <p class="hint" id="btNewNote"></p>
       <div class="bt-grid2">
-        <label>Batch name<input name="title" required maxlength="140" placeholder="Flutter in 10 Days · Batch 1"></label>
-        <label>Course<select name="course" required>
-          <option value="flutter-10-days">Flutter in 10 Days</option>
-          <option value="bloc-crash-course">Bloc Crash Course</option>
-          <option value="flutter-clean-architecture">Flutter, Bloc &amp; Clean Architecture</option>
-        </select></label>
+        <label>Batch name<input name="title" required maxlength="140" placeholder="Flutter in 10 Days, Batch 4"></label>
+        <label>Course<select name="course" id="btNewCourse" required></select></label>
         <label>First session date<input name="startDate" type="date" required></label>
         <label>Start time (India)<input name="startTime" type="time" required value="19:00"></label>
         <label>Mentor<select name="mentorId" id="btNewMentor"></select></label>
@@ -544,8 +509,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
   <section id="ppapp" hidden>
     <div class="bt-admin-top">
       <div>
-        <h2 style="font-family:Unbounded,sans-serif;font-size:18px;margin:0">Paid students</h2>
-        <p class="small" style="margin:4px 0 0">Students who paid, synced from payments and confirmed workshop enrolments. Assign each one to a batch for their course.</p>
+                <p class="small" style="margin:4px 0 0">Students who paid are placed in a batch with a free seat on their own. Anyone still waiting is listed here, and you can place them yourself.</p>
       </div>
       <div class="acts" style="justify-content:flex-end;gap:8px">
         <button class="btn ghost small-btn" id="ppSync" type="button">Sync now</button>
@@ -565,7 +529,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
 
     <div class="pp-toolbar">
       <label>Search<input id="ppSearch" type="search" placeholder="Name or email"></label>
-      <label>Course<select id="ppCourse"><option value="">All courses</option><option value="flutter-10-days">Flutter in 10 Days</option><option value="bloc-crash-course">Bloc Crash Course</option><option value="flutter-clean-architecture">Flutter, Bloc &amp; Clean Architecture</option></select></label>
+      <label>Course<select id="ppCourse"><option value="">All courses</option></select></label>
       <label>Show<select id="ppFilter"><option value="unassigned">Not in a batch</option><option value="assigned">In a batch</option><option value="all">All</option></select></label>
     </div>
 
@@ -597,11 +561,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
       </label>
       <label>Course
         <select id="dmCourse">
-          <option value="">All courses</option>
-          <option value="flutter-10-days">Flutter in 10 Days</option>
-          <option value="bloc-crash-course">Bloc Crash Course</option>
-          <option value="flutter-clean-architecture">Flutter, Bloc &amp; Clean Architecture</option>
-        </select>
+          <option value="">All courses</option></select>
       </label>
     </div>
     <p class="small" id="dmCount" style="margin:0 0 12px"></p>
@@ -662,7 +622,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
   <textarea id="bText" rows="14" spellcheck="false" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px" placeholder='[ { "companyName": "...", "title": "...", ... } ]'></textarea>
   <p class="small" style="margin:0"><button class="linkbtn" type="button" id="bTpl">Insert an example</button> · Fields: category (flutter / android / ios; default flutter), companyName, companyWebsite, title, jobType (full_time / internship / freelance / contract / part_time), workMode (onsite / hybrid / remote), level (fresher / junior / mid / senior / lead), city, salaryMin, salaryMax, salaryPeriod (month / year / project), description, skills, applyUrl or applyEmail</p>
   <div id="bReport" class="jl"></div>
-  <p class="err" id="bErr" hidden></p>
+  <p class="err" id="bkErr" hidden></p>
   <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Close</button><button class="btn ghost" type="button" id="bCheck">Check</button><button class="btn" type="button" id="bGo" disabled>Import</button></div>
 </form></dialog>
 
@@ -713,6 +673,9 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
   <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn" id="bSave" value="save">Save</button></div>
 </form></dialog>
 
+<dialog id="askDlg" class="askdlg" aria-labelledby="askMsg"><form class="dlg" method="dialog"><p id="askMsg"></p><div class="acts" style="justify-content:flex-end"><button class="btn ghost" value="no">Cancel</button><button class="btn" value="yes" id="askYes">Continue</button></div></form></dialog>
+<div class="toasts" id="toasts"></div>
+
 <script src="site-config.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
@@ -720,6 +683,8 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
 import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { JOBS_API } from "./jobs-api-url.js";
+import { courseManager } from "./js/admin-courses.js";
+import { TEST_SITE, saveTestCard, withTestCards } from "./js/catalog.js";
 import { renderRegister, progressHtml, fmtDateTime, fmtDay, daysText } from "./js/batch-ui.js";
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
@@ -732,19 +697,33 @@ const inr = n => "₹" + Math.round(n || 0).toLocaleString("en-IN");
 const esc = t => { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; };
 let all = [], editing = null;
 
+// Short message after an action; errors stay until closed
+function say(msg, bad) {
+  const t = document.createElement("div"); t.className = "toast" + (bad ? " bad" : ""); t.setAttribute("role", bad ? "alert" : "status");
+  const m = document.createElement("span"); m.textContent = msg; const x = document.createElement("button"); x.type = "button"; x.textContent = "Close"; x.onclick = () => t.remove();
+  t.append(m, x); $("toasts").append(t); if (!bad) setTimeout(() => t.remove(), 6000);
+}
+// Yes/no question; resolves to true only when confirmed
+function ask(msg, yes = "Continue") {
+  const d = $("askDlg"); $("askMsg").textContent = msg; $("askYes").textContent = yes; d.returnValue = "";
+  d.showModal(); return new Promise(ok => { d.onclose = () => ok(d.returnValue === "yes"); });
+}
+
 const ps = r => (!r.payStatus || r.payStatus === "pending") ? "unpaid" : r.payStatus;
 function due(r) { const st = ps(r); if (["refunded", "cancelled"].includes(st) || !r.plan) return 0; return Math.max(0, (PRICE[r.plan] || 0) - (r.amountPaid || 0)); }
 function fmtDate(ts) { const d = ts?.toDate ? ts.toDate() : null; return d ? d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + " " + d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "—"; }
 
 onAuthStateChanged(auth, async u => {
-  $("fLogin").hidden = !!u; $("who").hidden = !u; $("denied").hidden = true; $("app").hidden = true; $("mapp").hidden = true; $("bapp").hidden = true; $("capp").hidden = true; $("japp").hidden = true; $("tapp").hidden = true; $("iapp").hidden = true; $("oapp").hidden = true; $("tabs").hidden = true;
+  $("fLogin").hidden = !!u; $("denied").hidden = true; $("tabs").hidden = true;
+  $("who").hidden = $("topbar").hidden = !u; document.body.classList.toggle("in", !!u); menu(false);
+  document.querySelectorAll("main > section").forEach(x => { x.hidden = true; });
   if (!u) return;
   $("whoEmail").textContent = u.email || "";
   await load(u);
   if (!$("denied").hidden) return;
-  $("tabs").hidden = false; showTab(curTab);
+  $("tabs").hidden = false; showTab(tabFromHash() || curTab);
   await loadMentors();
-  loadCourses();
+  courseMan.load();
   loadJobStats();
   loadCats();
 });
@@ -891,27 +870,6 @@ $("fBatch").addEventListener("submit", async e => {
 /* ---------- Courses ---------- */
 // Saved in Firestore "courses". The homepage shows every course with showOnSite == true and status != "hidden", sorted by order.
 const CST = { open: "Enrolling now", soon: "Coming soon", hidden: "Hidden" };
-const SEED = [
-  { title: "Flutter in 10 Days", tagline: "Build your own mobile app for Android, from zero. No coding experience needed.", status: "open", flagship: true, order: 1,
-    meta: "10 live online sessions · Saturdays & Sundays · 2 hrs each", tags: ["Flutter", "Dart", "Firebase", "APIs", "GitHub"], steps: [],
-    outcome: "your own installable Android app and a GitHub portfolio.", price: 4999, mrp: null, priceNote: "Full fee · or pay in 2 parts", showBatch: true,
-    mentorName: "Kishan Kumar Sharma", mentorLine: "5+ years · Senior Software Engineer, Relevance Lab", mentorPhoto: "shots/mentor-square.jpg",
-    cta: "Reserve my seat", ctaLink: "#register", cta2: "See syllabus", cta2Link: "#schedule", brochure: "Widgetry-Academy-Flutter-Brochure.pdf" },
-  { title: "Full-Stack Web Development", tagline: "Build a complete website with your own backend, and put it live on the internet.", status: "soon", flagship: false, order: 2,
-    meta: "Weekends · Beginner friendly", tags: [], outcome: "a live full-stack project with a frontend, an API and a real link.",
-    steps: [{ t: "JavaScript basics", d: "Make web pages that think and respond" }, { t: "React", d: "Build modern, interactive screens" }, { t: "Your own API with .NET", d: "The backend that stores and serves data" }, { t: "Deployment", d: "Put your project live with a link to share" }, { t: "CI/CD", d: "Your site updates itself when you push code" }],
-    price: null, mrp: null, priceNote: "", showBatch: false, mentorName: "", mentorLine: "", mentorPhoto: "", cta: "", ctaLink: "", cta2: "", cta2Link: "" },
-  { title: "Bloc Crash Course", tagline: "Learn Bloc state management the way companies use it, in one weekend.", status: "open", flagship: false, order: 2, badge: "★ New · Crash course",
-    meta: "2 live sessions · one weekend · 5 hours", tags: ["Bloc", "Cubit", "bloc_test", "Clean architecture"], steps: [],
-    outcome: "a working shopping cart feature built with Bloc, with tests, on your GitHub.", price: 799, mrp: 999, priceNote: "Early-bird fee · first 15 seats", showBatch: false,
-    mentorName: "Kishan Kumar Sharma", mentorLine: "5+ years · Senior Software Engineer, Relevance Lab", mentorPhoto: "shots/mentor-square.jpg",
-    cta: "See details & enrol", ctaLink: "bloc-crash-course.html", cta2: "", cta2Link: "", brochure: "brochures/bloc-crash-course.pdf" },
-  { title: "Flutter, Bloc & Clean Architecture", tagline: "Dart OOP, clean architecture, Bloc and testing, learned by building a ball-by-ball cricket scorer app.", status: "open", flagship: false, order: 3, badge: "★ New · Intermediate",
-    meta: "6 live sessions · 3 weekends · about 15 hours", tags: ["OOP", "Clean architecture", "Bloc", "Testing", "Cricket scorer"], steps: [],
-    outcome: "a tested cricket scorer app on your GitHub that you can use in your own matches and explain in interviews.", price: 2499, mrp: 2999, priceNote: "Early-bird fee · first 10 seats", showBatch: false,
-    mentorName: "Kishan Kumar Sharma", mentorLine: "5+ years · Senior Software Engineer, Relevance Lab", mentorPhoto: "shots/mentor-square.jpg",
-    cta: "See details & enrol", ctaLink: "flutter-clean-architecture-course.html", cta2: "", cta2Link: "", brochure: "brochures/flutter-clean-architecture-course.pdf" }
-];
 let call = [], cediting = null;
 let wall = [], wediting = null; // short courses (loaded with the Courses tab)
 const toLocalInput = iso => { if (!iso) return ""; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -923,23 +881,16 @@ async function loadCourses() {
   $("cListErr").hidden = true;
   try {
     const snap = await getDocs(collection(db, "courses"));
-    call = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.showOnSite === true).sort((a, b) => (a.order || 99) - (b.order || 99));
+    const own = new Set(cardOnly.map(d => d.id));
+    call = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.showOnSite === true && own.has(c.id)).sort((a, b) => (a.order || 99) - (b.order || 99));
     renderCourses();
   } catch (x) {
     $("cList").innerHTML = ""; $("cListErr").textContent = "Couldn't load courses: " + (x.code === "permission-denied" ? "publish the latest Firestore rules." : (x.message || x.code)); $("cListErr").hidden = false;
   }
 }
 function renderCourses() {
-  $("cCrs").textContent = call.length;
-  // Offer the original homepage cards that aren't saved yet (matched by name)
-  const missing = SEED.filter(sd => !call.some(c => (c.title || "").trim().toLowerCase() === sd.title.toLowerCase()));
-  $("cSeed").hidden = !missing.length;
-  $("cSeedMsg").textContent = call.length
-    ? "Once any course is saved, the homepage shows only saved courses. These original cards aren't saved yet, so they're not on the homepage:"
-    : "No courses saved yet, so the homepage is showing its built-in cards. Add them here to edit them:";
-  $("cSeedBtns").innerHTML = missing.map(sd => `<button class="btn" type="button" data-seed="${esc(sd.title)}">+ Add “${esc(sd.title)}”</button>`).join("");
-  $("cSeedBtns").querySelectorAll("[data-seed]").forEach(b => b.onclick = () => addSeed(b.dataset.seed, b));
-  if (!call.length) { $("cList").innerHTML = '<p class="small">No courses saved yet.</p>'; return; }
+  $("cardsN").textContent = call.length;
+  if (!call.length) { $("cList").innerHTML = '<p class="small">No website-only cards.</p>'; return; }
   $("cList").innerHTML = call.map((c, i) => `<div class="citem${cediting && cediting.id === c.id ? " on" : ""}">
       <div><h3>${c.flagship ? "★ " : ""}${esc(c.title)}</h3></div>
       <span class="pill c-${esc(c.status)}">${esc(CST[c.status] || c.status)}</span>
@@ -948,9 +899,11 @@ function renderCourses() {
         <button class="btn ghost" type="button" data-cedit="${c.id}">Edit</button>
         <button class="btn ghost" type="button" data-cup="${c.id}" ${i === 0 ? "disabled" : ""}>↑</button>
         <button class="btn ghost" type="button" data-cdown="${c.id}" ${i === call.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="btn" type="button" data-cadopt="${c.id}">Turn into a course</button>
         <button class="btn danger" type="button" data-cdel="${c.id}">Delete</button>
       </div></div>`).join("");
   $("cList").querySelectorAll("[data-cedit]").forEach(b => b.onclick = () => editCourse(b.dataset.cedit));
+  $("cList").querySelectorAll("[data-cadopt]").forEach(b => b.onclick = () => { $("cardsBox").open = false; courseMan.adopt(call.find(c => c.id === b.dataset.cadopt)); });
   $("cList").querySelectorAll("[data-cdel]").forEach(b => b.onclick = () => delCourse(b.dataset.cdel));
   $("cList").querySelectorAll("[data-cup]").forEach(b => b.onclick = () => moveCourse(b.dataset.cup, -1));
   $("cList").querySelectorAll("[data-cdown]").forEach(b => b.onclick = () => moveCourse(b.dataset.cdown, 1));
@@ -1020,7 +973,7 @@ function whenLine(c) {
   if (c.showBatch) return "Next batch starts … (from the Next batch tab)";
   return c.startDate ? "Starts " + c.startDate : "";
 }
-function resetCourse() { cediting = null; $("cFormTitle").textContent = "New course"; $("cErr").hidden = true; $("cOk").hidden = true; fillCourse({ order: call.length + 1, status: "open" }); renderCourses(); }
+function resetCourse() { cediting = null; $("cFormTitle").textContent = "New card"; $("cErr").hidden = true; $("cOk").hidden = true; fillCourse({ order: call.length + 1, status: "open" }); renderCourses(); }
 $("cNew").onclick = () => { resetCourse(); $("cTitle").focus(); };
 $("cReset").onclick = resetCourse;
 function editCourse(id) {
@@ -1059,29 +1012,16 @@ $("fCourse").addEventListener("submit", async e => {
   finally { $("cSave").disabled = false; }
 });
 async function delCourse(id) {
-  const c = call.find(o => o.id === id); if (!c || !confirm("Delete “" + c.title + "”? It will disappear from the homepage. (To keep it but not show it, set Status to Hidden instead.)")) return;
+  const c = call.find(o => o.id === id); if (!c || !await ask("Delete “" + c.title + "”? It will disappear from the homepage. (To keep it but not show it, set Status to Hidden instead.)")) return;
   try { await deleteDoc(doc(db, "courses", id)); call = call.filter(o => o.id !== id); if (cediting && cediting.id === id) resetCourse(); else renderCourses(); }
-  catch (x) { alert("Couldn't delete: " + (x.message || x.code)); }
+  catch (x) { say("Couldn't delete: " + (x.message || x.code), true); }
 }
 async function moveCourse(id, dir) {
   const i = call.findIndex(o => o.id === id), j = i + dir; if (i < 0 || j < 0 || j >= call.length) return;
   [call[i], call[j]] = [call[j], call[i]];
   try { await Promise.all(call.map((o, k) => o.order === k + 1 ? null : updateDoc(doc(db, "courses", o.id), { order: k + 1, updatedAt: serverTimestamp() }).then(() => { o.order = k + 1; }))); }
-  catch (x) { alert("Couldn't reorder: " + (x.message || x.code)); }
+  catch (x) { say("Couldn't reorder: " + (x.message || x.code), true); }
   renderCourses(); if (cediting) $("cOrder").value = cediting.order;
-}
-async function addSeed(title, btn) {
-  const sd = SEED.find(x => x.title === title); if (!sd) return;
-  btn.disabled = true;
-  try {
-    const data = { ...sd };
-    if (data.flagship) { for (const o of call.filter(o => o.flagship)) { await updateDoc(doc(db, "courses", o.id), { flagship: false, updatedAt: serverTimestamp() }); o.flagship = false; } data.order = 1; }
-    // keep the order clear: push existing courses down if this one goes first
-    if (data.order === 1) for (const o of call) { const n = (o.order || 1) + 1; await updateDoc(doc(db, "courses", o.id), { order: n, updatedAt: serverTimestamp() }); o.order = n; }
-    else data.order = call.length + 1;
-    await addDoc(collection(db, "courses"), { ...data, showOnSite: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-    await loadCourses();
-  } catch (x) { $("cListErr").textContent = "Couldn't add: " + (x.code === "permission-denied" ? "publish the latest Firestore rules." : (x.message || x.code)); $("cListErr").hidden = false; btn.disabled = false; }
 }
 resetCourse();
 
@@ -1139,7 +1079,7 @@ async function loadJobs() {
     $("jReports").innerHTML = reps.length ? reps.map(r => `<div class="ji"><div><b>${esc(r.job.title)}</b> · ${esc(r.job.company)} <span class="pill j-${esc(r.job.status)}">${esc(JS[r.job.status] || r.job.status)}</span></div>
       <div class="meta"><span>Reason: <b>${esc(r.reason.replace(/_/g, " "))}</b></span><span>${jdate(r.createdAt)}</span></div>${r.details ? `<div class="pitch">${esc(r.details)}</div>` : ""}
       <div class="acts"><a class="btn ghost" href="job.html?id=${encodeURIComponent(r.job.id)}" target="_blank">View job</a><button class="btn ghost" data-rep="${r.id}">Close report</button></div></div>`).join("") : '<p class="small">No open reports.</p>';
-    $("jReports").querySelectorAll("[data-rep]").forEach(b => b.onclick = async () => { try { await japi(`/admin/reports/${b.dataset.rep}`, { method: "PATCH", body: { status: "closed" } }); loadJobs(); } catch (x) { alert(x.message); } });
+    $("jReports").querySelectorAll("[data-rep]").forEach(b => b.onclick = async () => { try { await japi(`/admin/reports/${b.dataset.rep}`, { method: "PATCH", body: { status: "closed" } }); loadJobs(); } catch (x) { say(x.message, true); } });
   } catch { $("jReports").innerHTML = ""; }
 }
 function jobCard(j) {
@@ -1169,10 +1109,10 @@ async function jobAction(id, act) {
     if (act === "filled") await japi(`/admin/jobs/${id}`, { method: "PATCH", body: { status: "filled" } });
     if (act === "extend") await japi(`/admin/jobs/${id}`, { method: "PATCH", body: { extendDays: 30 } });
     if (act === "feature" || act === "unfeature") await japi(`/admin/jobs/${id}`, { method: "PATCH", body: { featured: act === "feature" } });
-    if (act === "delete") { if (!confirm(`Delete "${j.title}" permanently?`)) return; await japi(`/admin/jobs/${id}`, { method: "DELETE" }); }
+    if (act === "delete") { if (!await ask(`Delete "${j.title}" permanently?`)) return; await japi(`/admin/jobs/${id}`, { method: "DELETE" }); }
     if (act === "edit") return openJobForm(j);
     loadJobs();
-  } catch (x) { alert(x.message); }
+  } catch (x) { say(x.message, true); }
 }
 const JF = ["category", "companyName", "companyWebsite", "title", "jobType", "workMode", "level", "city", "salaryMin", "salaryMax", "salaryPeriod", "description", "applyUrl", "applyEmail", "contactName", "contactEmail"];
 function openJobForm(j) {
@@ -1200,13 +1140,13 @@ $("jPush").onclick = () => {
 $("nSend").onclick = async () => {
   $("nErr").hidden = true; $("nOk").hidden = true;
   const body = { audience: $("nAud").value, title: $("nTitle").value.trim(), body: $("nBody").value.trim(), ...($("nLink").value.trim() ? { link: $("nLink").value.trim() } : {}) };
-  if (!confirm(`Send "${body.title}" to ${$("nAud").selectedOptions[0].text}?`)) return;
+  if (!await ask(`Send "${body.title}" to ${$("nAud").selectedOptions[0].text}?`)) return;
   $("nSend").disabled = true;
   try { const r = await japi("/admin/notify", { method: "POST", body }); $("nOk").textContent = "✓ " + r.message; $("nOk").hidden = false; $("nTitle").value = ""; $("nBody").value = ""; $("nLink").value = ""; }
   catch (x) { $("nErr").textContent = x.message; $("nErr").hidden = false; }
   finally { $("nSend").disabled = false; }
 };
-$("jBulk").onclick = () => { $("bErr").hidden = true; $("bReport").innerHTML = ""; $("bGo").disabled = true; $("bdlg").showModal(); };
+$("jBulk").onclick = () => { $("bkErr").hidden = true; $("bReport").innerHTML = ""; $("bGo").disabled = true; $("bdlg").showModal(); };
 $("bTpl").onclick = () => { $("bText").value = JSON.stringify(BULK_EXAMPLE, null, 2); $("bGo").disabled = true; };
 $("bText").addEventListener("input", () => { $("bGo").disabled = true; $("bReport").innerHTML = ""; });
 function parseBulk() {
@@ -1220,24 +1160,24 @@ function showBulk(report) {
   $("bReport").innerHTML = report.map(r => { const [c, t] = BICON[r.status]; return `<div class="ji" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>${r.index + 1}. ${esc(r.title)}</b><span class="pill ${c}">${t}</span></div>${r.message ? `<div class="small">${esc(r.message)}</div>` : ""}</div>`; }).join("");
 }
 $("bCheck").onclick = async () => {
-  $("bErr").hidden = true; $("bGo").disabled = true;
+  $("bkErr").hidden = true; $("bGo").disabled = true;
   try {
     bulkJobs = parseBulk();
     const r = await japi("/admin/jobs/import", { method: "POST", body: { jobs: bulkJobs, dryRun: true } });
     showBulk(r.report);
     const ok = r.report.filter(x => x.status === "ok").length, bad = r.report.filter(x => x.status === "invalid").length;
     $("bGo").disabled = !ok || !!bad; $("bGo").textContent = ok ? `Import ${ok} job${ok > 1 ? "s" : ""}` : "Import";
-    if (bad) { $("bErr").textContent = `${bad} job(s) need fixing before you can import.`; $("bErr").hidden = false; }
-  } catch (x) { $("bErr").textContent = x.message; $("bErr").hidden = false; }
+    if (bad) { $("bkErr").textContent = `${bad} job(s) need fixing before you can import.`; $("bkErr").hidden = false; }
+  } catch (x) { $("bkErr").textContent = x.message; $("bkErr").hidden = false; }
 };
 $("bGo").onclick = async () => {
-  $("bGo").disabled = true; $("bErr").hidden = true;
+  $("bGo").disabled = true; $("bkErr").hidden = true;
   try {
     const r = await japi("/admin/jobs/import", { method: "POST", body: { jobs: bulkJobs } });
     showBulk(r.report); $("bText").value = "";
     $("bReport").insertAdjacentHTML("afterbegin", `<p class="small" style="color:var(--ok,#1f9d55);font-weight:700;margin:0">✓ ${r.created} job${r.created === 1 ? "" : "s"} added and live.</p>`);
     $("jStatus").value = "approved"; loadJobs();
-  } catch (x) { $("bErr").textContent = x.message; $("bErr").hidden = false; }
+  } catch (x) { $("bkErr").textContent = x.message; $("bkErr").hidden = false; }
 };
 $("jForm").addEventListener("submit", async e => {
   if (e.submitter?.value !== "save") return;
@@ -1263,12 +1203,11 @@ let titems = [];
 /* ---------- Demo bookings: follow-up and funnel ---------- */
 const DEMO_STAGES = [["booked", "Booked"], ["attended", "Attended"], ["offered", "Offered a seat"], ["enrolled", "Enrolled"]];
 const DEMO_STATUS_LABEL = { booked: "Booked", attended: "Attended", no_show: "No-show", offered: "Offered a seat", enrolled: "Enrolled", declined: "Declined" };
-const DEMO_COURSE_LABEL = { "flutter-10-days": "Flutter in 10 Days", "bloc-crash-course": "Bloc Crash Course", "flutter-clean-architecture": "Flutter, Bloc & Clean Architecture" };
 let demoItems = [];
 
 function demoMessage(stage, b) {
   const first = (b.name || "").trim().split(/\s+/)[0] || "there";
-  const course = DEMO_COURSE_LABEL[b.course] || "our course";
+  const course = BT_COURSE[b.course] || "our course";
   const attended = b.status === "attended" || b.status === "offered";
   if (stage === "day0") {
     return attended
@@ -1350,7 +1289,7 @@ function renderDemoList() {
           <span class="dm-av" aria-hidden="true">${esc(initials)}</span>
           <div>
             <h3 style="margin:0">${esc(b.name)}</h3>
-            <div class="meta"><span class="pill cat">${esc(DEMO_COURSE_LABEL[b.course] || b.course)}</span><span>Booked ${esc(demoDate(b.created_at))}</span>${b.preferred_time ? `<span>Prefers: ${esc(b.preferred_time)}</span>` : ""}</div>
+            <div class="meta"><span class="pill cat">${esc(BT_COURSE[b.course] || b.course)}</span><span>Booked ${esc(demoDate(b.created_at))}</span>${b.preferred_time ? `<span>Prefers: ${esc(b.preferred_time)}</span>` : ""}</div>
           </div>
         </div>
         <div class="dm-side">
@@ -1401,9 +1340,9 @@ $("dmList").addEventListener("submit", async e => {
     const r = await japi(`/admin/demos/${id}/schedule`, { method: "POST", body: { scheduledAt: form.scheduledAt.value, meetingLink: form.meetingLink.value.trim() } });
     const emailNote = r.emailSent ? "The email with the calendar invite has been sent." : `The email was not sent: ${r.emailError}`;
     window.open(r.whatsappUrl, "_blank", "noopener");
-    alert(`Demo saved. ${emailNote}\n\nWhatsApp has opened with the details. Tap Send there.`);
+    say(`Demo saved. ${emailNote}\n\nWhatsApp has opened with the details. Tap Send there.`);
     await loadDemos();
-  } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = "Save and send"; }
+  } catch (err) { say(err.message, true); btn.disabled = false; btn.textContent = "Save and send"; }
 });
 
 $("dmList").addEventListener("click", async e => {
@@ -1418,14 +1357,14 @@ $("dmList").addEventListener("click", async e => {
   try {
     await japi(`/admin/demos/${id}`, { method: "POST", body: { stage } });
     await loadDemos();
-  } catch (err) { alert(err.message); }
+  } catch (err) { say(err.message, true); }
 });
 
 $("dmList").addEventListener("change", async e => {
   const sel = e.target.closest("[data-status]");
   if (!sel) return;
   try { await japi(`/admin/demos/${sel.dataset.status}`, { method: "POST", body: { status: sel.value } }); await loadDemos(); }
-  catch (err) { alert(err.message); }
+  catch (err) { say(err.message, true); }
 });
 
 $("dmList").addEventListener("focusout", async e => {
@@ -1435,7 +1374,7 @@ $("dmList").addEventListener("focusout", async e => {
   const b = demoItems.find(x => x.id === id);
   if (!b || (b.notes || "") === t.value) return;
   try { await japi(`/admin/demos/${id}`, { method: "POST", body: { notes: t.value } }); b.notes = t.value; }
-  catch (err) { alert(err.message); }
+  catch (err) { say(err.message, true); }
 });
 
 /* ---------- Feedback (approve before it shows on the home page) ---------- */
@@ -1459,7 +1398,7 @@ $("fbList").onclick = async e => {
   if (!b) return;
   b.disabled = true;
   try { await japi(`/admin/feedback/${b.dataset.fb}/approve`, { method: "POST", body: { approved: b.dataset.on === "1" } }); loadFeedback(); }
-  catch (err) { alert(err.message); b.disabled = false; }
+  catch (err) { say(err.message, true); b.disabled = false; }
 };
 
 async function loadTalent() {
@@ -1487,9 +1426,9 @@ async function loadTalent() {
     $("tList").querySelectorAll("[data-tsave]").forEach(b => b.onclick = async () => {
       const id = b.dataset.tsave;
       try { await japi(`/admin/candidates/${id}`, { method: "PATCH", body: { verification: $("tList").querySelector(`[data-ver="${id}"]`).value, verifiedNote: $("tList").querySelector(`[data-note="${id}"]`).value } }); loadTalent(); loadJobStats(); }
-      catch (x) { alert(x.message); }
+      catch (x) { say(x.message, true); }
     });
-    $("tList").querySelectorAll("[data-thide]").forEach(b => b.onclick = async () => { try { await japi(`/admin/candidates/${b.dataset.thide}`, { method: "PATCH", body: { status: b.dataset.st } }); loadTalent(); } catch (x) { alert(x.message); } });
+    $("tList").querySelectorAll("[data-thide]").forEach(b => b.onclick = async () => { try { await japi(`/admin/candidates/${b.dataset.thide}`, { method: "PATCH", body: { status: b.dataset.st } }); loadTalent(); } catch (x) { say(x.message, true); } });
   } catch (x) { $("tList").innerHTML = `<p class="note">${esc(x.message)}</p>`; }
 }
 $("tReload").onclick = loadTalent; $("tVer").onchange = loadTalent; $("tNet").onchange = loadTalent; $("tCat").onchange = loadTalent;
@@ -1581,6 +1520,7 @@ async function loadOverview() {
     const todo = [
       ["Jobs to review", t.jobsInReview, "japp"], ["Reported jobs", t.reportedJobs, "japp"], ["Refunds due", t.refundsDue, "iapp"],
       ["Interview feedback pending", t.feedbackPending, "iapp"], ["New mentor applications", t.newMentors, "mapp"], ["Students not paid yet", t.unpaidRegistrations, "app"],
+      ...(t.waitingForBatch == null ? [] : [["Paid, waiting for a batch", t.waitingForBatch, "ppapp"]]),
     ];
     $("ovTodo").innerHTML = todo.map(([l, n, tab]) => `<button type="button" class="${n ? "" : "zero"}" data-go="${tab}">${l} <b>${nfmt(n)}</b></button>`).join("");
     $("ovTodo").querySelectorAll("[data-go]").forEach(b => b.onclick = () => showTab(b.dataset.go));
@@ -1639,7 +1579,7 @@ async function loadInterviews() {
     for (const i of items) if (i.active) loadSlots(i.uid);
     $("iList").querySelectorAll("[data-isave]").forEach(b => b.onclick = async () => {
       const uid = b.dataset.isave, v = $("iList").querySelector(`[data-imeet="${CSS.escape(uid)}"]`).value.trim();
-      try { await japi(`/admin/interviewers/${encodeURIComponent(uid)}`, { method: "PATCH", body: { meetingLink: !v ? "" : /^https?:\/\//i.test(v) ? v : "https://" + v } }); loadInterviews(); } catch (x) { alert(x.message); }
+      try { await japi(`/admin/interviewers/${encodeURIComponent(uid)}`, { method: "PATCH", body: { meetingLink: !v ? "" : /^https?:\/\//i.test(v) ? v : "https://" + v } }); loadInterviews(); } catch (x) { say(x.message, true); }
     });
     $("iList").querySelectorAll("[data-iadd]").forEach(b => b.onclick = async () => {
       const uid = b.dataset.iadd, q = sel => $("iList").querySelector(`[${sel}="${CSS.escape(uid)}"]`);
@@ -1659,8 +1599,8 @@ async function loadInterviews() {
       } catch (x) { msg.textContent = x.message; }
     });
     $("iList").querySelectorAll("[data-iact]").forEach(b => b.onclick = async () => {
-      if (b.dataset.on === "0" && !confirm("Pause this interviewer? Their open slots are removed; booked interviews stay.")) return;
-      try { await japi(`/admin/interviewers/${encodeURIComponent(b.dataset.iact)}`, { method: "PATCH", body: { active: b.dataset.on === "1" } }); loadInterviews(); } catch (x) { alert(x.message); }
+      if (b.dataset.on === "0" && !await ask("Pause this interviewer? Their open slots are removed; booked interviews stay.")) return;
+      try { await japi(`/admin/interviewers/${encodeURIComponent(b.dataset.iact)}`, { method: "PATCH", body: { active: b.dataset.on === "1" } }); loadInterviews(); } catch (x) { say(x.message, true); }
     });
   } catch (x) { $("iOff").textContent = x.message; $("iOff").hidden = false; $("iList").innerHTML = ""; }
   loadMockBookings();
@@ -1675,7 +1615,7 @@ async function loadSlots(uid) {
     box.innerHTML = items.length ? items.map(x => `<span title="${x.durationMin} min" style="${x.status === "booked" ? "background:#e3f3ea" : x.status === "held" ? "background:#fdecd2" : ""}">${esc(itime(x.startsAt))} · ${x.durationMin}m${x.status === "booked" ? ` · booked${x.bookedBy ? " by " + esc(x.bookedBy) : ""}` : x.status === "held" ? " · being paid" : ` <a href="#" data-sdel="${x.id}" data-uid="${esc(uid)}" title="Remove" style="text-decoration:none">✕</a>`}</span>`).join("") : '<span class="small">No upcoming slots.</span>';
     box.querySelectorAll("[data-sdel]").forEach(a => a.onclick = async e => {
       e.preventDefault();
-      try { await japi(`/admin/interview-slots/${a.dataset.sdel}`, { method: "DELETE" }); loadSlots(a.dataset.uid); } catch (x) { alert(x.message); }
+      try { await japi(`/admin/interview-slots/${a.dataset.sdel}`, { method: "DELETE" }); loadSlots(a.dataset.uid); } catch (x) { say(x.message, true); }
     });
   } catch (x) { box.innerHTML = `<span class="small">${esc(x.message)}</span>`; }
 }
@@ -1691,7 +1631,7 @@ async function loadMockBookings() {
       ${b.status === "confirmed" && new Date(b.startsAt) < new Date() ? `<div class="acts"><button class="btn ghost" data-bset="${b.id}" data-st="no_show">Mark no-show</button></div>` : ""}
     </div>`).join("") : '<p class="small">No bookings here.</p>';
     $("bList").querySelectorAll("[data-bset]").forEach(btn => btn.onclick = async () => {
-      try { await japi(`/admin/mock-bookings/${btn.dataset.bset}`, { method: "PATCH", body: { status: btn.dataset.st } }); loadMockBookings(); } catch (x) { alert(x.message); }
+      try { await japi(`/admin/mock-bookings/${btn.dataset.bset}`, { method: "PATCH", body: { status: btn.dataset.st } }); loadMockBookings(); } catch (x) { say(x.message, true); }
     });
   } catch (x) { $("bList").innerHTML = `<p class="small">${esc(x.message)}</p>`; }
 }
@@ -1711,91 +1651,90 @@ $("iForm").onsubmit = async e => {
 $("iReload").onclick = loadInterviews; $("bStatus").onchange = loadMockBookings;
 
 
-/* ---------- Short courses (online payment) ---------- */
-const WST = { draft: "Draft", open: "Enrolment open", closed: "Closed", done: "Finished" };
-async function loadWorkshops() {
-  $("wListErr").hidden = true;
-  try {
-    wall = (await japi("/admin/workshops")).items;
-    $("wList").innerHTML = wall.length ? wall.map(w => `<div class="citem">
-        <div><h3>${esc(w.title)}</h3><div class="small">${w.startsAt ? esc(itime(w.startsAt)) : "No date yet"}${w.schedule ? " · " + esc(w.schedule) : ""}</div></div>
-        <span class="pill c-${w.status === "open" ? "open" : "soon"}">${esc(WST[w.status] || w.status)}</span>
-        <div class="small" style="grid-column:1/-1">${inr(w.price)}${w.earlyPrice ? ` · early bird ${inr(w.earlyPrice)}` : ""} · <b>${w.enrolled}</b> paid of ${w.seats} seats · collected ${inr(w.revenue)}${w.refunded ? ` · ${w.refunded} refunded` : ""}${w.meetingLink ? "" : " · <b>no joining link yet</b>"}</div>
-        <div class="cbtns" style="grid-column:1/-1">
-          <button class="btn ghost" type="button" data-wedit="${w.id}">Edit</button>
-          <button class="btn ghost" type="button" data-wppl="${w.id}">Students (${w.enrolled})</button>
-          <a class="btn ghost" href="${esc(w.slug)}.html" target="_blank" rel="noopener">Open page ↗</a>
-        </div></div>`).join("") : '<p class="small">No short courses yet.</p>';
-    $("wList").querySelectorAll("[data-wedit]").forEach(b => b.onclick = () => editWorkshop(Number(b.dataset.wedit)));
-    $("wList").querySelectorAll("[data-wppl]").forEach(b => b.onclick = () => wPeople(Number(b.dataset.wppl)));
-    datesBox(true); previewCourse();
-  } catch (x) {
-    $("wList").innerHTML = ""; $("wListErr").textContent = x.message === "Not found." ? "The server is still updating to the version with short courses. Try again in a few minutes." : x.message; $("wListErr").hidden = false;
-  }
-}
-function editWorkshop(id) {
-  wediting = wall.find(w => w.id === id); if (!wediting) return;
-  const w = wediting;
-  $("wFormTitle").textContent = "Edit: " + w.title;
-  $("wTitle").value = w.title; $("wStart").value = toLocalInput(w.startsAt); $("wDur").value = w.durationMin;
-  $("wSched").value = w.schedule || ""; $("wPrice").value = w.price; $("wEarly").value = w.earlyPrice ?? ""; $("wEarlySeats").value = w.earlySeats ?? "";
-  $("wEarlyUntil").value = toLocalInput(w.earlyUntil); $("wSeats").value = w.seats; $("wLink").value = w.meetingLink || ""; $("wBrochure").value = w.brochure || ""; $("wStatus").value = w.status;
-  $("wErr").hidden = true; $("wOk").hidden = true; $("fWs").hidden = false; $("fWs").scrollIntoView({ behavior: "smooth", block: "start" });
-}
-$("wCancel").onclick = () => { $("fWs").hidden = true; wediting = null; };
-$("wReload").onclick = loadWorkshops;
-$("fWs").onsubmit = async e => {
-  e.preventDefault(); if (!wediting) return;
-  const num = id => $(id).value === "" ? null : Number($(id).value);
-  $("wErr").hidden = true; $("wOk").hidden = true; $("wSave").disabled = true;
-  try {
-    await japi("/admin/workshops/" + wediting.id, { method: "PUT", body: {
-      title: $("wTitle").value.trim(), startsAt: fromLocalInput($("wStart").value), schedule: $("wSched").value.trim(), durationMin: num("wDur") ?? 300,
-      price: num("wPrice"), earlyPrice: num("wEarly"), earlySeats: num("wEarlySeats"), earlyUntil: fromLocalInput($("wEarlyUntil").value),
-      seats: num("wSeats"), meetingLink: $("wLink").value.trim(), brochure: $("wBrochure").value.trim(), status: $("wStatus").value } });
-    $("wOk").textContent = "Saved. The course page updates straight away."; $("wOk").hidden = false;
-    await loadWorkshops(); wediting = wall.find(w => w.id === wediting.id) || null;
-  } catch (x) { $("wErr").textContent = x.message.replace(/^[a-zA-Z]+: /, ""); $("wErr").hidden = false; }
-  finally { $("wSave").disabled = false; }
-};
+/* ---------- Courses (js/admin-courses.js) ---------- */
+$("testNote").hidden = !TEST_SITE;
+let cardOnly = [];                 // homepage cards that aren't a course in the catalog
+const BT_COURSE = {};              // course key → short name, for batches, paid students and demo bookings
+const cardsCol = () => collection(db, "courses");
+const courseMan = courseManager($("cMan"), {
+  api: japi, toast: say, ask,
+  store: {
+    list: async () => withTestCards((await getDocs(cardsCol())).docs.map(d => ({ id: d.id, ...d.data() }))).filter(d => d.title),
+    // On the staging site copies stay in this browser: the Firestore cards belong to the live homepage and app
+    add: async data => { if (TEST_SITE) { const id = "test-" + data.catalogKey; saveTestCard(id, data); return id; } return (await addDoc(cardsCol(), { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })).id; },
+    update: async (id, data) => TEST_SITE ? saveTestCard(id, data) : updateDoc(doc(db, "courses", id), { ...data, updatedAt: serverTimestamp() }),
+  },
+  openStudents: id => wPeople(id),
+  newBatch: key => { showTab("btapp"); btNewFor(key); },
+  onChange: (courses, only) => {
+    cardOnly = only; $("cCrs").textContent = courses.length; $("cardsBox").hidden = false;
+    for (const c of courses) BT_COURSE[c.key] = c.shortTitle;
+    const batchable = courses.filter(c => c.runsBatches && c.kind !== "listing");
+    const fill = (sel, first, list) => { const v = sel.value; sel.replaceChildren(...(first ? [new Option(first, "")] : []), ...list.map(c => new Option(c.shortTitle, c.key))); if ([...sel.options].some(o => o.value === v)) sel.value = v; };
+    fill($("btNewCourse"), null, batchable); fill($("ppCourse"), "All courses", batchable); fill($("dmCourse"), "All courses", courses);
+    japi("/admin/workshops").then(r => { wall = r.items; }).catch(() => {});
+    loadCourses();
+    if (curTab === "btapp" && !btState.openId) btRenderList();
+    if (curTab === "dmapp") renderDemoList();
+    if (curTab === "ppapp" && ppState.students.length) ppRender();
+  },
+});
+async function loadWorkshops() { wall = (await japi("/admin/workshops")).items; }
 async function wPeople(id) {
   const w = wall.find(x => x.id === id);
-  $("wPeople").hidden = false; $("wPeople").innerHTML = '<p class="small">Loading…</p>';
+  $("cMan").hidden = $("cardsBox").hidden = true; $("wPeople").hidden = false; $("wPeople").innerHTML = '<div class="skelrow"></div>'; window.scrollTo(0, 0);
   try {
     const items = (await japi(`/admin/workshops/${id}/enrollments`)).items;
-    $("wPeople").innerHTML = `<h3 style="margin:8px 0">${esc(w?.title || "")}: students</h3>` + (items.length ? `<div class="tablewrap" style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse">
-      <tr><th align="left">Name</th><th align="left">WhatsApp</th><th align="left">Email</th><th align="left">Paid</th><th></th></tr>` +
+    $("wPeople").innerHTML = `<button class="crumb" type="button" data-wback>All courses</button><h2 style="margin:4px 0 14px;font-size:21px">${esc(w?.title || "")}: students who paid</h2>` + (items.length ? `<div class="tablewrap"><table>
+      <thead><tr><th>Name</th><th>WhatsApp</th><th>Email</th><th>Paid</th><th></th></tr></thead><tbody>` +
       items.map(p => `<tr style="border-top:1px solid var(--line)"><td>${esc(p.name)}</td><td><a href="https://wa.me/${esc((p.phone || "").replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(p.phone)}</a></td><td>${esc(p.email)}</td>
         <td>${inr(p.amount)}${p.early ? " (early bird)" : ""}${p.status === "refunded" ? " · <b>refunded</b>" : ""}</td>
-        <td>${p.status === "confirmed" ? `<button class="btn ghost" type="button" data-wref="${p.id}">Mark refunded</button>` : ""}</td></tr>`).join("") + "</table></div>"
-      : '<p class="small">Nobody has paid yet.</p>');
+        <td>${p.status === "confirmed" ? `<button class="btn ghost" type="button" data-wref="${p.id}">Mark refunded</button>` : ""}</td></tr>`).join("") + "</tbody></table></div>"
+      : '<div class="dm-empty"><b>Nobody has paid yet.</b><span>Students appear here as soon as their payment is confirmed.</span></div>');
+    $("wPeople").querySelector("[data-wback]").onclick = coursesHome;
     $("wPeople").querySelectorAll("[data-wref]").forEach(b => b.onclick = async () => {
-      if (!confirm("Mark this payment as refunded? Do the actual refund in your Razorpay dashboard first.")) return;
+      if (!await ask("Mark this payment as refunded? Do the actual refund in your Razorpay dashboard first.")) return;
       try { await japi("/admin/workshop-enrollments/" + b.dataset.wref, { method: "PATCH", body: { status: "refunded" } }); await loadWorkshops(); wPeople(id); }
-      catch (x) { alert(x.message); }
+      catch (x) { say(x.message, true); }
     });
   } catch (x) { $("wPeople").innerHTML = `<p class="err">${esc(x.message)}</p>`; }
 }
 
+function coursesHome() { $("wPeople").hidden = true; $("cMan").hidden = $("cardsBox").hidden = false; }
+
 /* ---------- Tabs ---------- */
 let curTab = "oapp";
+const TAB_SLUG = { oapp: "overview", capp: "courses", btapp: "batches", ppapp: "paid-students", bapp: "next-batch", app: "registrations", dmapp: "demos", mapp: "mentors", fapp: "feedback", japp: "jobs", tapp: "talent", iapp: "interviews" };
+// Each screen has its own address, so refresh, back and bookmarks work. A batch keeps its #batch/ID address.
+function tabFromHash() { return btHashId() ? "btapp" : Object.keys(TAB_SLUG).find(k => location.hash === "#" + TAB_SLUG[k]) || null; }
+const LOAD = { oapp: () => loadOverview(), iapp: () => loadInterviews(), fapp: () => loadFeedback(), dmapp: () => loadDemos(), btapp: () => btLoad(), ppapp: () => ppLoad(), bapp: () => loadBatch(), japp: () => loadJobs(), tapp: () => loadTalent(), capp: () => { coursesHome(); if (!courseMan.isDirty()) courseMan.load(); } };
 function showTab(t) {
   curTab = t;
-  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
-  $("app").hidden = t !== "app"; $("mapp").hidden = t !== "mapp"; $("bapp").hidden = t !== "bapp"; $("capp").hidden = t !== "capp";
-  $("japp").hidden = t !== "japp"; $("tapp").hidden = t !== "tapp"; $("iapp").hidden = t !== "iapp"; $("oapp").hidden = t !== "oapp"; $("fapp").hidden = t !== "fapp"; $("dmapp").hidden = t !== "dmapp"; $("btapp").hidden = t !== "btapp"; $("ppapp").hidden = t !== "ppapp";
-  if (t === "oapp") loadOverview();
-  if (t === "iapp") loadInterviews();
-  if (t === "fapp") loadFeedback();
-  if (t === "dmapp") loadDemos();
-  if (t === "btapp") btLoad();
-  if (t === "ppapp") ppLoad();
-  if (t === "bapp") loadBatch();
-  if (t === "japp") loadJobs();
-  if (t === "tapp") loadTalent();
-  if (t === "capp") loadWorkshops();
+  document.querySelectorAll(".tab").forEach(b => {
+    b.setAttribute("aria-selected", b.dataset.tab === t);
+    if (b.dataset.tab === t) { $("pageTitle").textContent = b.firstChild.textContent.trim(); document.title = b.firstChild.textContent.trim() + " | Widgetry Admin"; }
+  });
+  document.querySelectorAll("main > section").forEach(x => { x.hidden = x.id !== t; });
+  if (tabFromHash() !== t) history.pushState(null, "", "#" + TAB_SLUG[t]);
+  LOAD[t]?.();
 }
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function menu(on) { document.body.classList.toggle("nav-open", on); $("menuBtn").setAttribute("aria-expanded", on); }
+$("menuBtn").onclick = () => { menu(true); document.querySelector('.tab[aria-selected="true"]').focus(); };
+$("scrim").onclick = () => menu(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("nav-open")) { menu(false); $("menuBtn").focus(); } });
+document.querySelectorAll(".tab").forEach(b => b.onclick = async () => {
+  if (curTab === "capp" && courseMan.isDirty() && b.dataset.tab !== "capp" && !await ask("Leave this course? Your unsaved changes stay here until you refresh.", "Leave")) return;
+  menu(false);
+  if (b.dataset.tab === "btapp" && btState.openId) { btState.openId = null; btShowDetailView(false); history.pushState(null, "", "#batches"); }
+  showTab(b.dataset.tab); window.scrollTo(0, 0);
+});
+window.addEventListener("popstate", () => { const t = tabFromHash(); if (t && t !== curTab && auth.currentUser) showTab(t); });
+// On a phone each table row is a card: every cell carries its column's name
+const labelCells = () => document.querySelectorAll(".tablewrap table").forEach(t => {
+  const heads = [...t.querySelectorAll("thead th")].map(h => h.textContent.trim());
+  t.querySelectorAll("tbody tr").forEach(r => [...r.cells].forEach((c, i) => { if (c.colSpan === 1 && c.dataset.label !== heads[i]) c.dataset.label = heads[i] || ""; }));
+});
+new MutationObserver(labelCells).observe(document.querySelector("main"), { childList: true, subtree: true });
 
 /* ---------- Mentors ---------- */
 const MSL = { new: "New", shortlisted: "Shortlisted", demo: "Demo scheduled", approved: "Approved", rejected: "Rejected" };
@@ -1935,7 +1874,7 @@ $("mfEdit").addEventListener("submit", async e => {
 
 $("mbFix").onclick = async () => {
   const todo = mall.filter(mNeedsFix);
-  if (!todo.length || !confirm("Convert " + todo.length + " old mentor application(s) to the current format? Every value is kept.")) return;
+  if (!todo.length || !await ask("Convert " + todo.length + " old mentor application(s) to the current format? Every value is kept.")) return;
   $("mbFix").disabled = true;
   let done = 0, failed = 0;
   for (const r of todo) {
@@ -1943,7 +1882,7 @@ $("mbFix").onclick = async () => {
     catch (x) { failed++; console.error("Fix failed for", r.id, x); }
   }
   $("mbFix").disabled = false;
-  alert(failed ? done + " fixed, " + failed + " failed. If it says permission denied, publish the latest Firestore rules first." : done + " record(s) fixed.");
+  say(failed ? done + " fixed, " + failed + " failed. If it says permission denied, publish the latest Firestore rules first." : done + " record(s) fixed.");
   loadMentors();
 };
 
@@ -1958,8 +1897,8 @@ $("mbCsv").onclick = () => {
 };
 
 /* ---------- Batches: schedule, mentors, students, attendance ---------- */
-const BT_COURSE = { "flutter-10-days": "Flutter in 10 Days", "bloc-crash-course": "Bloc Crash Course", "flutter-clean-architecture": "Flutter, Bloc & Clean Architecture" };
 const btState = { batches: [], mentors: [], openId: null, settings: { capacity: 10, batchesPerDay: 2 } };
+const btDate = v => v ? new Date(String(v).slice(0, 10) + "T12:00:00+05:30").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "";
 const btDays = d => d.map(x => x[0].toUpperCase() + x.slice(1)).join(", ");
 
 function btMentorOptions(selectedUid) {
@@ -1992,10 +1931,10 @@ function btRenderList() {
   $("btList").innerHTML = btState.batches.map(b => `
     <button type="button" class="bt-row ${b.id === btState.openId ? "on" : ""}" data-bt-open="${b.id}" aria-pressed="${b.id === btState.openId}">
       <div class="bt-row-head"><b>${esc(b.title)}</b><span class="dm-pill s-${b.status === "cancelled" ? "declined" : "enrolled"}">${b.status === "cancelled" ? "Cancelled" : "Active"}</span></div>
-      <div class="bt-row-meta"><span>${esc(BT_COURSE[b.course] || b.course)}</span><span>Mentor: ${b.mentorName ? esc(b.mentorName) : "not assigned"}</span><span>${esc(btDays(b.days))} · ${esc(b.startTime)} IST</span><span>Starts ${esc(b.startDate)}</span></div>
+      <div class="bt-row-meta"><span>${esc(BT_COURSE[b.course] || b.course)}</span><span>Mentor: ${b.mentorName ? esc(b.mentorName) : "not assigned"}</span><span>${esc(btDays(b.days))} · ${esc(b.startTime)} IST</span><span>Starts ${esc(btDate(b.startDate))}</span></div>
       ${seatsHtml(b.memberCount)}
       ${progressHtml(b.progress, b.totalSessions)}
-      <span class="bt-view">View details →</span>
+      <span class="bt-view">Open batch</span>
     </button>`).join("");
 }
 
@@ -2028,7 +1967,7 @@ async function btOpen(id) {
   const box = $("btDetail");
   box.hidden = false;
   box.innerHTML = `
-    <div class="bt-back-row"><button class="btn ghost small-btn" type="button" id="btBack">← All batches</button></div>
+    <div class="bt-back-row"><button class="crumb" type="button" id="btBack">All batches</button></div>
     <section class="bt-panel" aria-labelledby="btDetailTitle">
       <div class="bt-row-head">
         <div>
@@ -2043,7 +1982,9 @@ async function btOpen(id) {
           <label>Assigned mentor<select id="btMentorSel">${btMentorOptions(d.mentorUid)}</select></label>
           <label>Mentor name<input id="btMentorName" type="text" maxlength="120" value="${esc(d.batchMentorName || "")}" placeholder="Full name"></label>
           <label>Mentor email<input id="btMentorEmail" type="email" maxlength="190" value="${esc(d.batchMentorEmail || "")}" placeholder="mentor@example.com"></label>
-          <div class="bt-card-foot"><span class="small">The link is emailed to the mentor when you save.</span><button class="btn small-btn" type="button" id="btMentorSave">Save mentor</button></div>
+          <label>Teaches from<select id="btMentorFrom">${btFromOptions(d)}</select></label>
+          <div class="bt-card-foot"><span class="small">Saving emails the class link to the mentor. Attendance and certificates stay as they are.</span><button class="btn small-btn" type="button" id="btMentorSave">Save mentor</button></div>
+          ${btMentorHistory(d)}
         </div>
         <div class="bt-card">
           <h4>Daily meeting link</h4>
@@ -2100,19 +2041,29 @@ async function btOpen(id) {
   });
 }
 
-$("btNewToggle").onclick = () => { $("btNewForm").hidden = !$("btNewForm").hidden; };
+// New batch: the course's usual sessions, days and time are filled in
+function btNewDefaults() {
+  const f = $("btNewForm"), c = courseMan.courses.find(x => x.key === f.course.value); if (!c) return;
+  f.totalSessions.value = c.sessionCount; f.durationMin.value = c.sessionMin; f.startTime.value = c.defaultStartTime;
+  f.querySelectorAll('input[name="days"]').forEach(x => { x.checked = c.defaultDays.includes(x.value); });
+  f.title.value = `${c.shortTitle}, Batch ${btState.batches.filter(b => b.course === c.key).length + 1}`;
+  $("btNewNote").textContent = c.waiting ? `${c.waiting} paid student${c.waiting === 1 ? " is" : "s are"} waiting for this course and will be placed in the new batch.` : "Students who pay from now on are placed in this batch until it is full.";
+}
+function btNewFor(key) { $("btNewForm").hidden = false; if (key) $("btNewCourse").value = key; btNewDefaults(); $("btNewForm").startDate.focus(); }
+$("btNewCourse").onchange = btNewDefaults;
+$("btNewToggle").onclick = () => { if ($("btNewForm").hidden) btNewFor(); else $("btNewForm").hidden = true; };
 $("btNewCancel").onclick = () => { $("btNewForm").hidden = true; };
 
 $("btList").addEventListener("click", e => {
   const b = e.target.closest("[data-bt-open]");
-  if (b) btOpen(Number(b.dataset.btOpen)).catch(err => alert(err.message));
+  if (b) btOpen(Number(b.dataset.btOpen)).catch(err => say(err.message, true));
 });
 
 $("btNewForm").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
   const days = [...f.querySelectorAll('input[name="days"]:checked')].map(x => x.value);
-  if (!days.length) return alert("Choose at least one day of the week.");
+  if (!days.length) return say("Choose at least one day of the week.", true);
   const mentor = f.mentorId.value;
   try {
     const r = await japi("/admin/batches", { method: "POST", body: {
@@ -2121,53 +2072,62 @@ $("btNewForm").addEventListener("submit", async e => {
       meetingLink: f.meetingLink.value.trim() || null,
       mentorName: f.mentorName.value.trim() || null, mentorEmail: f.mentorEmail.value.trim() || null,
     } });
-    f.reset();
-    f.startTime.value = "19:00";
-    f.totalSessions.value = "10";
-    f.durationMin.value = "120";
-    f.querySelectorAll('input[name="days"]').forEach(x => { x.checked = x.value === "sat" || x.value === "sun"; });
-    f.hidden = true;
+    f.reset(); f.hidden = true;
+    say(r.placed ? `Batch created. ${r.placed} waiting student${r.placed === 1 ? " was" : "s were"} placed in it.` : "Batch created.");
+    courseMan.load();
     btState.openId = r.id;
     await btLoad();
-  } catch (err) { alert(err.message); }
+  } catch (err) { say(err.message, true); }
 });
 
 $("btDetail").addEventListener("click", async e => {
   const id = btState.openId;
   const rm = e.target.closest("[data-remove]");
   if (rm) {
-    if (!confirm("Remove this student from the batch? Their attendance for this batch is deleted too.")) return;
+    if (!await ask("Remove this student from the batch? Their attendance for this batch is deleted too.")) return;
     try { await japi(`/admin/batches/${id}/members/${rm.dataset.remove}`, { method: "DELETE" }); await btOpen(id); }
-    catch (err) { alert(err.message); }
+    catch (err) { say(err.message, true); }
     return;
   }
   const st = e.target.closest("#btStatusBtn");
   if (st) {
-    if (st.dataset.status === "cancelled" && !confirm("Cancel this batch? Students will see it as cancelled.")) return;
+    if (st.dataset.status === "cancelled" && !await ask("Cancel this batch? Students will see it as cancelled.")) return;
     try { await japi(`/admin/batches/${id}`, { method: "POST", body: { status: st.dataset.status } }); await btLoad(); }
-    catch (err) { alert(err.message); }
+    catch (err) { say(err.message, true); }
   }
 });
 
 $("btDetail").addEventListener("change", async e => {
   if (e.target.id !== "btMentorSel") return;
-  try {
-    await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorUid: e.target.value || null } });
-    await btLoad();
-  } catch (err) { alert(err.message); }
+  // Fill in the chosen mentor's details; nothing changes until "Save mentor"
+  const m = btState.mentors.find(x => x.uid === e.target.value);
+  $("btMentorName").value = m?.name || ""; $("btMentorEmail").value = m?.email || "";
 });
 
 // Back and forward between the list and a batch's own page
 window.addEventListener("hashchange", () => {
   if (curTab !== "btapp") return;
   const id = btHashId();
-  if (id) { if (id !== btState.openId) btOpen(id).catch(err => alert(err.message)); }
+  if (id) { if (id !== btState.openId) btOpen(id).catch(err => say(err.message, true)); }
   else if (btState.openId) btShowList();
 });
 
 $("btDetail").addEventListener("click", e => {
   if (e.target.closest("#btBack")) btShowList();
 });
+
+// Who teaches which sessions
+const mentorOf = h => h.mentorName || btState.mentors.find(m => m.uid === h.mentorUid)?.name || h.mentorEmail || "No mentor";
+function btFromOptions(d) {
+  const next = d.sessions.find(x => x.status === "scheduled")?.no ?? d.sessions.length;
+  return d.sessions.map(x => `<option value="${x.no}"${x.no === next ? " selected" : ""}>Session ${x.no}, ${new Date(x.startsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}</option>`).join("");
+}
+function btMentorHistory(d) {
+  const by = new Map((d.mentorHistory || []).map(h => [h.fromSession, h]));   // the latest change for a session counts
+  const rows = [...by.values()].sort((a, b) => a.fromSession - b.fromSession);
+  if (rows.length < 2) return "";
+  return `<ul class="mh" aria-label="Mentors of this batch">${rows.map((h, i) => { const to = rows[i + 1] ? rows[i + 1].fromSession - 1 : d.sessions.length; return `<li><b>${esc(mentorOf(h))}</b><span>${h.fromSession === to ? "Session " + to : `Sessions ${h.fromSession} to ${to}`}</span></li>`; }).join("")}</ul>`;
+}
 
 // ---------- shared helpers: seats ----------
 function seatsHtml(count) {
@@ -2203,7 +2163,7 @@ $("btDetail").addEventListener("submit", async e => {
   try {
     await japi(`/admin/enrollments/${enrollmentId}/assign`, { method: "POST", body: { batchId: id } });
     await btOpen(id);
-  } catch (err) { alert(err.message); }
+  } catch (err) { say(err.message, true); }
 });
 
 // ---------- paid students tab ----------
@@ -2232,7 +2192,7 @@ async function ppLoad() {
 function ppBatchOptions(student) {
   const cap = btState.settings.capacity;
   const open = ppState.batches.filter(b => b.course === student.course && b.status === "active" && b.memberCount < cap);
-  return `<option value="">Choose a batch…</option>` + open.map(b => `<option value="${b.id}">${esc(b.title)} · starts ${esc(b.startDate)} · ${b.memberCount}/${cap}</option>`).join("");
+  return `<option value="">Choose a batch…</option>` + open.map(b => `<option value="${b.id}">${esc(b.title)} · starts ${esc(btDate(b.startDate))} · ${b.memberCount}/${cap}</option>`).join("");
 }
 
 function ppRender() {
@@ -2271,7 +2231,7 @@ function ppRender() {
     ${rows.map(s => {
       const [label, cls] = PP_STATUS[s.status] || [esc(s.status), ""];
       const batch = s.batchId
-        ? `<div><b>${esc(s.batchTitle || "Batch")}</b><div class="small">Starts ${esc(s.batchStart || "")}</div></div>
+        ? `<div><b>${esc(s.batchTitle || "Batch")}</b><div class="small">Starts ${esc(btDate(s.batchStart))}</div></div>
            <button class="btn ghost small-btn" type="button" data-pp-unassign="${s.id}" aria-label="Unassign ${esc(s.name)}">Unassign</button>`
         : s.status === "refunded"
           ? `<span class="small">Refunded, can't be assigned</span><span></span>`
@@ -2303,24 +2263,24 @@ $("ppSettings").addEventListener("submit", async e => {
     const s = await japi("/admin/settings/batches", { method: "POST", body: { capacity: Number(f.capacity.value), batchesPerDay: Number(f.batchesPerDay.value) } });
     btState.settings = s;
     ppRender();
-    alert("Limits saved.");
-  } catch (err) { alert(err.message); }
+    say("Limits saved.");
+  } catch (err) { say(err.message, true); }
 });
 
 $("ppTable").addEventListener("click", async e => {
   const a = e.target.closest("[data-pp-assign]");
   if (a) {
     const sel = document.querySelector(`[data-pp-select="${a.dataset.ppAssign}"]`);
-    if (!sel || !sel.value) return alert("Choose a batch first.");
+    if (!sel || !sel.value) return say("Choose a batch first.", true);
     try { await japi(`/admin/enrollments/${a.dataset.ppAssign}/assign`, { method: "POST", body: { batchId: Number(sel.value) } }); await ppLoad(); }
-    catch (err) { alert(err.message); }
+    catch (err) { say(err.message, true); }
     return;
   }
   const u = e.target.closest("[data-pp-unassign]");
   if (u) {
-    if (!confirm("Take this student out of their batch? They stay on the paid list.")) return;
+    if (!await ask("Take this student out of their batch? They stay on the paid list.")) return;
     try { await japi(`/admin/enrollments/${u.dataset.ppUnassign}/unassign`, { method: "POST", body: {} }); await ppLoad(); }
-    catch (err) { alert(err.message); }
+    catch (err) { say(err.message, true); }
   }
 });
 
@@ -2345,7 +2305,7 @@ async function btLoadCerts(batchId) {
         <td>${status}</td></tr>`;
     }).join("");
     box.innerHTML = `
-      <div class="bt-cert-head"><span class="small">${issued} issued · ${eligible} ready. A student is eligible after 8 attended sessions, practice tasks and demo day.</span>
+      <div class="bt-cert-head"><span class="small">${issued} issued · ${eligible} ready. A student is ready after attending every session that ran, with practice tasks and demo day marked done.</span>
         <button class="btn small-btn" type="button" id="btIssueCerts" ${eligible ? "" : "disabled"}>Issue certificates</button></div>
       <div class="tablewrap"><table><thead><tr><th>Student</th><th>Attended</th><th>Practice tasks</th><th>Demo day</th><th>Status</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="5" class="empty">No students yet.</td></tr>'}</tbody></table></div>`;
@@ -2357,59 +2317,59 @@ document.getElementById("btDetail").addEventListener("change", async e => {
   if (!t.dataset.ck) return;
   const body = t.dataset.ck === "practice" ? { practiceDone: t.checked } : { demoDone: t.checked };
   try { await japi(`/admin/members/${t.dataset.member}/checklist`, { method: "POST", body }); btLoadCerts(btState.openId); }
-  catch (err) { alert(err.message); t.checked = !t.checked; }
+  catch (err) { say(err.message, true); t.checked = !t.checked; }
 });
 
 document.getElementById("btDetail").addEventListener("click", async e => {
   const t = e.target;
   if (t.id === "btIssueCerts") {
-    if (!confirm("Issue certificates to every eligible student? Each one is emailed a PDF.")) return;
+    if (!await ask("Issue certificates to every eligible student? Each one is emailed a PDF.")) return;
     t.disabled = true; t.textContent = "Issuing…";
     try {
       const r = await japi(`/admin/batches/${btState.openId}/certificates/issue`, { method: "POST", body: {} });
       const sent = r.issued.filter(x => x.mail === "sent").length;
       const failed = r.issued.filter(x => x.mail === "failed").length;
-      alert(`Issued ${r.issued.length} certificate${r.issued.length === 1 ? "" : "s"}. Emailed ${sent}${failed ? `, ${failed} failed` : ""}.`);
+      say(`Issued ${r.issued.length} certificate${r.issued.length === 1 ? "" : "s"}. Emailed ${sent}${failed ? `, ${failed} failed` : ""}.`);
       btLoadCerts(btState.openId);
-    } catch (err) { alert(err.message); t.disabled = false; t.textContent = "Issue certificates"; }
+    } catch (err) { say(err.message, true); t.disabled = false; t.textContent = "Issue certificates"; }
     return;
   }
   if (t.dataset.revoke) {
-    if (!confirm(`Revoke certificate ${t.dataset.revoke}? The verify page will show it as revoked.`)) return;
+    if (!await ask(`Revoke certificate ${t.dataset.revoke}? The verify page will show it as revoked.`)) return;
     try { await japi(`/admin/certificates/${encodeURIComponent(t.dataset.revoke)}/revoke`, { method: "POST", body: {} }); btLoadCerts(btState.openId); }
-    catch (err) { alert(err.message); }
+    catch (err) { say(err.message, true); }
   }
 });
 
 $("btDetail").addEventListener("click", async e => {
   if (e.target.id === "btMentorSave") {
     try {
-      const r = await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorName: $("btMentorName").value.trim() || null, mentorEmail: $("btMentorEmail").value.trim() || null } });
+      const r = await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { mentorUid: $("btMentorSel").value || null, mentorName: $("btMentorName").value.trim() || null, mentorEmail: $("btMentorEmail").value.trim() || null, fromSession: Number($("btMentorFrom").value) || undefined } });
       const m = r.mentorMail || { sent: 0, failed: 0, notConfigured: false };
-      alert(m.notConfigured ? "Mentor saved. Email is not set up on this server, so no email was sent."
+      say(m.notConfigured ? "Mentor saved. Email is not set up on this server, so no email was sent."
         : m.sent ? "Mentor saved. Emailed the link to the mentor." : m.failed ? "Mentor saved, but the email failed. Check the link and the mentor email, then try again." : "Mentor saved.");
       await btLoad();
-    } catch (err) { alert(err.message); }
+    } catch (err) { say(err.message, true); }
     return;
   }
   if (e.target.id === "btMeetingResend") {
-    if (!confirm("Email the current meeting link to every student in this batch?")) return;
+    if (!await ask("Email the current meeting link to every student in this batch?")) return;
     try {
       const r = await japi(`/admin/batches/${btState.openId}/resend-link`, { method: "POST", body: {} });
       const m = r.mail || { sent: 0, failed: 0, notConfigured: false };
-      alert(m.notConfigured ? "Email is not set up on this server, so no emails were sent."
+      say(m.notConfigured ? "Email is not set up on this server, so no emails were sent."
         : `Emailed ${m.sent} student${m.sent === 1 ? "" : "s"}${m.failed ? `, ${m.failed} failed` : ""}.`);
-    } catch (err) { alert(err.message); }
+    } catch (err) { say(err.message, true); }
     return;
   }
   if (e.target.id !== "btMeetingSave") return;
   try {
     const r = await japi(`/admin/batches/${btState.openId}`, { method: "POST", body: { meetingLink: $("btMeetingLink").value.trim() || null } });
     const m = r.mail || { sent: 0, failed: 0, notConfigured: false };
-    alert(m.notConfigured ? "Link saved. Email is not set up on this server, so no emails were sent."
+    say(m.notConfigured ? "Link saved. Email is not set up on this server, so no emails were sent."
       : `Link saved. Emailed ${m.sent} student${m.sent === 1 ? "" : "s"}${m.failed ? `, ${m.failed} failed` : ""}.`);
     await btLoad();
-  } catch (err) { alert(err.message); }
+  } catch (err) { say(err.message, true); }
 });
 
 $("btDetail").addEventListener("submit", async e => {
@@ -2419,7 +2379,7 @@ $("btDetail").addEventListener("submit", async e => {
   try {
     await japi(`/admin/batches/${btState.openId}/members`, { method: "POST", body: { name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim() || null } });
     await btOpen(btState.openId);
-  } catch (err) { alert(err.message); }
+  } catch (err) { say(err.message, true); }
 });
 </script>
 </body>

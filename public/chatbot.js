@@ -78,7 +78,7 @@
       act: [["See the syllabus", "go", "schedule"], ["Download brochure", "link", "Widgetry-Academy-Flutter-Brochure.pdf"]], rel: ["build", "duration"] },
     { id: "certificate", q: "Do I get a certificate?",
       k: ["certificate", "certification", "certified", "certify"],
-      a: "Yes, a Widgetry Academy certificate with a unique ID you can add to your resume and LinkedIn. To earn it, attend at least 8 of the 10 sessions, try the practice tasks, and present your app on demo day.",
+      a: "Yes, a Widgetry Academy certificate with a unique ID you can add to your resume and LinkedIn. To earn it, attend every session of your batch, finish the practice tasks, and present your app on demo day.",
       act: [["See the certificate", "go", "certificate"]], rel: ["career", "build"] },
     { id: "career", q: "Will this help my career?",
       k: ["career", "job", "jobs", "get a job", "getting job", "getting a job", "placement", "placements", "internship", "salary", "resume", "cv", "linkedin", "hire", "hiring", "future"],

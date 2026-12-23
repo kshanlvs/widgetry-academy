@@ -1,15 +1,16 @@
 // Paid students, their batch assignment, and the batch limits. The rules are pure functions so they can be tested.
 import { query, exec, tx } from "./db.js";
 import { HttpError } from "./errors.js";
+import { batchKeyForSlug, courseByKey } from "./courses.js";
+import { canSendMail, sendMail } from "./mailer.js";
+import { notifyUser } from "./notify.js";
 
 export const DEFAULT_CAPACITY = 10;
 export const DEFAULT_BATCHES_PER_DAY = 2;
 
-/** Short-course slugs that map to a batch course key. Anything else is not a batch course. */
-export const WORKSHOP_TO_COURSE: Record<string, string> = {
-  "bloc-crash-course": "bloc-crash-course",
-  "flutter-clean-architecture-course": "flutter-clean-architecture",
-};
+/** Where "a paid student is waiting for a batch" alerts go. */
+const adminAlertEmail = () => process.env.ADMIN_NOTIFY_EMAIL || "kishantechdev@gmail.com";
+const todayIst = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
 // ---------- Pure rules ----------
 
@@ -86,7 +87,7 @@ export async function syncPaidEnrollments(
        FROM workshop_enrollments e JOIN workshops w ON w.id = e.workshop_id
       WHERE e.paid_at IS NOT NULL AND e.status IN ('confirmed', 'refunded')`);
   for (const w of workshops) {
-    const course = WORKSHOP_TO_COURSE[w.slug];
+    const course = await batchKeyForSlug(w.slug);
     if (!course) { skipped++; continue; }
     await upsertEnrollment({
       uid: w.uid, course, name: w.name ?? undefined, email: w.email ?? undefined, phone: w.phone ?? undefined,
@@ -95,6 +96,97 @@ export async function syncPaidEnrollments(
     written++;
   }
   return { written, skipped };
+}
+
+export interface PaidStudent { uid: string; course: string; name?: string; email?: string; phone?: string; status: "paid" | "part-paid" | "refunded"; amountPaid: number }
+
+/**
+ * Called the moment a payment is confirmed: records the student for the course and, when the course allows it
+ * and a batch has room, places them in it. Never throws: a payment must not fail because placement did.
+ */
+export async function enrolPaidStudent(e: PaidStudent): Promise<{ placed: boolean; batchId?: number; waiting?: string }> {
+  try {
+    const course = await courseByKey(e.course);
+    if (!course?.runsBatches) return { placed: false };
+    await upsertEnrollment(e);
+    if (e.status !== "paid") return { placed: false, waiting: "part payment" };
+    return await autoPlace(e.uid, e.course);
+  } catch (err: any) {
+    console.warn(`[enrol] ${e.uid} / ${e.course} failed: ${err?.message}`);
+    return { placed: false, waiting: "error" };
+  }
+}
+
+/** A refund marks the student refunded for that course. Their batch, attendance and any certificate are left as they are. */
+export async function markEnrollmentRefunded(uid: string, courseKey: string) {
+  await exec("UPDATE course_enrollments SET status = 'refunded' WHERE uid = ? AND course = ?", [uid, courseKey]);
+}
+
+/**
+ * Places a fully paid student who has no batch yet into the earliest batch of their course that has not started
+ * and has room. Otherwise they stay on the waiting list and the admin is told. Never moves a student who already has a batch.
+ */
+export async function autoPlace(uid: string, courseKey: string): Promise<{ placed: boolean; batchId?: number; waiting?: string }> {
+  const course = await courseByKey(courseKey);
+  if (!course?.runsBatches) return { placed: false };
+  const [en] = await query<any>("SELECT id, status, batch_id, email, name FROM course_enrollments WHERE uid = ? AND course = ?", [uid, courseKey]);
+  if (!en || en.status !== "paid" || en.batch_id) return { placed: false };
+  if (!course.autoAssign) return { placed: false, waiting: "automatic placement is off for this course" };
+  if (!en.email) { await alertWaiting(en, course.shortTitle, "they have no email on file"); return { placed: false, waiting: "no email" }; }
+  const placed = await placeInOpenBatch(en.id, uid, courseKey);
+  if (placed) return placed;
+  await alertWaiting(en, course.shortTitle, "no upcoming batch has room");
+  return { placed: false, waiting: "no batch with room" };
+}
+
+async function placeInOpenBatch(enrollmentId: number, uid: string, courseKey: string) {
+  const { capacity } = await getBatchSettings();
+  const open = await query<{ id: number; title: string; start_date: any }>(
+    "SELECT id, title, start_date FROM batches WHERE course = ? AND status = 'active' AND start_date >= ? ORDER BY start_date, id", [courseKey, todayIst()]);
+  for (const b of open) {
+    try {
+      const r = await assignEnrollment(enrollmentId, b.id, capacity);
+      if (!r.already) void notifyUser(uid, { title: "Your batch is ready", body: `${b.title}. Check the schedule and class link in My courses.`, data: { type: "batch", batchId: String(b.id) } });
+      return { placed: true as const, batchId: b.id };
+    } catch (err: any) {
+      if (!(err instanceof HttpError && err.status === 409)) throw err;   // full or not allowed: try the next batch
+    }
+  }
+  return null;
+}
+
+/** After a batch is created: places waiting paid students of that course, oldest payment first, until the batch is full. */
+export async function fillWaitingList(batchId: number): Promise<number> {
+  const [b] = await query<any>("SELECT id, course, status, start_date FROM batches WHERE id = ?", [batchId]);
+  if (!b || b.status !== "active") return 0;
+  const course = await courseByKey(b.course);
+  if (!course?.runsBatches || !course.autoAssign) return 0;
+  const { capacity } = await getBatchSettings();
+  const waiting = await query<{ id: number; uid: string }>(
+    "SELECT id, uid FROM course_enrollments WHERE course = ? AND batch_id IS NULL AND status = 'paid' AND email IS NOT NULL ORDER BY created_at, id", [b.course]);
+  let placed = 0;
+  for (const w of waiting) {
+    try {
+      const r = await assignEnrollment(w.id, batchId, capacity);
+      if (!r.already) { placed++; void notifyUser(w.uid, { title: "Your batch is ready", body: "You've been placed in a batch. Check the schedule and class link in My courses.", data: { type: "batch", batchId: String(batchId) } }); }
+    } catch (err: any) {
+      if (err instanceof HttpError && err.status === 409) { if (/full/i.test(err.message)) break; continue; }
+      throw err;
+    }
+  }
+  return placed;
+}
+
+async function alertWaiting(en: { name?: string | null; email?: string | null }, course: string, why: string) {
+  if (!canSendMail()) { console.warn(`[enrol] ${en.name ?? en.email ?? "a student"} is waiting for a ${course} batch (${why})`); return; }
+  try {
+    await sendMail({
+      to: adminAlertEmail(),
+      subject: `A paid student is waiting for a batch: ${course}`,
+      text: [`${en.name || en.email || "A student"} has paid for ${course} and is waiting for a batch (${why}).`, "",
+        "Create a batch for this course in Admin → Batches. They will be placed in it automatically, in the order they paid."].join("\n"),
+    });
+  } catch (err: any) { console.warn(`[enrol] alert email failed: ${err?.message}`); }
 }
 
 async function upsertEnrollment(e: { uid: string; course: string; name?: string; email?: string; phone?: string; status: "paid" | "part-paid" | "refunded"; amountPaid: number }) {

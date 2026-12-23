@@ -119,7 +119,7 @@ footer a{color:var(--deep-fg)}
   <div class="w">
     <nav class="nav" aria-label="Main">
       <a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Widgetry Academy</a>
-      <div><a class="l hide-m" href="./#courses">Courses</a><a class="l hide-m" href="jobs.html">Jobs</a><a class="l hide-m" href="brochures/flutter-clean-architecture-course.pdf" download>Syllabus PDF</a><a class="l" href="#enrol">Enrol</a></div>
+      <div><a class="l hide-m" href="./#courses">Courses</a><a class="l hide-m" href="jobs.html">Jobs</a><a class="l hide-m" href="brochures/flutter-clean-architecture-course.pdf" download>Syllabus PDF</a><a class="l" href="demo.html?course=flutter-clean-architecture">Free demo</a><a class="l" href="#enrol">Enrol</a></div>
     </nav>
 
     <div class="hero">
@@ -305,6 +305,8 @@ footer a{color:var(--deep-fg)}
 <script type="module">
 import { watchAuthState, getCurrentUser } from './js/auth.js';
 import { JOBS_API } from './jobs-api-url.js';
+import { celebrate } from './js/confetti.js';
+import './js/demo-dialog.js';
 
 const SLUG = "flutter-clean-architecture-course";
 const $ = id => document.getElementById(id);
@@ -411,6 +413,7 @@ async function pay(e) {
         try { await api("/workshops/verify", { method: "POST", body: { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature } }); }
         catch (x) { /* the webhook or the next page load confirms it */ }
         await load();
+        if (data?.mine?.status === "confirmed") celebrate();
       },
       modal: { ondismiss: () => { btn.disabled = false; btn.textContent = "Try again"; } },
     });
