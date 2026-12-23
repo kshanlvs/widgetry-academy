@@ -94,6 +94,7 @@ table.syl { width: 100%; border-collapse: collapse; margin: 3mm 0 6mm; font-size
 .syl td { padding: 2.6mm 3mm; border-bottom: 1px solid #d8e2dc; vertical-align: top; }
 .syl td.n { font-family: "Unbounded"; font-weight: 700; color: #0f6b56; width: 12mm; }
 .syl td.t { font-weight: 700; width: 58mm; }
+.syl.long { margin: 2mm 0 4mm; font-size: 8.8pt; } .syl.long td { padding: 1.9mm 3mm; }
 .tools { display: flex; gap: 2mm; flex-wrap: wrap; margin-top: 2mm; }
 .tools span { font-family: "JetBrains Mono"; font-size: 7.6pt; background: #e3efe9; color: #0f6b56; border-radius: 1.5mm; padding: 1.2mm 2.5mm; }
 
@@ -162,6 +163,15 @@ def visual(kind):
                 '<div class="big">118/3</div><div style="font-size:8.5pt;color:#33433e">Need 31 off 20 balls</div>'
                 '<div class="balls"><i>1</i><i class="b4">4</i><i>wd</i><i class="bw">W</i><i class="b6">6</i></div>'
                 '<div class="line">bloc.add(BallBowled(runs: 6))</div></div>')
+    if kind == "isolate":
+        return ('<div class="vis-card code"><span class="c">// parse a big menu without freezing the screen</span>\n'
+                '<span class="k">final</span> menu = <span class="k">await</span> <span class="t">Isolate</span>.run(\n'
+                '  () =&gt; parseMenu(response.body),\n'
+                ');\n\n'
+                '<span class="c">// listen to native Android events</span>\n'
+                '<span class="k">const</span> rider = <span class="t">EventChannel</span>(<span class="t">\'rider/location\'</span>);\n'
+                'rider.receiveBroadcastStream()\n'
+                '    .listen(onLocation);</div>')
     return ('<div class="vis-card food"><div style="font-family:Unbounded;font-weight:700;font-size:11pt;margin-bottom:2mm">Your order</div>'
             '<div class="row"><span>Paneer Butter Masala × 1</span><b>₹240</b></div>'
             '<div class="row"><span>Butter Naan × 3</span><b>₹135</b></div>'
@@ -216,7 +226,7 @@ def build(c):
                    f'<td>{e(s["outcome"])}</td></tr>' for s in sessions)
     tools = "".join(f"<span>{e(t)}</span>" for t in c["tools"])
     middle = ("".join(session_html(s) for s in sessions) if short
-              else f'<table class="syl"><tr><th>#</th><th>Title</th><th>When</th><th>Outcome</th></tr>{rows}</table>')
+              else f'<table class="syl{" long" if len(sessions) > 8 else ""}"><tr><th>#</th><th>Title</th><th>When</th><th>Outcome</th></tr>{rows}</table>')
     pages.append(page(c, "Syllabus",
                       f'<div class="eyebrow">Syllabus</div><h2>{e(c["modules_title"])}</h2><p class="muted">{e(c["modules_intro"])}</p>'
                       f'{middle}<div class="eyebrow">Tools & packages</div><div class="tools">{tools}</div>', 3, total, "compact" if short else ""))
