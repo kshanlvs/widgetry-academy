@@ -62,6 +62,8 @@ test("an employer posts a job; it is reviewed, then goes live", async ({ page, e
   // At least one skill
   await page.fill("#skillOther", "Flutter");
   await page.click("#bAddSkill");
+  await page.click("#bSubmit");
+  await expect(page.locator("#err")).toContainText("accept the Terms");
   await page.check("#agree");
   await page.click("#bSubmit");
   await expect(page).toHaveURL(/employer\.html/);
@@ -108,6 +110,9 @@ test("a live job stays up while changes are reviewed; closed jobs can be reposte
   await page.click("#dGo");
   await expect(row).toContainText("Closed because you hired someone");
   await row.getByRole("button", { name: "Repost" }).click();
+  await page.click("#dGo");
+  await expect(page.locator("#dErr")).toContainText("accept the Terms");
+  await page.check("#dAgree");
   await page.click("#dGo");
   await expect(row).toContainText("In review");
   await row.getByRole("link", { name: "Post similar" }).click();

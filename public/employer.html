@@ -59,6 +59,7 @@
 <dialog id="dlg"><form method="dialog">
   <h2 style="font-size:20px" id="dTitle"></h2>
   <p class="muted" style="margin:0" id="dText"></p>
+  <label class="check" id="dAgreeRow" style="font-weight:600;align-items:flex-start" hidden><input type="checkbox" id="dAgree" style="margin-top:4px"> <span>The role is open again, and I accept the <a href="jobs-terms.html" target="_blank" rel="noopener">Terms and posting rules</a>.</span></label>
   <p class="err" id="dErr" hidden></p>
   <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" type="button" id="dGo"></button></div>
 </form></dialog>
@@ -140,14 +141,16 @@ function flash(t) { $("flash").textContent = t; $("flash").hidden = false; $("fl
 const ACTIONS = {
   fill: { title: "Mark as filled?", text: "Candidates can no longer apply. You can repost the job later.", go: "Mark as filled", run: p => api(p, { method: "PATCH", body: { status: "filled" }, auth: true }) },
   del: { title: "Delete this job?", text: "It is removed for good, with its view counts. If you've hired someone, mark it as filled instead.", go: "Delete job", danger: true, run: p => api(p, { method: "DELETE", auth: true }) },
-  repost: { title: "Post this job again?", text: "It goes to a quick review first, usually within 24 hours. You can edit it while you wait.", go: "Repost", run: p => api(p + "/repost", { method: "POST", auth: true }) },
+  repost: { title: "Post this job again?", text: "It goes to a quick review first, usually within 24 hours. You can edit it while you wait.", go: "Repost", agree: true, run: p => api(p + "/repost", { method: "POST", body: { agree: true }, auth: true }) },
   renew: { title: "Keep this job live?", text: "It stays up for 30 more days. No new review is needed.", go: "Renew for 30 days", run: p => api(p + "/renew", { method: "POST", auth: true }) },
 };
 function ask(kind, j) {
   if (!j) return; const a = ACTIONS[kind], go = $("dGo");
   $("dTitle").textContent = a.title; $("dText").textContent = `${j.title}, ${j.company.name}. ${a.text}`; $("dErr").hidden = true;
+  $("dAgreeRow").hidden = !a.agree; $("dAgree").checked = false;
   go.textContent = a.go; go.className = "btn" + (a.danger ? " danger" : ""); go.disabled = false;
   go.onclick = async () => {
+    if (a.agree && !$("dAgree").checked) { $("dErr").textContent = "Please tick the box to accept the Terms and posting rules."; $("dErr").hidden = false; $("dAgree").focus(); return; }
     go.disabled = true; $("dErr").hidden = true;
     try { const r = await a.run("/my/jobs/" + encodeURIComponent(j.id)); $("dlg").close(); flash(r.message); await load(); }
     catch (x) { $("dErr").textContent = x.message; $("dErr").hidden = false; go.disabled = false; }
