@@ -8,6 +8,10 @@ import { createApp } from "../src/app.js";
 import { pool } from "../src/db.js";
 import { migrate } from "../src/migrate.js";
 import { setSender } from "../src/notify.js";
+import { readFile } from "node:fs/promises";
+import { JOB_TERMS_VERSION } from "../src/routes/jobs.js";
+import { domainMatches } from "../src/workEmail.js";
+import { sendJobReminders, setJobMailer } from "../src/jobMail.js";
 import { createHmac } from "node:crypto";
 import { setPaymentServices, type Registration } from "../src/payments.js";
 import { setPlayApi, playAccountId, reportPendingExternal } from "../src/play.js";
@@ -248,7 +252,7 @@ test("admin verifies a candidate; candidate can delete everything", async () => 
 test("employers are rate limited", async () => {
   const tok = "dev:spammer:s@spam.test:S";
   let last = 0;
-  for (let i = 0; i < 6; i++) last = (await call("POST", "/jobs", goodJob({ title: "Flutter Dev " + i }), tok)).status;
+  for (let i = 0; i < 11; i++) last = (await call("POST", "/jobs", goodJob({ title: "Flutter Dev " + i }), tok)).status;
   assert.equal(last, 429);
 });
 
@@ -300,15 +304,151 @@ test("employers can edit, mark filled and delete only their own jobs", async () 
   assert.equal(g.body.form.title, "Flutter Engineer (Maps)");
   const e = await call("PUT", "/my/jobs/" + id, { ...g.body.form, title: "Senior Flutter Engineer (Maps)", agree: true }, own);
   assert.equal(e.status, 200);
-  assert.equal(e.body.status, "pending", "edits go back to review");
-  assert.equal((await call("GET", "/jobs/" + id)).status, 404, "not public while in review");
-  await call("PATCH", "/admin/jobs/" + id, { status: "approved" }, ADMIN);
+  assert.equal(e.body.status, "approved", "a live job stays live while changes are reviewed");
+  assert.equal((await call("GET", "/jobs/" + id)).body.title, "Flutter Engineer (Maps)", "unreviewed changes are not public");
   assert.equal((await call("PATCH", "/my/jobs/" + id, { status: "approved" }, own)).status, 400, "employer can't self-approve");
   assert.equal((await call("PATCH", "/my/jobs/" + id, { status: "filled" }, own)).body.status, "filled");
   assert.equal((await call("GET", "/jobs/" + id)).body.status, "filled");
   assert.equal((await call("PUT", "/my/jobs/" + id, { ...g.body.form, agree: true }, own)).status, 409);
   assert.equal((await call("DELETE", "/my/jobs/" + id, undefined, own)).status, 200);
   assert.equal((await call("GET", "/my/jobs/" + id, undefined, own)).status, 404);
+});
+
+test("job posts: emails, reviewed changes to live jobs, renew, repost, double submit, reminders", async () => {
+  const mails: { to: string; subject: string; text: string }[] = [];
+  let failNext = 0;
+  setJobMailer(async m => { if (failNext > 0) { failNext--; throw new Error("provider down"); } mails.push(m); });
+  const wait = () => new Promise(r => setTimeout(r, 120));
+  const got = (to: string, s: string) => mails.filter(m => m.to === to && m.subject.startsWith(s)).length;
+  const emp = "dev:mailemp:login@mail.test:Mail HR", BOSS = "kishantechdev@gmail.com";
+  const form = goodJob({ title: "Flutter Mail Dev", contactEmail: "hr@mail.test" });
+  const codeFor = (to: string) => mails.filter(m => m.to === to && /is your Widgetry Jobs code/.test(m.subject)).at(-1)?.subject.slice(0, 6) ?? "";
+  try {
+    // The work email is confirmed with a code before anything is posted; other mistakes are reported first
+    assert.equal((await call("POST", "/jobs", { ...form, title: "x" }, emp)).status, 400);
+    const need = await call("POST", "/jobs", form, emp);
+    assert.equal(need.status, 428); assert.equal(need.body.details.verifyEmail, "hr@mail.test");
+    assert.equal((await call("POST", "/my/email-code", { email: "HR@mail.test " }, emp)).body.sent, true);
+    const first = codeFor("hr@mail.test"); assert.match(first, /^\d{6}$/);
+    assert.ok((await call("POST", "/my/email-code", { email: "hr@mail.test" }, emp)).body.waitSeconds > 0);
+    assert.equal(mails.length, 1, "no second email within a minute");
+    const wrong = first === "111111" ? "222222" : "111111", check = (code: string, who = emp) => call("POST", "/my/email-code/check", { email: "hr@mail.test", code }, who);
+    assert.equal((await check("12ab")).status, 400);
+    assert.equal((await check(first, EMP2)).status, 400, "a code only works for the account that asked");
+    for (let i = 0; i < 5; i++) assert.equal((await check(wrong)).status, 400);
+    assert.equal((await check(first)).status, 400, "five wrong tries end the code");
+    await pool.query("UPDATE email_verifications SET sent_at = UTC_TIMESTAMP() - INTERVAL 2 MINUTE WHERE email = 'hr@mail.test'");
+    await call("POST", "/my/email-code", { email: "hr@mail.test" }, emp);
+    await pool.query("UPDATE email_verifications SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE email = 'hr@mail.test'");
+    assert.equal((await check(codeFor("hr@mail.test"))).status, 400, "codes expire");
+    await pool.query("UPDATE email_verifications SET sent_at = UTC_TIMESTAMP() - INTERVAL 2 MINUTE WHERE email = 'hr@mail.test'");
+    await call("POST", "/my/email-code", { email: "hr@mail.test" }, emp);
+    assert.equal((await check(codeFor("hr@mail.test"))).body.verified, true);
+    assert.equal((await call("POST", "/my/email-code", { email: "login@mail.test" }, emp)).body.verified, true, "the address they signed in with needs no code");
+    mails.length = 0;
+
+    // New job: the admin and the signed-in employer hear about it, even when the first try fails
+    failNext = 1;
+    const p = await call("POST", "/jobs", form, emp), id = p.body.id; await wait();
+    assert.equal(got(BOSS, "New job to review"), 1); assert.equal(got("login@mail.test", "We received your job"), 1);
+    assert.equal(got("hr@mail.test", ""), 0, "an unchecked contact address gets nothing");
+    // Nothing is posted without accepting the terms, and acceptance is on record
+    assert.equal((await call("POST", "/jobs", { ...form, agree: undefined }, emp)).status, 400);
+    const [acc] = await pool.query("SELECT t.uid, t.version FROM job_terms_acceptances t JOIN jobs j ON j.id = t.job_id WHERE j.public_id = ?", [id]);
+    assert.deepEqual((acc as any[]).map(x => [x.uid, x.version]), [["mailemp", JOB_TERMS_VERSION]]);
+    const page = await readFile(new URL("../../public/jobs-terms.html", import.meta.url), "utf8");
+    const shown = new Date(JOB_TERMS_VERSION + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+    assert.ok(page.includes(`Last updated: ${shown}`), "JOB_TERMS_VERSION matches the terms page");
+    // The same form again is the same job
+    assert.equal((await call("POST", "/jobs", form, emp)).body.id, id); await wait();
+    assert.equal(got(BOSS, "New job to review"), 1);
+
+    // The admin can only approve what they saw
+    const card = async (st = "pending") => (await call("GET", `/admin/jobs?status=${st}&q=Flutter%20Mail`, undefined, ADMIN)).body.items.find((x: any) => x.id === id);
+    const seen = await card();
+    assert.deepEqual(seen.emailCheck, { domain: "mail.test", verified: true, free: false, matchesWebsite: false });
+    await call("PUT", "/my/jobs/" + id, { ...form, description: form.description + " Now with a changed text." }, emp); await wait();
+    assert.equal(got(BOSS, "Job changed"), 1);
+    assert.equal((await call("PATCH", "/admin/jobs/" + id, { status: "approved", rev: seen.rev }, ADMIN)).status, 409);
+    assert.equal((await call("PATCH", "/admin/jobs/" + id, { status: "approved", rev: (await card()).rev }, ADMIN)).status, 200); await wait();
+    assert.equal(got("hr@mail.test", "Your job is live"), 1);
+
+    // Changes to a live job wait for review; refused, then approved
+    const live = { ...form, title: "Flutter Mail Dev II", companyName: "Acme Apps", city: "Pune" };
+    await call("PUT", "/my/jobs/" + id, live, emp); await wait();
+    assert.equal(got(BOSS, "Changes to a live job"), 1);
+    assert.equal((await call("GET", "/jobs/" + id)).body.title, "Flutter Mail Dev");
+    assert.equal((await call("GET", "/my/jobs/" + id, undefined, emp)).body.form.title, "Flutter Mail Dev II", "the form shows the latest changes");
+    assert.ok((await call("GET", "/admin/stats", undefined, ADMIN)).body.pendingEdits >= 1);
+    let c = await card(); assert.equal(c.status, "approved"); assert.equal(c.edit.form.city, "Pune");
+    assert.equal((await call("POST", `/admin/jobs/${id}/edit`, { approve: true, rev: c.edit.rev }, emp)).status, 403);
+    assert.equal((await call("POST", `/admin/jobs/${id}/edit`, { approve: true, rev: "old" }, ADMIN)).status, 409);
+    assert.equal((await call("POST", `/admin/jobs/${id}/edit`, { approve: false, rev: c.edit.rev, reason: "Wrong city" }, ADMIN)).status, 200); await wait();
+    assert.equal(got("hr@mail.test", "Your changes weren't approved"), 1);
+    const mine = async () => (await call("GET", "/my/jobs", undefined, emp)).body.items.find((x: any) => x.id === id);
+    assert.deepEqual((await mine()).edit, { status: "rejected", reason: "Wrong city" });
+    await call("PUT", "/my/jobs/" + id, live, emp);
+    c = await card();
+    assert.equal((await call("POST", `/admin/jobs/${id}/edit`, { approve: true, rev: c.edit.rev }, ADMIN)).status, 200); await wait();
+    const pub = (await call("GET", "/jobs/" + id)).body;
+    assert.equal(pub.title, "Flutter Mail Dev II"); assert.equal(pub.city, "Pune");
+    assert.equal((await mine()).edit, null); assert.equal(got("hr@mail.test", "Your changes are live"), 1);
+
+    // The public badge: only for a confirmed address on the company website's own domain, and never by typing a company's name
+    assert.equal(pub.company.emailDomain, null);
+    await pool.query("UPDATE companies SET verified = 1 WHERE name = 'Acme Apps'");
+    assert.equal((await call("GET", "/jobs/" + id)).body.company.verified, false, "someone else's verified name gives no badge");
+    await pool.query("UPDATE companies SET verified = 0 WHERE name = 'Acme Apps'");
+    await call("PUT", "/my/jobs/" + id, { ...live, companyName: "Mail Test Co", companyWebsite: "https://www.mail.test/careers" }, emp);
+    c = await card(); await call("POST", `/admin/jobs/${id}/edit`, { approve: true, rev: c.edit.rev }, ADMIN);
+    assert.equal((await call("GET", "/jobs/" + id)).body.company.emailDomain, "mail.test");
+    assert.ok(domainMatches("a@acme.com", "https://careers.acme.com") && domainMatches("a@hr.acme.com", "https://acme.com"));
+    assert.ok(!domainMatches("a@notacme.com", "https://acme.com") && !domainMatches("a@gmail.com", "https://gmail.com") && !domainMatches("a@acme.com", null));
+
+    // Renew: only in the last week, and only once per tap
+    assert.equal((await call("POST", `/my/jobs/${id}/renew`, undefined, emp)).status, 409);
+    await pool.query("UPDATE jobs SET expires_at = UTC_TIMESTAMP() + INTERVAL 2 DAY WHERE public_id = ?", [id]);
+    delete process.env.CLASS_REMINDERS; await sendJobReminders();
+    assert.equal(got("hr@mail.test", "Your job closes on"), 0, "off unless switched on (staging)");
+    process.env.CLASS_REMINDERS = "1"; await sendJobReminders(); await sendJobReminders();
+    assert.equal(got("hr@mail.test", "Your job closes on"), 1, "one reminder, even after a restart");
+    assert.equal((await mine()).canRenew, true);
+    assert.equal((await call("POST", `/my/jobs/${id}/renew`, undefined, EMP2)).status, 404);
+    assert.equal((await call("POST", `/my/jobs/${id}/renew`, undefined, emp)).status, 200);
+    assert.equal((await call("POST", `/my/jobs/${id}/renew`, undefined, emp)).status, 409);
+    const days = (new Date((await call("GET", "/jobs/" + id)).body.expiresAt).getTime() - Date.now()) / 864e5;
+    assert.ok(days > 31 && days < 33, `about 32 days, got ${days}`);
+
+    // Expired: shown as expired straight away, reposted with one tap, reviewed again
+    await pool.query("UPDATE jobs SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE public_id = ?", [id]);
+    assert.equal((await mine()).status, "expired");
+    assert.equal((await call("POST", `/my/jobs/${id}/repost`, undefined, emp)).status, 400, "reposting needs the terms too");
+    assert.equal((await call("PUT", "/my/jobs/" + id, live, emp)).status, 409);
+    assert.equal((await call("POST", `/my/jobs/${id}/repost`, { agree: true }, emp)).body.status, "pending");
+    assert.equal((await call("POST", `/my/jobs/${id}/repost`, { agree: true }, emp)).status, 409);
+    assert.equal((await call("GET", "/jobs/" + id)).status, 404); await wait();
+    assert.equal(got(BOSS, "Job posted again"), 1);
+
+    // Waiting too long: one email to the admin
+    await pool.query("UPDATE jobs SET updated_at = NOW() - INTERVAL 21 HOUR WHERE public_id = ?", [id]);
+    await sendJobReminders(); await sendJobReminders();
+    assert.equal(mails.filter(m => m.to === BOSS && /still waiting for review/i.test(m.subject)).length, 1);
+    await call("PATCH", "/admin/jobs/" + id, { status: "approved" }, ADMIN);
+    assert.equal((await call("GET", "/jobs/" + id)).body.status, "open");
+
+    // Three reports hide the job and tell the admin once
+    for (const ip of ["7.1.1.1", "7.1.1.2", "7.1.1.3"]) await call("POST", `/jobs/${id}/report`, { reason: "fake" }, undefined, ip);
+    await wait(); assert.equal(got(BOSS, "Job hidden after 3 reports"), 1);
+
+    // Jobs the admin adds never email the company they are about
+    mails.length = 0;
+    const a = await call("POST", "/admin/jobs", goodJob({ title: "Imported Flutter Dev", contactEmail: "stranger@corp.test" }), ADMIN);
+    await call("PATCH", "/admin/jobs/" + a.body.id, { status: "rejected" }, ADMIN); await call("PATCH", "/admin/jobs/" + a.body.id, { status: "approved" }, ADMIN);
+    await pool.query("UPDATE jobs SET expires_at = UTC_TIMESTAMP() + INTERVAL 1 DAY WHERE public_id = ?", [a.body.id]);
+    await sendJobReminders(); await wait();
+    assert.equal(mails.filter(m => m.to === "stranger@corp.test").length, 0);
+    for (const x of [id, a.body.id]) await call("DELETE", "/admin/jobs/" + x, undefined, ADMIN);
+  } finally { setJobMailer(null); delete process.env.CLASS_REMINDERS; }
 });
 
 test("profile photo, resume settings and open-to-work toggle", async () => {

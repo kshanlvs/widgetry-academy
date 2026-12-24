@@ -12,7 +12,8 @@ blog entries in public/sitemap.xml. Commit the generated files; pushing to main 
 Front matter (between --- lines, one "key: value" per line):
     title, description, date (YYYY-MM-DD), updated (optional), tag, keywords (comma separated),
     seo_title (optional: the shorter title Google shows, up to ~60 characters; the page heading keeps "title"),
-    cta (jobs | resume | course | bloc | cleanarch), image (optional, path under public/)
+    cta (jobs | resume | course | bloc | cleanarch)
+Preview images for WhatsApp and LinkedIn: run blog-src/og.py first (see that file).
 FAQs: a "## Frequently asked questions" section whose questions are "### ..." headings becomes FAQ structured data.
 """
 import datetime as dt
@@ -110,7 +111,12 @@ def nice_date(d):
     return dt.date.fromisoformat(d).strftime("%-d %B %Y")
 
 
-def head(title, description, canonical, og_type="website", extra=""):
+def share_image(slug):
+    """The post's own preview image (made by og.py), or the site's general one."""
+    return f"{SITE}/blog/og/{slug}.jpg" if (OUT / "og" / f"{slug}.jpg").exists() else f"{SITE}/og-image.jpg"
+
+
+def head(title, description, canonical, og_type="website", extra="", image=f"{SITE}/og-image.jpg"):
     return f"""<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8">{REDIRECT}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
@@ -118,7 +124,7 @@ def head(title, description, canonical, og_type="website", extra=""):
 <link rel="canonical" href="{canonical}">
 <meta property="og:type" content="{og_type}"><meta property="og:site_name" content="Widgetry Academy">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(description)}">
-<meta property="og:url" content="{canonical}"><meta property="og:image" content="{SITE}/og-image.jpg">
+<meta property="og:url" content="{canonical}"><meta property="og:image" content="{image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="Widgetry blog" href="{SITE}/blog/feed.xml">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -157,7 +163,7 @@ def post_page(p, all_posts):
         "@context": "https://schema.org", "@type": "BlogPosting",
         "headline": p["title"], "description": p["description"], "mainEntityOfPage": url, "url": url,
         "datePublished": p["date"], "dateModified": p["updated"], "wordCount": words,
-        "keywords": p.get("keywords", ""), "inLanguage": "en-IN", "image": f"{SITE}/og-image.jpg",
+        "keywords": p.get("keywords", ""), "inLanguage": "en-IN", "image": share_image(p["slug"]),
         "author": {"@type": "Person", "name": AUTHOR["name"], "url": AUTHOR["url"]},
         "publisher": {"@type": "Organization", "name": "Widgetry Academy", "url": SITE, "logo": {"@type": "ImageObject", "url": f"{SITE}/logo-512.png", "width": 512, "height": 512}},
     }, {
@@ -173,7 +179,7 @@ def post_page(p, all_posts):
     toc_html = "".join(f'<li><a href="#{esc(i)}">{esc(n)}</a></li>' for i, n in toc)
     updated = f' · Updated {nice_date(p["updated"])}' if p["updated"] != p["date"] else ""
     return head(p["seo_title"] or f'{p["title"]} | Widgetry', p["description"], url, "article",
-                f'<meta property="article:published_time" content="{p["date"]}"><meta property="article:modified_time" content="{p["updated"]}">\n{ld_html}') + f"""
+                f'<meta property="article:published_time" content="{p["date"]}"><meta property="article:modified_time" content="{p["updated"]}">\n{ld_html}', image=share_image(p["slug"])) + f"""
 <main class="bwrap post">
   <p class="crumbs"><a href="../">Home</a> › <a href="./">Blog</a> › <span>{esc(p["tag"])}</span></p>
   <header class="phead">

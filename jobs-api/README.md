@@ -95,3 +95,7 @@ DB_PORT=3306 DB_PASSWORD=... ALLOW_DEV_AUTH=1 npm test
 Railway redeploys automatically on every push that touches `jobs-api/` (it builds from the `Dockerfile`; set Deploy → Healthcheck Path to `/api/health`). The server address used by the pages is in `public/jobs-api-url.js`.
 
 > Until the API is live the jobs pages show "Can't reach the jobs server"; the academy is unaffected.
+
+## Job post emails
+
+Uses `RESEND_API_KEY` and `MAIL_FROM`. `ADMIN_NOTIFY_EMAIL` is where review alerts go. The hourly reminders (a job closes in 3 days, a job has waited 20 hours) run only where `CLASS_REMINDERS=1` or `JOB_REMINDERS=1`, so staging doesn't send them.

@@ -15,6 +15,7 @@ Posts are Markdown files in `posts/`. To publish a new one:
    ---
    ```
 3. Write the post with `##` section headings. A `## Frequently asked questions` section with `###` questions becomes FAQ data for Google.
-4. Run `python3 blog-src/build.py` (needs `pip install markdown`), then commit and push to `main`.
+4. Run `python3 blog-src/og.py` to make the image WhatsApp and LinkedIn show for the post (needs Playwright).
+5. Run `python3 blog-src/build.py` (needs `pip install markdown`), then commit and push to `main`.
 
 The build writes the post page, the blog index, the RSS feed and the sitemap entries. Change `updated:` in the front matter when you revise a post.

@@ -64,7 +64,7 @@ export async function api(path, { method = "GET", body, auth: needAuth = false }
   try { r = await fetch(JOBS_API + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
   catch { throw Object.assign(new Error("Network problem. Check your connection and try again."), { status: 0 }); }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { status: r.status, issues: data.issues });
+  if (!r.ok) throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { status: r.status, issues: data.issues, details: data.details });
   return data;
 }
 
@@ -105,6 +105,15 @@ export function mountWho(el) {
   onUser(u => {
     el.innerHTML = u ? `<a href="pages/dashboard.html" style="font-weight:700">My courses</a> ${location.pathname.endsWith("my-profile.html") ? "" : `<a href="my-profile.html" class="hide-m" style="font-weight:700">My profile</a>`} <span class="hide-m">${esc(u.email || "")}</span> <button class="linkbtn" type="button">Sign out</button>` : "";
     const b = el.querySelector("button"); if (b) b.onclick = () => logOut();
+  });
+}
+
+/** The employer pages' version: who is signed in, and sign out. Remembers that this person uses the employer area. */
+export function mountEmployer(el) {
+  onUser(u => {
+    try { if (u) localStorage.setItem("wa_area", "employer"); } catch { /* storage is off */ }
+    el.innerHTML = u ? `<span class="hide-m">${esc(u.email || "")}</span> <button class="linkbtn" type="button">Sign out</button>` : "";
+    const b = el.querySelector("button"); if (b) b.onclick = async () => { await logOut(); if (!location.pathname.endsWith("/employer.html")) location.href = "employer.html"; };
   });
 }
 

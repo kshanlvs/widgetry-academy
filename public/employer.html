@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><script>(function(h){if(h==="widgetry-academy.web.app"||h==="widgetry-academy.firebaseapp.com"||h==="www.widgetryacademy.in"){location.replace("https://widgetryacademy.in"+location.pathname+location.search+location.hash)}})(location.hostname)</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employer login | Widgetry Jobs</title>
+<meta name="description" content="Log in to post Flutter, Android, iOS and React Native jobs on Widgetry Jobs and manage your listings.">
+<link rel="canonical" href="https://widgetryacademy.in/employer.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Widgetry Jobs"><meta property="og:title" content="Employer login | Widgetry Jobs">
+<meta property="og:url" content="https://widgetryacademy.in/employer.html"><meta property="og:image" content="https://widgetryacademy.in/og-image.jpg">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@600;700&display=swap">
+<link rel="stylesheet" href="jobs.css">
+</head><body>
+<nav class="jnav enav" aria-label="Employers"><div class="wrap">
+  <a class="brand" href="employer.html">Widgetry<span> Employers</span></a>
+  <div class="jlinks">
+    <a href="employer.html" aria-current="page">My jobs</a>
+    <a href="post-job.html">Post a job</a>
+    <a href="jobs-terms.html">Posting rules</a>
+    <a href="jobs.html">View job site</a>
+    <span class="who" id="who"></span>
+  </div>
+</div></nav>
+
+<main class="wrap">
+  <p class="muted" id="checking" role="status" style="padding-block:60px;text-align:center">Checking your account…</p>
+
+  <!-- Signed out -->
+  <section class="egate" id="gate" hidden>
+    <div>
+      <h1>Employer login</h1>
+      <p class="muted" style="font-size:18px;max-width:46ch">Post jobs for Flutter, Android, iOS and React Native developers, and manage them in one place. Posting is free.</p>
+      <ul class="eticks">
+        <li>See which jobs are live, in review or closed</li>
+        <li>See how many people viewed a job and pressed Apply</li>
+        <li>Edit, renew, close or delete a job any time</li>
+      </ul>
+    </div>
+    <div class="formcard">
+      <h2 style="font-size:20px">Log in or create an account</h2>
+      <button class="gbtn" type="button" id="bGoogle"></button>
+      <a class="btn" id="lLogin" href="pages/login.html?next=%2Femployer.html">Log in with email</a>
+      <a class="btn ghost" id="lSignup" href="pages/login.html?next=%2Femployer.html&amp;mode=signup">Create an employer account</a>
+      <p class="err" id="gErr" hidden></p>
+      <p class="muted small" style="margin:0">Posted a job before? Use the same email or Google account.</p>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dash" hidden>
+    <div class="ehead"><div><h1>My jobs</h1><p class="muted" id="hello" style="margin:6px 0 0;overflow-wrap:anywhere"></p></div><a class="btn" href="post-job.html">Post a new job</a></div>
+    <p class="okmsg" id="flash" role="status" hidden></p>
+    <div class="ekpis" id="kpis" hidden></div>
+    <div class="cattabs" id="tabs" role="group" aria-label="Filter jobs" hidden></div>
+    <div class="elist" id="list"><div class="skel"></div><div class="skel"></div></div>
+    <p class="muted small" id="note" hidden>Views and apply clicks are counted on the website only, since late December 2026. Applications go straight to your link or email, so check there for candidates.</p>
+  </section>
+</main>
+
+<dialog id="dlg"><form method="dialog">
+  <h2 style="font-size:20px" id="dTitle"></h2>
+  <p class="muted" style="margin:0" id="dText"></p>
+  <label class="check" id="dAgreeRow" style="font-weight:600;align-items:flex-start" hidden><input type="checkbox" id="dAgree" style="margin-top:4px"> <span>The role is open again, and I accept the <a href="jobs-terms.html" target="_blank" rel="noopener">Terms and posting rules</a>.</span></label>
+  <p class="err" id="dErr" hidden></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" type="button" id="dGo"></button></div>
+</form></dialog>
+
+<footer class="jfoot"><div class="wrap">
+  <span>© 2026 Widgetry Jobs · a part of <a href="./">Widgetry Academy</a> · Kolkata, India</span>
+  <nav><a href="jobs-terms.html">Posting rules & terms</a><a href="privacy.html">Privacy</a><a href="contact.html">Contact us</a></nav>
+</div></footer>
+
+<script type="module">
+import { $, esc, api, LABEL, salaryText, onUser, googleSignIn, GOOGLE_SVG, mountEmployer, timeAgo } from "./jobs.js";
+import { warnInApp } from "./js/inapp.js";
+mountEmployer($("who"));
+$("bGoogle").innerHTML = GOOGLE_SVG + "Continue with Google";
+warnInApp($("bGoogle"));
+$("bGoogle").onclick = async () => { $("gErr").hidden = true; try { await googleSignIn(); } catch { $("gErr").textContent = "Google sign-in didn't finish. Please try again, or log in with email."; $("gErr").hidden = false; } };
+
+const STATUS = { approved: ["ok", "Live"], pending: ["warn", "In review"], rejected: ["bad", "Needs changes"], filled: ["mute", "Filled"], expired: ["mute", "Expired"] };
+const TABS = [["all", "All", () => true], ["live", "Live", j => j.status === "approved"], ["review", "In review", j => j.status === "pending"], ["fix", "Needs changes", j => j.status === "rejected" || j.edit?.status === "rejected"], ["closed", "Closed", j => j.status === "filled" || j.status === "expired"]];
+const date = d => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+let jobs = [], tab = "all", uid = null;
+
+function line(j) {
+  if (j.status === "pending") return "We usually review jobs within 24 hours and email you when it's live.";
+  if (j.status === "rejected") return `<span style="color:var(--bad)"><b>What to change:</b> ${esc(j.rejectReason || "Please check the posting rules and add more detail.")}</span>`;
+  if (j.status === "filled") return "Closed because you hired someone. Repost it to hire again.";
+  if (j.status === "expired") return "It reached the end of its 30 days. Repost it if you're still hiring.";
+  if (j.edit?.status === "pending") return "Your changes are in review. The job is live as it was.";
+  if (j.edit?.status === "rejected") return `<span style="color:var(--bad)">Your changes weren't approved, so the job is live as it was. ${esc(j.edit.reason || "")}</span>`;
+  return "";
+}
+function card(j) {
+  const [cls, txt] = STATUS[j.status] || ["mute", j.status], id = esc(j.id), q = encodeURIComponent(j.id);
+  const closed = j.status === "filled" || j.status === "expired", live = j.status === "approved";
+  const act = (a, label, c = "ghost") => `<button class="btn ${c} small" type="button" data-act="${a}" data-id="${id}">${label}</button>`;
+  const what = [LABEL.type[j.type], j.city ? `${LABEL.mode[j.mode]}, ${j.city}` : LABEL.mode[j.mode], salaryText(j.salary)].filter(Boolean).map(s => `<span>${esc(s)}</span>`).join("");
+  return `<article class="ejob" data-job="${id}">
+    <div class="etop"><div style="min-width:0"><h2>${esc(j.title)}</h2><div class="ewhat"><span>${esc(j.company.name)}</span>${what}</div></div><span class="badge ${cls}">${txt}</span></div>
+    ${line(j) ? `<p class="eline">${line(j)}</p>` : ""}
+    <dl class="estats">
+      ${live || closed || j.stats?.views ? `<div><dt>Views</dt><dd>${(j.stats?.views ?? 0).toLocaleString("en-IN")}</dd></div>
+      <div><dt>Apply clicks</dt><dd>${(j.stats?.applies ?? 0).toLocaleString("en-IN")}</dd></div>` : ""}
+      <div><dt>${live ? "Live since" : "Posted"}</dt><dd>${live ? date(j.postedAt) : esc(timeAgo(j.postedAt))}</dd></div>
+      ${live && j.expiresAt ? `<div><dt>Closes</dt><dd>${date(j.expiresAt)}</dd></div>` : ""}
+    </dl>
+    <div class="eacts">
+      ${j.canRenew ? act("renew", "Renew for 30 days", "") : ""}${closed ? act("repost", "Repost", "") : ""}
+      ${closed ? "" : `<a class="btn ${j.status === "rejected" ? "" : "ghost"} small" href="post-job.html?edit=${q}">${j.status === "rejected" ? "Fix and resubmit" : "Edit"}</a>`}
+      ${live ? `<a class="btn ghost small" href="job.html?id=${q}" target="_blank" rel="noopener">View</a>` + act("fill", "Mark as filled") : ""}
+      <a class="btn ghost small" href="post-job.html?copy=${q}">Post similar</a>
+      ${act("del", "Delete", "danger")}
+    </div></article>`;
+}
+function draw() {
+  const has = jobs.length > 0, sum = k => jobs.reduce((a, j) => a + (j.stats?.[k] ?? 0), 0), n = f => jobs.filter(f).length;
+  for (const k of ["kpis", "tabs", "note"]) $(k).hidden = !has;
+  if (!has) {
+    $("list").innerHTML = `<div class="empty"><h2 style="font-size:20px;color:var(--ink)">You haven't posted a job yet</h2><p>It takes about 3 minutes and it's free. If you posted one before, log in with the account you used then.</p><a class="btn" href="post-job.html">Post your first job</a></div>`;
+    return;
+  }
+  $("kpis").innerHTML = [["Live", n(TABS[1][2])], ["In review", n(TABS[2][2])], ["Views", sum("views")], ["Apply clicks", sum("applies")]].map(([l, v]) => `<div><span>${l}</span><b>${v.toLocaleString("en-IN")}</b></div>`).join("");
+  if (tab !== "all" && !jobs.some(TABS.find(t => t[0] === tab)[2])) tab = "all";
+  $("tabs").innerHTML = TABS.filter(([k, , f]) => k === "all" || jobs.some(f)).map(([k, l, f]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${l} <span>${n(f)}</span></button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); $("tabs").querySelector(`[data-tab="${tab}"]`).focus(); });
+  $("list").innerHTML = jobs.filter(TABS.find(t => t[0] === tab)[2]).map(card).join("");
+  $("list").querySelectorAll("[data-act]").forEach(b => b.onclick = () => ask(b.dataset.act, jobs.find(j => j.id === b.dataset.id)));
+}
+async function load() {
+  const me = uid;
+  try { const r = await api("/my/jobs", { auth: true }); if (me !== uid) return; jobs = r.items; draw(); }
+  catch (x) {
+    if (me !== uid) return;
+    $("list").innerHTML = `<div class="empty"><h2 style="font-size:20px;color:var(--ink)">We couldn't load your jobs</h2><p>${esc(x.message)} Your jobs are safe.</p><button class="btn" type="button" id="bRetry">Try again</button></div>`;
+    $("bRetry").onclick = load;
+  }
+}
+function flash(t) { $("flash").textContent = t; $("flash").hidden = false; $("flash").scrollIntoView({ block: "nearest" }); }
+
+const ACTIONS = {
+  fill: { title: "Mark as filled?", text: "Candidates can no longer apply. You can repost the job later.", go: "Mark as filled", run: p => api(p, { method: "PATCH", body: { status: "filled" }, auth: true }) },
+  del: { title: "Delete this job?", text: "It is removed for good, with its view counts. If you've hired someone, mark it as filled instead.", go: "Delete job", danger: true, run: p => api(p, { method: "DELETE", auth: true }) },
+  repost: { title: "Post this job again?", text: "It goes to a quick review first, usually within 24 hours. You can edit it while you wait.", go: "Repost", agree: true, run: p => api(p + "/repost", { method: "POST", body: { agree: true }, auth: true }) },
+  renew: { title: "Keep this job live?", text: "It stays up for 30 more days. No new review is needed.", go: "Renew for 30 days", run: p => api(p + "/renew", { method: "POST", auth: true }) },
+};
+function ask(kind, j) {
+  if (!j) return; const a = ACTIONS[kind], go = $("dGo");
+  $("dTitle").textContent = a.title; $("dText").textContent = `${j.title}, ${j.company.name}. ${a.text}`; $("dErr").hidden = true;
+  $("dAgreeRow").hidden = !a.agree; $("dAgree").checked = false;
+  go.textContent = a.go; go.className = "btn" + (a.danger ? " danger" : ""); go.disabled = false;
+  go.onclick = async () => {
+    if (a.agree && !$("dAgree").checked) { $("dErr").textContent = "Please tick the box to accept the Terms and posting rules."; $("dErr").hidden = false; $("dAgree").focus(); return; }
+    go.disabled = true; $("dErr").hidden = true;
+    try { const r = await a.run("/my/jobs/" + encodeURIComponent(j.id)); $("dlg").close(); flash(r.message); await load(); }
+    catch (x) { $("dErr").textContent = x.message; $("dErr").hidden = false; go.disabled = false; }
+  };
+  $("dlg").showModal();
+}
+
+// A message from the job form after saving ("?done=posted")
+const DONE = { posted: "Job sent for review. We'll email you when it's live, usually within 24 hours.", saved: "Changes saved. They go to a quick review; a job that is already live stays up meanwhile." };
+const done = DONE[new URLSearchParams(location.search).get("done")];
+if (done) history.replaceState(null, "", "employer.html");
+onUser(u => {
+  $("checking").hidden = true; $("gate").hidden = !!u; $("dash").hidden = !u;
+  document.title = (u ? "My jobs" : "Employer login") + " | Widgetry Jobs";
+  if ((u?.uid ?? null) === uid) return;
+  uid = u?.uid ?? null; jobs = [];
+  if (!u) { $("dlg").open && $("dlg").close(); $("list").innerHTML = ""; return; }
+  $("hello").textContent = `Signed in as ${u.email || u.displayName || "your account"}`;
+  if (done) flash(done);
+  load();
+});
+</script>
+</body></html>

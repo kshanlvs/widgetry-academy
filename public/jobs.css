@@ -194,3 +194,38 @@ dialog form{padding:22px;display:grid;gap:14px}
 .toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:60;background:var(--deep);color:#fff;font-weight:700;padding:12px 18px;border-radius:12px;box-shadow:0 16px 40px -12px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
 .subcard{display:grid;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
 input:disabled{opacity:.5}
+@media (max-width:640px){.mine .it{align-items:flex-start}}
+
+/* Employer area: its own dark bar, so it never looks like the job seeker or student pages */
+.enav{background:var(--deep);border-color:var(--deep-line);backdrop-filter:none}
+.enav .brand{color:#fff}.enav .brand span{color:var(--accent-2)}
+.enav .navburger{background:transparent;border-color:var(--deep-line);color:#fff}
+@media (min-width:981px){.enav .jlinks a{color:var(--deep-muted)}.enav .jlinks a:hover,.enav .jlinks a[aria-current="page"]{color:#fff}.enav .who{color:var(--deep-muted)}.enav .linkbtn{color:#fff}}
+.egate{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,72px);align-items:center;padding-block:clamp(32px,7vw,88px)}
+.eticks{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px;font-weight:600}
+.eticks li{padding-left:30px;position:relative}
+.eticks li::before{content:"";position:absolute;left:4px;top:4px;width:8px;height:14px;border:solid var(--accent);border-width:0 3px 3px 0;transform:rotate(42deg)}
+@media (max-width:820px){.egate{grid-template-columns:1fr}}
+#dash{padding-block:32px 60px;display:grid;gap:18px;min-width:0}
+#dash>*{min-width:0}
+.ehead{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.ehead h1{font-size:clamp(26px,3.6vw,38px)}
+.ekpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.ekpis div{padding:16px 20px;display:grid;gap:2px}
+.ekpis div+div{border-left:1px solid var(--line)}
+.ekpis span{color:var(--muted);font-size:14px;font-weight:600}.ekpis b{font-size:28px;line-height:1.2}
+#tabs{padding:0}
+#tabs button[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+#tabs button[aria-pressed="true"] span{background:rgba(255,255,255,.16);color:#fff}
+.elist{display:grid;gap:14px}
+.ejob{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;min-width:0}
+.etop{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.etop .badge{flex:none}
+.ejob h2{font-family:var(--body);font-size:20px;letter-spacing:0;overflow-wrap:anywhere}
+.ewhat{display:flex;flex-wrap:wrap;gap:2px 16px;color:var(--muted);font-size:15px;margin-top:4px}
+.eline{margin:0;font-size:15px;overflow-wrap:anywhere}
+.estats{display:flex;flex-wrap:wrap;gap:10px 32px;margin:0}
+.estats dt{color:var(--muted);font-size:13px;font-weight:600}.estats dd{margin:0;font-weight:700}
+.eacts{display:flex;flex-wrap:wrap;gap:8px}
+.eacts .btn{min-height:42px}
+@media (max-width:620px){.ekpis{grid-template-columns:1fr 1fr}.ekpis div:nth-child(3){border-left:0}.ekpis div:nth-child(n+3){border-top:1px solid var(--line)}.ejob{padding:16px}.ehead .btn{width:100%}}

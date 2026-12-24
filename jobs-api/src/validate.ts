@@ -175,6 +175,7 @@ export const employerJobPatch = z.object({ status: z.enum(["filled"]) });
 export const adminJobPatch = z.object({
   status: z.enum(["pending", "approved", "rejected", "filled", "expired"]).optional(),
   rejectReason: optText(300),
+  rev: z.string().max(32).optional(),   // what the admin was looking at when approving
   featured: z.boolean().optional(),
   extendDays: z.coerce.number().int().min(1).max(90).optional(),
 });

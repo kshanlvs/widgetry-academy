@@ -10,21 +10,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@600;700&display=swap">
 <link rel="stylesheet" href="jobs.css">
 </head><body>
-<nav class="jnav"><div class="wrap">
-  <a class="brand" href="jobs.html">Widgetry<span> Jobs</span></a>
+<nav class="jnav enav" aria-label="Employers"><div class="wrap">
+  <a class="brand" href="employer.html">Widgetry<span> Employers</span></a>
   <div class="jlinks">
-    <a href="jobs.html">Jobs</a>
-    <a href="resume-builder.html">Free resume</a>
-    <a href="ats-checker.html">ATS checker</a>
-    <a href="mock-interview.html" class="hide-m">Mock interview</a><a href="exam.html" class="hide-m">Exam Center</a>
+    <a href="employer.html" id="navMine">My jobs</a>
     <a href="post-job.html" aria-current="page">Post a job</a>
-    <a href="talent.html" class="hide-m">Talent Network</a>
-    <a href="./" class="hide-m">Academy</a>
+    <a href="jobs-terms.html">Posting rules</a>
+    <a href="jobs.html">View job site</a>
     <span class="who" id="who"></span>
   </div>
 </div></nav>
 
-<header class="jhero"><div class="wrap">
+<header class="jhero" id="hero"><div class="wrap">
   <p class="eyebrow">For employers · free</p>
   <h1>Hire mobile developers <em>who can actually build.</em></h1>
   <p>Post a Flutter, Android, iOS or React Native job, internship or freelance project. We review every post, usually within 24 hours, so candidates trust what they see.</p>
@@ -39,15 +36,13 @@
     <p class="err" id="gErr" hidden></p>
   </section>
 
-  <section class="formcard" id="mineBox" hidden>
-    <h2 style="font-size:20px">Your posted jobs</h2>
-    <p class="muted small" style="margin:0">Edit a job any time (it goes back to a quick review), mark it filled when you've hired, or delete it.</p>
-    <div class="mine" id="mine"></div>
-  </section>
+  <div id="top" hidden><h1 id="h1" style="font-size:clamp(26px,3.6vw,38px)">Post a job</h1><p class="muted" id="sub" style="margin:6px 0 0">Free, and live after a quick review, usually within 24 hours.</p></div>
+  <div class="skel" id="loading" style="height:320px" hidden></div>
+  <div class="empty" id="loadBox" hidden><p id="loadErr"></p><a class="btn" href="employer.html">Go to My jobs</a></div>
 
   <!-- Form -->
   <form class="formcard" id="fJob" novalidate hidden>
-    <div class="editbar" id="editBar" hidden><span>Editing <b id="editTitle"></b></span><button class="btn ghost small" type="button" id="bCancelEdit">Cancel editing</button></div>
+    <div class="editbar" id="editBar" hidden><span>Editing <b id="editTitle"></b></span><a class="btn ghost small" href="employer.html">Cancel</a></div>
     <fieldset><legend>Company</legend>
       <div class="row2">
         <label>Company name<input id="companyName" maxlength="120" required placeholder="e.g. Bytewave Technologies"></label>
@@ -85,16 +80,24 @@
     <fieldset><legend>Your contact (private, only for our review team)</legend>
       <div class="row2">
         <label><span>Your name <span class="opt">(optional)</span></span><input id="contactName" maxlength="100" autocomplete="name"></label>
-        <label>Your work email<input id="contactEmail" type="email" maxlength="200" required autocomplete="email"></label>
+        <label><span>Your work email <span class="hint">(we may send a code to confirm it; use your company address if you have one)</span></span><input id="contactEmail" type="email" maxlength="200" required autocomplete="email"></label>
       </div>
     </fieldset>
-    <label class="check" style="font-weight:600"><input type="checkbox" id="agree" required> <span>This is a genuine role, candidates will never be asked to pay, and I accept the <a href="jobs-terms.html" target="_blank">posting rules</a>.</span></label>
+    <label class="check" style="font-weight:600"><input type="checkbox" id="agree" required> <span>I accept the <a href="jobs-terms.html" target="_blank" rel="noopener">Terms and posting rules</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. This is a genuine role, and candidates will never be asked to pay.</span></label>
     <p class="err" id="err" hidden></p>
-    <p class="okmsg" id="ok" hidden></p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="bSubmit" type="submit">Submit for review</button><span class="muted small">Free · goes live after a quick review · listed for 30 days</span></div>
   </form>
 
 </main>
+
+<dialog id="codeDlg" aria-labelledby="cTitle"><form id="codeForm" novalidate>
+  <h2 style="font-size:20px" id="cTitle">Check your email</h2>
+  <p class="muted" style="margin:0;overflow-wrap:anywhere">We sent a 6-digit code to <b id="cEmail" style="color:var(--ink)"></b>. It works for 10 minutes. Look in Spam too.</p>
+  <label>Code<input id="cCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="font-size:24px;letter-spacing:.3em"></label>
+  <p class="err" id="cErr" role="alert" hidden></p>
+  <button class="btn" id="cGo" type="submit">Confirm and submit</button>
+  <div style="display:flex;gap:10px 20px;flex-wrap:wrap"><button class="linkbtn" type="button" id="cAgain">Send a new code</button><button class="linkbtn" type="button" id="cOther">Use a different email</button></div>
+</form></dialog>
 
 <footer class="jfoot"><div class="wrap">
   <span>© 2026 Widgetry Jobs · a part of <a href="./">Widgetry Academy</a> · Kolkata, India</span>
@@ -102,9 +105,9 @@
 </div></footer>
 
 <script type="module">
-import { $, esc, api, LABEL, onUser, googleSignIn, loginLink, GOOGLE_SVG, mountWho, timeAgo, toast, getCategories } from "./jobs.js";
+import { $, esc, api, LABEL, onUser, googleSignIn, loginLink, GOOGLE_SVG, mountEmployer, toast, getCategories } from "./jobs.js";
 let editingId = null;
-mountWho($("who"));
+mountEmployer($("who"));
 $("bGoogle").innerHTML = GOOGLE_SVG + "Continue with Google";
 $("lLogin").href = loginLink();
 const fill = (el, obj) => { for (const [v, t] of Object.entries(obj)) el.add(new Option(t, v)); };
@@ -140,7 +143,7 @@ function setCategory(slug, resetSkills) {
   $("title").placeholder = `e.g. Junior ${c?.name || "Flutter"} Developer`;
   drawCats(); drawSkills();
 }
-getCategories().then(list => { cats = list; const want = new URLSearchParams(location.search).get("cat"); setCategory(cats.some(c => c.slug === want) ? want : category, !!want); });
+const catsReady = getCategories().then(list => { cats = list; const want = new URLSearchParams(location.search).get("cat"); setCategory(cats.some(c => c.slug === want) ? want : category, !!want); });
 const addOther = () => { const v = $("skillOther").value.trim(); if (v && skills.length < 15 && !skills.some(s => s.toLowerCase() === v.toLowerCase())) { skills.push(v); drawSkills(); } $("skillOther").value = ""; };
 $("bAddSkill").onclick = addOther;
 $("skillOther").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addOther(); } });
@@ -148,65 +151,101 @@ $("description").addEventListener("input", () => { $("descCount").textContent = 
 const cityState = () => { const remote = $("workMode").value === "remote"; $("city").required = !remote; };
 $("workMode").onchange = cityState; cityState();
 
-const STATUS = { pending: ["warn", "In review"], approved: ["ok", "Live"], rejected: ["bad", "Not approved"], filled: ["mute", "Filled"], expired: ["mute", "Expired"] };
-async function loadMine() {
-  try {
-    const r = await api("/my/jobs", { auth: true });
-    $("mineBox").hidden = !r.items.length;
-    $("mine").innerHTML = r.items.map(j => {
-      const [cls, txt] = STATUS[j.status] || ["mute", j.status];
-      return `<div class="it"><div style="min-width:0"><b>${esc(j.title)}</b><div class="muted small">${esc(j.company.name)} · submitted ${timeAgo(j.postedAt)}${j.rejectReason ? ` · <span style="color:var(--bad)">${esc(j.rejectReason)}</span>` : ""}</div></div>
-        <div class="acts"><span class="badge ${cls}">${txt}</span>${j.status === "approved" ? `<a class="small" href="job.html?id=${encodeURIComponent(j.id)}">View</a>` : ""}
-          ${j.status === "filled" || j.status === "expired" ? "" : `<button class="btn ghost small" type="button" data-edit="${esc(j.id)}">Edit</button>`}
-          ${j.status === "approved" ? `<button class="btn ghost small" type="button" data-fill="${esc(j.id)}">Mark filled</button>` : ""}
-          <button class="btn danger small" type="button" data-del="${esc(j.id)}" data-t="${esc(j.title)}">Delete</button></div></div>`;
-    }).join("");
-    $("mine").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
-    $("mine").querySelectorAll("[data-fill]").forEach(b => b.onclick = async () => {
-      if (!confirm("Mark this job as filled? Candidates will no longer be able to apply.")) return;
-      try { const r = await api("/my/jobs/" + encodeURIComponent(b.dataset.fill), { method: "PATCH", body: { status: "filled" }, auth: true }); toast(r.message); loadMine(); }
-      catch (x) { toast(x.message); }
-    });
-    $("mine").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-      if (!confirm(`Delete "${b.dataset.t}"? This removes it permanently.`)) return;
-      try { await api("/my/jobs/" + encodeURIComponent(b.dataset.del), { method: "DELETE", auth: true }); if (editingId === b.dataset.del) stopEdit(); toast("Job deleted"); loadMine(); }
-      catch (x) { toast(x.message); }
-    });
-  } catch { /* list is optional */ }
-}
-
 const FIELDS = ["companyName", "companyWebsite", "title", "jobType", "workMode", "level", "city", "salaryMin", "salaryMax", "salaryPeriod", "description", "applyUrl", "applyEmail", "contactName", "contactEmail"];
-async function startEdit(id) {
+/** Fills the form from one of the employer's own jobs: to edit it, or as the start of a similar one. */
+async function openJob(id, copy) {
+  $("fJob").hidden = true; $("loading").hidden = false;
   try {
     const r = await api("/my/jobs/" + encodeURIComponent(id), { auth: true });
+    if (!copy && (r.status === "filled" || r.status === "expired")) throw new Error("This job is closed. Repost it from My jobs first.");
     for (const k of FIELDS) $(k).value = r.form[k] ?? "";
     if (!r.form.salaryPeriod) $("salaryPeriod").value = "month";
+    await catsReady;
     setCategory(r.form.category || "flutter", false);
     skills = r.form.skills?.length ? r.form.skills : (DEFAULT_SKILLS[category] || []); drawSkills(); cityState();
     $("descCount").textContent = $("description").value.length + " / 8000";
-    editingId = id; $("editTitle").textContent = r.form.title; $("editBar").hidden = false;
-    $("bSubmit").textContent = "Save changes"; $("agree").checked = false; $("err").hidden = true; $("ok").hidden = true;
-    $("fJob").scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (x) { toast(x.message); }
+    if (!copy) {
+      editingId = id; $("editTitle").textContent = r.form.title; $("editBar").hidden = false; $("bSubmit").textContent = "Save changes";
+      $("h1").textContent = "Edit job"; document.title = "Edit job | Widgetry Jobs";
+      $("sub").textContent = r.status === "approved" ? "Your job stays live as it is while we check the changes." : "We review the job again after you save.";
+    }
+    $("fJob").hidden = false;
+  } catch (x) {
+    $("loadErr").textContent = x.message; $("loadBox").hidden = false;
+  } finally { $("loading").hidden = true; }
 }
-function stopEdit() {
-  editingId = null; $("editBar").hidden = true; $("bSubmit").textContent = "Submit for review";
-  for (const id of ["title", "description", "salaryMin", "salaryMax", "applyUrl", "applyEmail"]) $(id).value = "";
-  $("agree").checked = false; $("descCount").textContent = "0 / 8000";
-}
-$("bCancelEdit").onclick = stopEdit;
 
+// A new job that isn't sent yet is kept on this device, so a refresh or a lost connection doesn't lose it
+const DRAFT = "wj_job_draft";
+let draftUid = null, draftT;
+function saveDraft() {
+  clearTimeout(draftT);
+  if (editingId || !draftUid || sent) return;
+  try {
+    if (!$("title").value.trim() && !$("description").value.trim()) return localStorage.removeItem(DRAFT);
+    localStorage.setItem(DRAFT, JSON.stringify({ uid: draftUid, category, skills, form: Object.fromEntries(FIELDS.map(k => [k, $(k).value])) }));
+  } catch { /* storage is off: the form still works */ }
+}
+function clearDraft() { clearTimeout(draftT); try { localStorage.removeItem(DRAFT); } catch { /* same */ } }
+function restoreDraft(uid) {
+  if (draftUid === uid) return; draftUid = uid;
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT) || "null");
+    if (!d || d.uid !== uid || $("title").value || $("description").value) return;
+    for (const k of FIELDS) if (d.form[k]) $(k).value = d.form[k];
+    setCategory(d.category || category, false); skills = d.skills || skills; drawSkills(); cityState();
+    $("descCount").textContent = $("description").value.length + " / 8000";
+    toast("We kept the job you were writing");
+  } catch { /* unreadable draft: start fresh */ }
+}
+$("fJob").addEventListener("input", () => { clearTimeout(draftT); draftT = setTimeout(saveDraft, 400); });
+
+// "?edit=" and "?copy=" come from My jobs
+const args = new URLSearchParams(location.search), target = args.get("edit") || args.get("copy");
+let openedFor = null;
+function openFor(uid) {
+  if (openedFor === uid) return; openedFor = uid;
+  if (target) openJob(target, !args.get("edit")); else $("fJob").hidden = false;
+}
 onUser(u => {
-  $("gate").hidden = !!u; $("fJob").hidden = !u;
-  if (u) { if (!$("contactEmail").value) $("contactEmail").value = u.email || ""; if (!$("contactName").value) $("contactName").value = u.displayName || ""; loadMine(); }
-  else $("mineBox").hidden = true;
+  $("gate").hidden = !!u; $("hero").hidden = !!u; $("top").hidden = !u;
+  if (u) { if (!target) restoreDraft(u.uid); if (!$("contactEmail").value) $("contactEmail").value = u.email || ""; if (!$("contactName").value) $("contactName").value = u.displayName || ""; openFor(u.uid); }
+  else { $("fJob").hidden = true; $("loadBox").hidden = true; openedFor = null; }
 });
 $("bGoogle").onclick = async () => { $("gErr").hidden = true; try { await googleSignIn(); } catch (e) { $("gErr").textContent = e.message; $("gErr").hidden = false; } };
 
+/** Sends a code to the work email and waits until it is confirmed. Resolves false if the employer closes it. */
+let waitT;
+async function confirmEmail(email) {
+  const again = $("cAgain"), fail = x => { $("cErr").textContent = x.message; $("cErr").hidden = false; };
+  const send = async () => {
+    const r = await api("/my/email-code", { method: "POST", body: { email }, auth: true });
+    let s = r.waitSeconds || 0; clearInterval(waitT);
+    const tick = () => { again.disabled = s > 0; again.textContent = s > 0 ? `Send a new code in ${s}s` : "Send a new code"; if (s-- <= 0) clearInterval(waitT); };
+    tick(); waitT = setInterval(tick, 1000);
+    return r;
+  };
+  if ((await send()).verified) return true;
+  $("cEmail").textContent = email; $("cCode").value = ""; $("cErr").hidden = true; $("codeDlg").showModal(); $("cCode").focus();
+  return new Promise(done => {
+    let ok = false;
+    $("codeDlg").onclose = () => { clearInterval(waitT); done(ok); };
+    $("cOther").onclick = () => { $("codeDlg").close(); setTimeout(() => { $("contactEmail").focus(); $("contactEmail").select(); }); };
+    again.onclick = async () => { $("cErr").hidden = true; again.disabled = true; try { await send(); $("cCode").value = ""; $("cCode").focus(); } catch (x) { again.disabled = false; fail(x); } };
+    $("codeForm").onsubmit = async e => {
+      e.preventDefault(); $("cErr").hidden = true; $("cGo").disabled = true;
+      try { await api("/my/email-code/check", { method: "POST", body: { email, code: $("cCode").value.replace(/\s/g, "") }, auth: true }); ok = true; $("codeDlg").close(); }
+      catch (x) { fail(x.issues?.[0] ? { message: x.issues[0].message } : x); $("cCode").select(); }
+      finally { $("cGo").disabled = false; }
+    };
+  });
+}
+
+let sent = false;
 const num = id => { const v = $(id).value.trim(); return v === "" ? null : Number(v); };
 $("fJob").addEventListener("submit", async e => {
-  e.preventDefault(); $("err").hidden = true; $("ok").hidden = true;
-  if (!$("agree").checked) { $("err").textContent = "Please confirm the posting rules."; $("err").hidden = false; return; }
+  e.preventDefault(); $("err").hidden = true;
+  if (!$("agree").checked) { $("err").textContent = "Please tick the box to accept the Terms and posting rules."; $("err").hidden = false; $("agree").focus(); return; }
   const body = {
     companyName: $("companyName").value, companyWebsite: $("companyWebsite").value, title: $("title").value,
     jobType: $("jobType").value, workMode: $("workMode").value, level: $("level").value, city: $("city").value,
@@ -216,16 +255,21 @@ $("fJob").addEventListener("submit", async e => {
   };
   const b = $("bSubmit"), wasEdit = !!editingId; b.disabled = true; b.textContent = wasEdit ? "Saving…" : "Submitting…";
   try {
-    const r = wasEdit ? await api("/my/jobs/" + encodeURIComponent(editingId), { method: "PUT", body, auth: true })
-                      : await api("/jobs", { method: "POST", body, auth: true });
-    stopEdit();
-    $("ok").textContent = r.message; $("ok").hidden = false;
-    toast(wasEdit ? "Changes sent for review" : "Job submitted for review"); loadMine();
-    $("ok").scrollIntoView({ behavior: "smooth", block: "center" });
+    const save = () => wasEdit ? api("/my/jobs/" + encodeURIComponent(editingId), { method: "PUT", body, auth: true }) : api("/jobs", { method: "POST", body, auth: true });
+    try { await save(); }
+    catch (x) {
+      // Everything else in the form is fine; only the work email needs confirming (once per address)
+      if (x.status !== 428) throw x;
+      if (!(await confirmEmail(x.details?.verifyEmail || body.contactEmail.trim().toLowerCase()))) throw new Error("Confirm your work email to submit the job. Nothing you typed is lost.");
+      await save();
+    }
+    if (!target) clearDraft();
+    sent = true;
+    location.href = "employer.html?done=" + (wasEdit ? "saved" : "posted");
   } catch (x) {
     const field = x.issues?.[0]?.field; if (field && $(field)) $(field).focus();
     $("err").textContent = x.message; $("err").hidden = false;
-  } finally { b.disabled = false; b.textContent = editingId ? "Save changes" : "Submit for review"; }
+  } finally { if (sent) return; b.disabled = false; b.textContent = editingId ? "Save changes" : "Submit for review"; }
 });
 </script>
 </body></html>
