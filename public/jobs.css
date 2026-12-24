@@ -194,3 +194,4 @@ dialog form{padding:22px;display:grid;gap:14px}
 .toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:60;background:var(--deep);color:#fff;font-weight:700;padding:12px 18px;border-radius:12px;box-shadow:0 16px 40px -12px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
 .subcard{display:grid;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
 input:disabled{opacity:.5}
+@media (max-width:640px){.mine .it{align-items:flex-start}}

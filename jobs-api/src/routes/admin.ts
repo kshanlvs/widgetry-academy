@@ -6,7 +6,8 @@ import { config } from "../config.js";
 import { HttpError, wrap } from "../errors.js";
 import { requireAdmin } from "../auth.js";
 import { jobInput, adminJobPatch, adminCandidatePatch, VERIFICATION } from "../validate.js";
-import { jobOut, skillsFor, createJob, updateJob } from "./jobs.js";
+import { jobOut, skillsFor, createJob, updateJob, editsFor, formRev, jobForm } from "./jobs.js";
+import { isEmployerJob, mailEmployer } from "../jobMail.js";
 import { candidateOut } from "./talent.js";
 import { categories, assertCategories } from "../categories.js";
 import { notifyTopic, notifyUser, SITE } from "../notify.js";
@@ -33,7 +34,7 @@ adminRouter.use(requireAdmin, (_req, res, next) => { res.set("Cache-Control", "p
 const expireOld = () => query("UPDATE jobs SET status = 'expired' WHERE status = 'approved' AND expires_at IS NOT NULL AND expires_at <= UTC_TIMESTAMP()");
 
 async function jobByPid(pid: string) {
-  const [r] = await query("SELECT id, public_id, title, status, expires_at, approved_at, posted_by_uid FROM jobs WHERE public_id = ?", [pid.slice(0, 12)]);
+  const [r] = await query("SELECT j.*, c.name AS company_name, c.website AS company_website FROM jobs j JOIN companies c ON c.id = j.company_id WHERE j.public_id = ?", [pid.slice(0, 12)]);
   if (!r) throw new HttpError(404, "Job not found.");
   return r;
 }
@@ -42,10 +43,12 @@ adminRouter.get("/stats", wrap(async (_req, res) => {
   await expireOld();
   const jobs = await query<{ status: string; n: number }>("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status");
   const [rep] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM job_reports WHERE status = 'open'");
+  const [ed] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM job_edits e JOIN jobs j ON j.id = e.job_id WHERE e.status = 'pending' AND j.status = 'approved'");
   const cands = await query<{ verification: string; n: number }>("SELECT verification, COUNT(*) AS n FROM candidates GROUP BY verification");
   res.json({
     jobs: Object.fromEntries(jobs.map(j => [j.status, Number(j.n)])),
     openReports: Number(rep?.n ?? 0),
+    pendingEdits: Number(ed?.n ?? 0),
     candidates: Object.fromEntries(cands.map(c => [c.verification, Number(c.n)])),
   });
 }));
@@ -61,16 +64,20 @@ adminRouter.get("/jobs", wrap(async (req, res) => {
   await expireOld();
   const f = listQ.parse(req.query);
   const where: string[] = [], params: unknown[] = [];
-  if (f.status !== "all") { where.push("j.status = ?"); params.push(f.status); }
+  // "In review" also lists live jobs whose employer has changes waiting
+  if (f.status === "pending") where.push("(j.status = 'pending' OR (j.status = 'approved' AND EXISTS (SELECT 1 FROM job_edits e WHERE e.job_id = j.id AND e.status = 'pending')))");
+  else if (f.status !== "all") { where.push("j.status = ?"); params.push(f.status); }
   if (f.category) { where.push("j.category = ?"); params.push(f.category); }
   if (f.q) { where.push("(j.title LIKE ? OR c.name LIKE ? OR j.contact_email LIKE ?)"); const l = `%${f.q.replace(/[\\%_]/g, m => "\\" + m)}%`; params.push(l, l, l); }
   const rows = await query(`SELECT j.*, c.name AS company_name, c.website AS company_website, c.verified AS company_verified,
       (SELECT COUNT(*) FROM job_reports r WHERE r.job_id = j.id AND r.status = 'open') AS open_reports
     FROM jobs j JOIN companies c ON c.id = j.company_id ${where.length ? "WHERE " + where.join(" AND ") : ""}
     ORDER BY j.created_at DESC LIMIT 50 OFFSET ?`, [...params, (f.page - 1) * 50]);
-  const sk = await skillsFor(rows.map(r => r.id));
+  const sk = await skillsFor(rows.map(r => r.id)), edits = await editsFor(rows.map(r => r.id));
+  const waiting = (r: any) => { const e = edits.get(r.id); return r.status === "approved" && e?.status === "pending" ? { form: e.form, rev: e.rev, submittedAt: e.submittedAt } : null; };
   res.json({ items: rows.map(r => ({
     ...jobOut(r, sk.get(r.id), true),
+    edit: waiting(r), rev: formRev(jobForm(r, sk.get(r.id) ?? [])),
     contact: { name: r.contact_name, email: r.contact_email }, postedByUid: r.posted_by_uid,
     rejectReason: r.reject_reason, createdAt: r.created_at, openReports: Number(r.open_reports),
     raw: { category: r.category, companyName: r.company_name, companyWebsite: r.company_website, title: r.title, jobType: r.job_type, workMode: r.work_mode,
@@ -132,6 +139,8 @@ adminRouter.put("/jobs/:id", wrap(async (req, res) => {
 adminRouter.patch("/jobs/:id", wrap(async (req, res) => {
   const job = await jobByPid(String(req.params.id));
   const p = adminJobPatch.parse(req.body);
+  if (p.status === "approved" && p.rev && p.rev !== formRev(jobForm(job, (await skillsFor([job.id])).get(job.id) ?? [])))
+    throw new HttpError(409, "The employer changed this job while you were looking at it. Refresh and check it again.");
   const sets: string[] = [], params: unknown[] = [];
   if (p.status) {
     sets.push("status = ?"); params.push(p.status);
@@ -156,13 +165,42 @@ adminRouter.patch("/jobs/:id", wrap(async (req, res) => {
   if (nowLive && (job.status !== "approved" || p.extendDays)) pingJob(job.public_id, "URL_UPDATED");
   else if (!nowLive && job.status === "approved") pingJob(job.public_id, "URL_DELETED");
   // Notifications: first time live goes to subscribers; the employer hears about approval or rejection
+  const about = { title: job.title, company: job.company_name, publicId: job.public_id };
   const employer = job.posted_by_uid && job.posted_by_uid !== req.user!.uid ? job.posted_by_uid : null;
   if (p.status === "approved" && job.status !== "approved") {
     if (!job.approved_at) void announceJobs([job.id]);
     void notifyUser(employer, { title: "Your job is live 🎉", body: `${job.title} is now on Widgetry Jobs.`, link: `${SITE}/job.html?id=${job.public_id}`, data: { type: "job", jobId: job.public_id } });
+    if (employer && isEmployerJob(employer)) void mailEmployer("live", job.contact_email, about);
   }
-  if (p.status === "rejected" && job.status !== "rejected")
+  if (p.status === "rejected" && job.status !== "rejected") {
+    if (employer && isEmployerJob(employer)) void mailEmployer("rejected", job.contact_email, about, p.rejectReason);
     void notifyUser(employer, { title: "Your job needs changes", body: p.rejectReason ? `${job.title}: ${p.rejectReason}` : `${job.title} wasn't approved. Open it to see why.`, link: `${SITE}/post-job.html`, data: { type: "myjobs" } });
+  }
+  res.json({ ok: true });
+}));
+
+// An employer's changes to a live job: approve them (they replace the live version) or refuse them (it stays as it is)
+const editDecision = z.object({ approve: z.boolean(), rev: z.string().max(32), reason: z.string().trim().max(300).optional() });
+adminRouter.post("/jobs/:id/edit", wrap(async (req, res) => {
+  const job = await jobByPid(String(req.params.id));
+  const d = editDecision.parse(req.body);
+  const e = (await editsFor([job.id])).get(job.id);
+  if (!e || e.status !== "pending") throw new HttpError(404, "There are no changes waiting for this job.");
+  if (e.rev !== d.rev) throw new HttpError(409, "The employer changed this again while you were looking at it. Refresh and check it again.");
+  const employer = isEmployerJob(job.posted_by_uid) ? job.posted_by_uid : null;
+  const about = { title: job.title, company: job.company_name, publicId: job.public_id };
+  if (d.approve) {
+    await updateJob(job.id, e.form);
+    // Only this version is cleared: changes sent a moment ago stay waiting
+    await query("DELETE FROM job_edits WHERE job_id = ? AND BINARY form = BINARY ?", [job.id, JSON.stringify(e.form)]);
+    if (job.status === "approved") pingJob(job.public_id, "URL_UPDATED");
+    if (employer) void mailEmployer("editLive", e.form.contactEmail, { ...about, title: e.form.title });
+    void notifyUser(employer, { title: "Your changes are live", body: e.form.title, link: `${SITE}/job.html?id=${job.public_id}`, data: { type: "job", jobId: job.public_id } });
+  } else {
+    await query("UPDATE job_edits SET status = 'rejected', reject_reason = ? WHERE job_id = ? AND BINARY form = BINARY ?", [d.reason || null, job.id, JSON.stringify(e.form)]);
+    if (employer) void mailEmployer("editRejected", job.contact_email, about, d.reason);
+    void notifyUser(employer, { title: "Your changes weren't approved", body: `${job.title} is still live as it was.${d.reason ? ` ${d.reason}` : ""}`, link: `${SITE}/post-job.html`, data: { type: "myjobs" } });
+  }
   res.json({ ok: true });
 }));
 

@@ -74,7 +74,7 @@ overviewRouter.get("/overview", wrap(async (req, res) => {
     query<any>("SELECT created_at FROM device_tokens WHERE created_at >= ?", [prevFrom]),
   ]);
   const [[todoJobs], [todoReports], [todoRefunds], [todoFeedback], [upcoming], [waiting]] = await Promise.all([
-    query<any>("SELECT COUNT(*) AS n FROM jobs WHERE status = 'pending'"),
+    query<any>("SELECT (SELECT COUNT(*) FROM jobs WHERE status = 'pending') + (SELECT COUNT(*) FROM job_edits e JOIN jobs j ON j.id = e.job_id WHERE e.status = 'pending' AND j.status = 'approved') AS n"),
     query<any>("SELECT COUNT(*) AS n FROM job_reports WHERE status = 'open'").catch(() => [{ n: 0 }]),
     query<any>("SELECT COUNT(*) AS n FROM mock_bookings WHERE status = 'refund_due'"),
     query<any>("SELECT COUNT(*) AS n FROM mock_bookings WHERE status = 'confirmed' AND starts_at < ?", [now]),
