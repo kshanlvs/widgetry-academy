@@ -7,6 +7,7 @@ import { HttpError, wrap } from "../errors.js";
 import { requireAdmin } from "../auth.js";
 import { jobInput, adminJobPatch, adminCandidatePatch, VERIFICATION } from "../validate.js";
 import { jobOut, skillsFor, createJob, updateJob, editsFor, formRev, jobForm } from "./jobs.js";
+import { emailCheck } from "../workEmail.js";
 import { isEmployerJob, mailEmployer } from "../jobMail.js";
 import { candidateOut } from "./talent.js";
 import { categories, assertCategories } from "../categories.js";
@@ -69,15 +70,16 @@ adminRouter.get("/jobs", wrap(async (req, res) => {
   else if (f.status !== "all") { where.push("j.status = ?"); params.push(f.status); }
   if (f.category) { where.push("j.category = ?"); params.push(f.category); }
   if (f.q) { where.push("(j.title LIKE ? OR c.name LIKE ? OR j.contact_email LIKE ?)"); const l = `%${f.q.replace(/[\\%_]/g, m => "\\" + m)}%`; params.push(l, l, l); }
-  const rows = await query(`SELECT j.*, c.name AS company_name, c.website AS company_website, c.verified AS company_verified,
+  const rows = await query(`SELECT j.*, c.name AS company_name, c.website AS company_website, c.verified AS company_verified, ev.verified_at AS email_verified_at,
       (SELECT COUNT(*) FROM job_reports r WHERE r.job_id = j.id AND r.status = 'open') AS open_reports
-    FROM jobs j JOIN companies c ON c.id = j.company_id ${where.length ? "WHERE " + where.join(" AND ") : ""}
+    FROM jobs j JOIN companies c ON c.id = j.company_id LEFT JOIN email_verifications ev ON ev.uid = j.posted_by_uid AND ev.email = j.contact_email ${where.length ? "WHERE " + where.join(" AND ") : ""}
     ORDER BY j.created_at DESC LIMIT 50 OFFSET ?`, [...params, (f.page - 1) * 50]);
   const sk = await skillsFor(rows.map(r => r.id)), edits = await editsFor(rows.map(r => r.id));
   const terms = new Map((rows.length ? await query("SELECT job_id, MAX(accepted_at) AS at FROM job_terms_acceptances WHERE job_id IN (?) GROUP BY job_id", [rows.map(r => r.id)]) : []).map(t => [t.job_id, t.at]));
   const waiting = (r: any) => { const e = edits.get(r.id); return r.status === "approved" && e?.status === "pending" ? { form: e.form, rev: e.rev, submittedAt: e.submittedAt } : null; };
   res.json({ items: rows.map(r => ({
     ...jobOut(r, sk.get(r.id), true),
+    emailCheck: isEmployerJob(r.posted_by_uid) ? emailCheck(r.contact_email, r.company_website, !!r.email_verified_at) : null,
     termsAcceptedAt: terms.get(r.id) ?? null, edit: waiting(r), rev: formRev(jobForm(r, sk.get(r.id) ?? [])),
     contact: { name: r.contact_name, email: r.contact_email }, postedByUid: r.posted_by_uid,
     rejectReason: r.reject_reason, createdAt: r.created_at, openReports: Number(r.open_reports),
@@ -191,7 +193,7 @@ adminRouter.post("/jobs/:id/edit", wrap(async (req, res) => {
   const employer = isEmployerJob(job.posted_by_uid) ? job.posted_by_uid : null;
   const about = { title: job.title, company: job.company_name, publicId: job.public_id };
   if (d.approve) {
-    await updateJob(job.id, e.form);
+    await updateJob(job.id, e.form, job.posted_by_uid);
     // Only this version is cleared: changes sent a moment ago stay waiting
     await query("DELETE FROM job_edits WHERE job_id = ? AND BINARY form = BINARY ?", [job.id, JSON.stringify(e.form)]);
     if (job.status === "approved") pingJob(job.public_id, "URL_UPDATED");

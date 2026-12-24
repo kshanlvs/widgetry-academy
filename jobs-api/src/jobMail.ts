@@ -10,6 +10,9 @@ let override: Mailer | null = null;
 /** Tests replace the mailer. */
 export function setJobMailer(m: Mailer | null) { override = m; }
 
+/** Can this server send job emails at all? */
+export const canMailJobs = () => !!override || canSendMail();
+
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const MY_JOBS = `${SITE}/employer.html`;
 const ADMIN_JOBS = `${SITE}/admin.html`;
@@ -43,6 +46,12 @@ export function mailAdmin(kind: "new" | "changed" | "edit" | "repost" | "reporte
 }
 
 // ---------- To the employer ----------
+
+export const mailCode = (to: string, code: string, minutes: number) => deliver({
+  to, subject: `${code} is your Widgetry Jobs code`,
+  text: ["Hello,", `Your code is ${code}`, `Enter it on the job form to confirm this is your work email. It works for ${minutes} minutes.`, "Didn't ask for this? You can ignore this email. Someone may have typed your address by mistake.", "Widgetry Jobs"].join("\n\n"),
+});
+
 
 const EMPLOYER = {
   received: (j: JobInfo) => ({ subject: `We received your job: ${j.title}`, body: ["Thanks for posting on Widgetry Jobs. We review every job, usually within 24 hours, and will email you when it's live.", `You can edit it any time: ${MY_JOBS}`] }),

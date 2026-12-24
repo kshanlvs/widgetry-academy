@@ -80,7 +80,7 @@
     <fieldset><legend>Your contact (private, only for our review team)</legend>
       <div class="row2">
         <label><span>Your name <span class="opt">(optional)</span></span><input id="contactName" maxlength="100" autocomplete="name"></label>
-        <label>Your work email<input id="contactEmail" type="email" maxlength="200" required autocomplete="email"></label>
+        <label><span>Your work email <span class="hint">(we may send a code to confirm it; use your company address if you have one)</span></span><input id="contactEmail" type="email" maxlength="200" required autocomplete="email"></label>
       </div>
     </fieldset>
     <label class="check" style="font-weight:600"><input type="checkbox" id="agree" required> <span>I accept the <a href="jobs-terms.html" target="_blank" rel="noopener">Terms and posting rules</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. This is a genuine role, and candidates will never be asked to pay.</span></label>
@@ -89,6 +89,15 @@
   </form>
 
 </main>
+
+<dialog id="codeDlg" aria-labelledby="cTitle"><form id="codeForm" novalidate>
+  <h2 style="font-size:20px" id="cTitle">Check your email</h2>
+  <p class="muted" style="margin:0;overflow-wrap:anywhere">We sent a 6-digit code to <b id="cEmail" style="color:var(--ink)"></b>. It works for 10 minutes. Look in Spam too.</p>
+  <label>Code<input id="cCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="font-size:24px;letter-spacing:.3em"></label>
+  <p class="err" id="cErr" role="alert" hidden></p>
+  <button class="btn" id="cGo" type="submit">Confirm and submit</button>
+  <div style="display:flex;gap:10px 20px;flex-wrap:wrap"><button class="linkbtn" type="button" id="cAgain">Send a new code</button><button class="linkbtn" type="button" id="cOther">Use a different email</button></div>
+</form></dialog>
 
 <footer class="jfoot"><div class="wrap">
   <span>© 2026 Widgetry Jobs · a part of <a href="./">Widgetry Academy</a> · Kolkata, India</span>
@@ -205,6 +214,33 @@ onUser(u => {
 });
 $("bGoogle").onclick = async () => { $("gErr").hidden = true; try { await googleSignIn(); } catch (e) { $("gErr").textContent = e.message; $("gErr").hidden = false; } };
 
+/** Sends a code to the work email and waits until it is confirmed. Resolves false if the employer closes it. */
+let waitT;
+async function confirmEmail(email) {
+  const again = $("cAgain"), fail = x => { $("cErr").textContent = x.message; $("cErr").hidden = false; };
+  const send = async () => {
+    const r = await api("/my/email-code", { method: "POST", body: { email }, auth: true });
+    let s = r.waitSeconds || 0; clearInterval(waitT);
+    const tick = () => { again.disabled = s > 0; again.textContent = s > 0 ? `Send a new code in ${s}s` : "Send a new code"; if (s-- <= 0) clearInterval(waitT); };
+    tick(); waitT = setInterval(tick, 1000);
+    return r;
+  };
+  if ((await send()).verified) return true;
+  $("cEmail").textContent = email; $("cCode").value = ""; $("cErr").hidden = true; $("codeDlg").showModal(); $("cCode").focus();
+  return new Promise(done => {
+    let ok = false;
+    $("codeDlg").onclose = () => { clearInterval(waitT); done(ok); };
+    $("cOther").onclick = () => { $("codeDlg").close(); setTimeout(() => { $("contactEmail").focus(); $("contactEmail").select(); }); };
+    again.onclick = async () => { $("cErr").hidden = true; again.disabled = true; try { await send(); $("cCode").value = ""; $("cCode").focus(); } catch (x) { again.disabled = false; fail(x); } };
+    $("codeForm").onsubmit = async e => {
+      e.preventDefault(); $("cErr").hidden = true; $("cGo").disabled = true;
+      try { await api("/my/email-code/check", { method: "POST", body: { email, code: $("cCode").value.replace(/\s/g, "") }, auth: true }); ok = true; $("codeDlg").close(); }
+      catch (x) { fail(x.issues?.[0] ? { message: x.issues[0].message } : x); $("cCode").select(); }
+      finally { $("cGo").disabled = false; }
+    };
+  });
+}
+
 let sent = false;
 const num = id => { const v = $(id).value.trim(); return v === "" ? null : Number(v); };
 $("fJob").addEventListener("submit", async e => {
@@ -219,8 +255,14 @@ $("fJob").addEventListener("submit", async e => {
   };
   const b = $("bSubmit"), wasEdit = !!editingId; b.disabled = true; b.textContent = wasEdit ? "Saving…" : "Submitting…";
   try {
-    wasEdit ? await api("/my/jobs/" + encodeURIComponent(editingId), { method: "PUT", body, auth: true })
-                      : await api("/jobs", { method: "POST", body, auth: true });
+    const save = () => wasEdit ? api("/my/jobs/" + encodeURIComponent(editingId), { method: "PUT", body, auth: true }) : api("/jobs", { method: "POST", body, auth: true });
+    try { await save(); }
+    catch (x) {
+      // Everything else in the form is fine; only the work email needs confirming (once per address)
+      if (x.status !== 428) throw x;
+      if (!(await confirmEmail(x.details?.verifyEmail || body.contactEmail.trim().toLowerCase()))) throw new Error("Confirm your work email to submit the job. Nothing you typed is lost.");
+      await save();
+    }
     if (!target) clearDraft();
     sent = true;
     location.href = "employer.html?done=" + (wasEdit ? "saved" : "posted");
