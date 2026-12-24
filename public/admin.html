@@ -1094,6 +1094,16 @@ function editBox(j) {
   return `<div class="pitch" style="white-space:normal" data-edit-box><b>Changes waiting for your approval</b> <span class="small">sent ${jdate(j.edit.submittedAt)}. The job stays live as it is until you decide.</span>${rows.join("") || '<div class="small">Nothing is different from the live job.</div>'}
     <div class="acts" style="margin-top:12px"><button class="btn" data-id="${j.id}" data-act="editok">Approve changes</button><button class="btn ghost" data-id="${j.id}" data-act="editno">Refuse changes</button></div></div>`;
 }
+/** Is this company real? What the email shows, and quick places to look. */
+function companyCheck(j) {
+  const e = j.emailCheck; if (!e) return "";
+  const [cls, text] = !e.verified ? ["p-refunded", "Email not confirmed. Check carefully."]
+    : e.matchesWebsite ? ["p-paid", `Email confirmed at the company's own domain (${esc(e.domain)})`]
+    : e.free ? ["p-unpaid", `Email confirmed, but it's a free address (${esc(e.domain)}). Check carefully.`]
+    : ["p-unpaid", `Email confirmed, but ${esc(e.domain)} isn't the company website's domain. Check carefully.`];
+  const q = encodeURIComponent(j.company.name), a = (h, t) => `<a href="${h}" target="_blank" rel="noopener">${t}</a>`;
+  return `<div class="meta" data-company-check><span class="pill ${cls}" style="white-space:normal">${text}</span><span>Look up: ${a("https://www.google.com/search?q=" + q, "Google")} · ${a("https://www.linkedin.com/search/results/companies/?keywords=" + q, "LinkedIn")} · ${a("https://www.google.com/maps/search/" + q, "Maps")}</span></div>`;
+}
 function jobCard(j) {
   const sal = j.salary ? `₹${(j.salary.min ?? "").toLocaleString("en-IN")}${j.salary.max != null ? "–" + j.salary.max.toLocaleString("en-IN") : "+"} / ${j.salary.period}` : "No salary given";
   const btn = (act, label, cls = "ghost") => `<button class="btn ${cls}" data-id="${j.id}" data-act="${act}">${label}</button>`;
@@ -1106,6 +1116,7 @@ function jobCard(j) {
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>${esc(j.title)} <span class="pill cat">${esc(catLabel(j.category))}</span></h3><span class="pill j-${esc(j.status)}">${esc(JS[j.status] || j.status)}</span></div>
     <div class="meta"><b style="color:var(--ink)">${esc(j.company.name)}</b>${safe(j.company.website) ? `<a href="${esc(j.company.website)}" target="_blank" rel="noopener">website</a>` : ""}<span>${JT[j.type]} · ${JM[j.mode]}${j.city ? " · " + esc(j.city) : ""} · ${JL[j.level]}</span><span>${esc(sal)}</span>${j.featured ? "<span>★ Featured</span>" : ""}${j.openReports ? `<span style="color:var(--bad)">⚑ ${j.openReports} report(s)</span>` : ""}</div>
     <div class="meta"><span>Contact: ${esc(j.contact.name || "")} <a href="mailto:${esc(j.contact.email)}">${esc(j.contact.email)}</a></span><span>Submitted ${jdate(j.createdAt)}</span>${j.termsAcceptedAt ? `<span>Terms accepted ${jdate(j.termsAcceptedAt)}</span>` : ""}${j.expiresAt ? `<span>Expires ${jdate(j.expiresAt)}</span>` : ""}</div>
+    ${companyCheck(j)}
     <div class="meta"><span>Apply: ${safe(j.apply.url) ? `<a href="${esc(j.apply.url)}" target="_blank" rel="noopener">${esc(j.apply.url)}</a>` : ""} ${j.apply.email ? esc(j.apply.email) : ""}</span></div>
     ${j.skills.length ? `<div class="tags">${j.skills.map(s => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
     ${j.rejectReason ? `<div class="small" style="color:var(--bad)">Rejected: ${esc(j.rejectReason)}</div>` : ""}

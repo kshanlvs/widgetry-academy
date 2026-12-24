@@ -64,7 +64,7 @@ export async function api(path, { method = "GET", body, auth: needAuth = false }
   try { r = await fetch(JOBS_API + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
   catch { throw Object.assign(new Error("Network problem. Check your connection and try again."), { status: 0 }); }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { status: r.status, issues: data.issues });
+  if (!r.ok) throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { status: r.status, issues: data.issues, details: data.details });
   return data;
 }
 

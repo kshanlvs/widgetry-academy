@@ -10,6 +10,7 @@ import { HttpError, wrap } from "../errors.js";
 import { optionalAuth, requireAuth } from "../auth.js";
 import { pingJob } from "../indexing.js";
 import { SITE } from "../notify.js";
+import { checkCode, domainMatches, emailDomain, requireVerified, sendCode } from "../workEmail.js";
 import { isEmployerJob, mailAdmin, mailEmployer, type JobInfo } from "../jobMail.js";
 import { categories, assertCategories } from "../categories.js";
 import { jobInput, employerJobPatch, jobSearch, reportInput, publicId, hashIp, ftQuery, COMMON_SKILLS, type JobInput } from "../validate.js";
@@ -28,12 +29,16 @@ async function hasFulltext() {
 const LIVE = "j.status = 'approved' AND (j.expires_at IS NULL OR j.expires_at > UTC_TIMESTAMP())";
 const likeEsc = (s: string) => s.replace(/[\\%_]/g, m => "\\" + m);
 
+/** The domain of a confirmed work email that belongs to the company's own website, or null. */
+export const provenDomain = (r: any): string | null => r.email_verified_at && domainMatches(r.contact_email, r.company_website) ? emailDomain(r.contact_email) : null;
+
 export function jobOut(r: any, skills: string[] = [], detail = false) {
   const out: any = {
     id: r.public_id,
     title: r.title,
     category: r.category ?? "flutter",
-    company: { name: r.company_name, website: r.company_website ?? null, verified: !!r.company_verified },
+    company: { name: r.company_name, website: r.company_website ?? null, // Companies are matched by name, so an employer who types a verified company's name must also prove its domain
+      verified: !!r.company_verified && (!isEmployerJob(r.posted_by_uid) || !!provenDomain(r)), emailDomain: provenDomain(r) },
     type: r.job_type, mode: r.work_mode, level: r.level, city: r.city ?? null,
     salary: r.salary_min != null || r.salary_max != null ? { min: r.salary_min, max: r.salary_max, period: r.salary_period } : null,
     skills, featured: !!r.featured,
@@ -55,21 +60,24 @@ export async function skillsFor(ids: number[]) {
   return map;
 }
 
-const SELECT_JOB = `SELECT j.*, c.name AS company_name, c.website AS company_website, c.verified AS company_verified
-  FROM jobs j JOIN companies c ON c.id = j.company_id`;
+const SELECT_JOB = `SELECT j.*, c.name AS company_name, c.website AS company_website, c.verified AS company_verified, ev.verified_at AS email_verified_at
+  FROM jobs j JOIN companies c ON c.id = j.company_id LEFT JOIN email_verifications ev ON ev.uid = j.posted_by_uid AND ev.email = j.contact_email`;
 
 /** Insert or update a company by name and return its id. */
-async function companyId(c: mysql.PoolConnection, name: string, website: string | null) {
+async function companyId(c: mysql.PoolConnection, name: string, website: string | null, uid: string | null) {
   const [res] = await c.query(
     "INSERT INTO companies (name, website) VALUES (?, ?) ON DUPLICATE KEY UPDATE website = COALESCE(website, VALUES(website)), id = LAST_INSERT_ID(id)",
     [name, website]);
-  return (res as mysql.ResultSetHeader).insertId;
+  const id = (res as mysql.ResultSetHeader).insertId;
+  // An employer can correct the website while every job under this name is their own; nobody can change another company's
+  if (website && uid) await c.query("UPDATE companies SET website = ? WHERE id = ? AND NOT (website <=> ?) AND NOT EXISTS (SELECT 1 FROM jobs WHERE company_id = ? AND NOT (posted_by_uid <=> ?))", [website, id, website, id, uid]);
+  return id;
 }
 
 /** Create a job (used by employers: pending, and by the admin: approved). */
 export async function createJob(j: JobInput, opts: { uid: string | null; approved: boolean }) {
   return tx(async c => {
-    const cid = await companyId(c, j.companyName, j.companyWebsite);
+    const cid = await companyId(c, j.companyName, j.companyWebsite, opts.uid);
     const pid = publicId();
     const [res] = await c.query(
       `INSERT INTO jobs (public_id, company_id, category, title, job_type, work_mode, level, city, salary_min, salary_max, salary_period,
@@ -88,9 +96,9 @@ export async function createJob(j: JobInput, opts: { uid: string | null; approve
 }
 
 /** Replace all editable fields of a job (admin edit). */
-export async function updateJob(jobId: number, j: JobInput) {
+export async function updateJob(jobId: number, j: JobInput, uid: string | null = null) {
   return tx(async c => {
-    const cid = await companyId(c, j.companyName, j.companyWebsite);
+    const cid = await companyId(c, j.companyName, j.companyWebsite, uid);
     await c.query(
       `UPDATE jobs SET company_id=?, category=?, title=?, job_type=?, work_mode=?, level=?, city=?, salary_min=?, salary_max=?, salary_period=?,
         description=?, apply_url=?, apply_email=?, contact_name=?, contact_email=? WHERE id=?`,
@@ -225,11 +233,30 @@ export async function editsFor(ids: number[]) {
   return map;
 }
 
+// ---------- Work email ----------
+
+const codeLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: byUser,
+  handler: (_req, res) => res.status(429).json({ error: "You've asked for several codes. Please try again in an hour." }) });
+const tryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 40, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: byUser,
+  handler: (_req, res) => res.status(429).json({ error: "Too many attempts. Please try again in an hour." }) });
+const workEmail = z.string().trim().toLowerCase().email("Enter a valid email address").max(200);
+
+jobsRouter.post("/my/email-code", requireAuth, codeLimiter, wrap(async (req, res) => {
+  const { email } = z.object({ email: workEmail }).parse(req.body);
+  res.json(await sendCode(req.user!, email));
+}));
+jobsRouter.post("/my/email-code/check", requireAuth, tryLimiter, wrap(async (req, res) => {
+  const { email, code } = z.object({ email: workEmail, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6 digits from the email") }).parse(req.body);
+  await checkCode(req.user!, email, code);
+  res.json({ verified: true });
+}));
+
 jobsRouter.post("/jobs", requireAuth, postLimiter, wrap(async (req, res) => {
   mustAccept(req.body);
   const j = jobInput.parse(req.body);
   await assertCategories([j.category]);
   const u = req.user!;
+  await requireVerified(u, j.contactEmail);
   // The same form sent twice (a retry on a slow network) is one job, not two
   const [same] = await query("SELECT j.public_id FROM jobs j JOIN companies c ON c.id = j.company_id WHERE j.posted_by_uid = ? AND j.status = 'pending' AND j.title = ? AND c.name = ? AND j.job_type = ? AND j.work_mode = ? AND j.city <=> ? AND j.description = ? AND j.created_at > NOW() - INTERVAL 10 MINUTE LIMIT 1",
     [u.uid, j.title, j.companyName, j.jobType, j.workMode, j.city, j.description]);
@@ -286,6 +313,7 @@ jobsRouter.put("/my/jobs/:id", requireAuth, editLimiter, wrap(async (req, res) =
   mustAccept(req.body);
   const j = jobInput.parse(req.body);
   await assertCategories([j.category]);
+  await requireVerified(req.user!, j.contactEmail);
   await recordAcceptance(r.id, req.user!.uid);
   if (r.status === "approved") {
     const { agree: _agree, ...form } = j;
@@ -294,7 +322,7 @@ jobsRouter.put("/my/jobs/:id", requireAuth, editLimiter, wrap(async (req, res) =
     void mailAdmin("edit", info(r), j.contactEmail);
     return;
   }
-  await updateJob(r.id, j);
+  await updateJob(r.id, j, req.user!.uid);
   await query("UPDATE jobs SET status = 'pending', reject_reason = NULL, updated_at = NOW() WHERE id = ?", [r.id]);
   await query("DELETE FROM job_edits WHERE job_id = ?", [r.id]);
   res.json({ ok: true, status: "pending", message: "Changes saved. Your job will be live after a quick review." });
@@ -322,7 +350,7 @@ jobsRouter.post("/my/jobs/:id/repost", requireAuth, postLimiter, wrap(async (req
   const [{ n }] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM jobs WHERE posted_by_uid = ? AND status = 'pending'", [u.uid]);
   if (Number(n) >= 10) throw new HttpError(429, "You already have 10 jobs waiting for review. Please wait for them to be reviewed.");
   const e = (await editsFor([r.id])).get(r.id);
-  if (e?.status === "pending") await updateJob(r.id, e.form);   // changes that were still waiting when it closed
+  if (e?.status === "pending") await updateJob(r.id, e.form, u.uid);   // changes that were still waiting when it closed
   await query("DELETE FROM job_edits WHERE job_id = ?", [r.id]);
   await query("UPDATE jobs SET status = 'pending', reject_reason = NULL, approved_at = NULL, expires_at = NULL, updated_at = NOW() WHERE id = ?", [r.id]);
   await recordAcceptance(r.id, u.uid);

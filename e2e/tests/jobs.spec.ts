@@ -158,3 +158,36 @@ test("employers have their own login; views and apply clicks are counted for the
   expect(errors).toEqual([]);
   await api("DELETE", `/my/jobs/${id}`, undefined, USERS.employer);
 });
+
+test("the job form asks for the emailed code, then submits by itself", async ({ page, errors }) => {
+  // The test server has no email, so the code steps are answered here
+  let confirmed = false;
+  const json = (r: any, status: number, body: unknown) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  await page.route("**/api/jobs", r => r.request().method() === "POST" && !confirmed ? json(r, 428, { error: "Confirm", details: { verifyEmail: "asha@e2e-code.example.com" } }) : r.continue());
+  await page.route("**/api/my/email-code", r => json(r, 200, { sent: true, waitSeconds: 60 }));
+  await page.route("**/api/my/email-code/check", r => {
+    if (r.request().postDataJSON().code !== "123456") return json(r, 400, { error: "That code isn't right. Check the email and try again." });
+    confirmed = true; return json(r, 200, { verified: true });
+  });
+  await signIn(page, USERS.employer);
+  await page.goto("/post-job.html");
+  await page.fill("#companyName", "E2E Code"); await page.fill("#title", "Flutter Code Dev");
+  await page.selectOption("#workMode", "remote");
+  await page.fill("#description", "Build and ship features for our Flutter app with Bloc and REST APIs, write tests and work with our design team every sprint.");
+  await page.fill("#applyUrl", "https://e2e-code.example.com/jobs/1"); await page.fill("#contactEmail", "asha@e2e-code.example.com");
+  await page.check("#agree"); await page.click("#bSubmit");
+  await expect(page.locator("#cEmail")).toHaveText("asha@e2e-code.example.com");
+  await expect(page.locator("#cAgain")).toBeDisabled();
+  await page.fill("#cCode", "000000"); await page.click("#cGo");
+  await expect(page.locator("#cErr")).toContainText("isn't right");
+  await page.click("#cOther");
+  await expect(page.locator("#err")).toContainText("Nothing you typed is lost");
+  await page.click("#bSubmit");
+  await page.fill("#cCode", "123 456"); await page.click("#cGo");
+  await expect(page).toHaveURL(/employer\.html/);
+  const row = page.locator(".ejob", { hasText: "Flutter Code Dev" });
+  await expect(row).toContainText("In review");
+  expect(errors.filter(e => !/428|400/.test(e))).toEqual([]);
+  await row.getByRole("button", { name: "Delete" }).click(); await page.click("#dGo");
+  await expect(row).toHaveCount(0);
+});

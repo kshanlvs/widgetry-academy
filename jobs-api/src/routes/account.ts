@@ -57,6 +57,7 @@ accountRouter.delete("/me", requireAuth, wrap(async (req, res) => {
   await query("DELETE FROM candidates WHERE uid = ?", [uid]);
   await query("DELETE FROM device_tokens WHERE uid = ?", [uid]);
   await query("DELETE FROM jobs WHERE posted_by_uid = ?", [uid]);
+  await query("DELETE FROM email_verifications WHERE uid = ?", [uid]);
   await query("UPDATE job_reports SET reporter_uid = NULL WHERE reporter_uid = ?", [uid]);
   const [{ n }] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM payments WHERE uid = ? AND status = 'paid'", [uid]);
   await query("DELETE FROM payments WHERE uid = ? AND status <> 'paid'", [uid]);
