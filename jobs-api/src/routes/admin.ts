@@ -174,7 +174,7 @@ adminRouter.patch("/jobs/:id", wrap(async (req, res) => {
   }
   if (p.status === "rejected" && job.status !== "rejected") {
     if (employer && isEmployerJob(employer)) void mailEmployer("rejected", job.contact_email, about, p.rejectReason);
-    void notifyUser(employer, { title: "Your job needs changes", body: p.rejectReason ? `${job.title}: ${p.rejectReason}` : `${job.title} wasn't approved. Open it to see why.`, link: `${SITE}/post-job.html`, data: { type: "myjobs" } });
+    void notifyUser(employer, { title: "Your job needs changes", body: p.rejectReason ? `${job.title}: ${p.rejectReason}` : `${job.title} wasn't approved. Open it to see why.`, link: `${SITE}/employer.html`, data: { type: "myjobs" } });
   }
   res.json({ ok: true });
 }));
@@ -199,7 +199,7 @@ adminRouter.post("/jobs/:id/edit", wrap(async (req, res) => {
   } else {
     await query("UPDATE job_edits SET status = 'rejected', reject_reason = ? WHERE job_id = ? AND BINARY form = BINARY ?", [d.reason || null, job.id, JSON.stringify(e.form)]);
     if (employer) void mailEmployer("editRejected", job.contact_email, about, d.reason);
-    void notifyUser(employer, { title: "Your changes weren't approved", body: `${job.title} is still live as it was.${d.reason ? ` ${d.reason}` : ""}`, link: `${SITE}/post-job.html`, data: { type: "myjobs" } });
+    void notifyUser(employer, { title: "Your changes weren't approved", body: `${job.title} is still live as it was.${d.reason ? ` ${d.reason}` : ""}`, link: `${SITE}/employer.html`, data: { type: "myjobs" } });
   }
   res.json({ ok: true });
 }));

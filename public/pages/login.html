@@ -212,6 +212,7 @@
     const friendly = e => MESSAGES[e?.code] || 'Something went wrong. Please try again.';
     const say = (text, ok = false) => { const m = $('msg'); m.textContent = text || ''; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.hidden = !text; };
 
+    function employerNext() { return /^\/(employer|post-job)(\.html)?($|[?#])/.test(NEXT); }
     let creating = false, busy = false, leaving = false;
     function setMode(c) {
       creating = c; say('');
@@ -220,7 +221,7 @@
       $('password').autocomplete = c ? 'new-password' : 'current-password';
       $('password').placeholder = c ? 'Choose a password' : 'Your password';
       $('submit').textContent = c ? 'Create account' : 'Log in';
-      $('title').textContent = c ? 'Create your account' : 'Welcome back';
+      $('title').textContent = employerNext() ? (c ? 'Create an employer account' : 'Employer login') : c ? 'Create your account' : 'Welcome back';
     }
     $('tabIn').onclick = () => setMode(false);
     $('tabUp').onclick = () => setMode(true);
@@ -234,6 +235,12 @@
     // Coming back to this page from the browser's memory: buttons work again
     window.addEventListener('pageshow', e => { if (e.persisted) { leaving = false; setBusy(false); if (auth.currentUser) go(); else ready(); } });
     $('showPw').onclick = () => { const show = $('password').type === 'password'; $('password').type = show ? 'text' : 'password'; $('showPw').textContent = show ? 'Hide' : 'Show'; $('showPw').setAttribute('aria-pressed', show); $('showPw').setAttribute('aria-label', show ? 'Hide password' : 'Show password'); };
+    // Employers come here from the employer area: same account, their own wording
+    if (employerNext()) {
+      document.title = 'Employer login | Widgetry Jobs';
+      $('subtitle').textContent = 'Post jobs and manage your listings on Widgetry Jobs.';
+      document.querySelector('.fine').textContent = 'Use the same account each time, so all your jobs stay together.';
+    }
     warnInApp($('google'));
 
     function setBusy(on) {

@@ -108,6 +108,15 @@ export function mountWho(el) {
   });
 }
 
+/** The employer pages' version: who is signed in, and sign out. Remembers that this person uses the employer area. */
+export function mountEmployer(el) {
+  onUser(u => {
+    try { if (u) localStorage.setItem("wa_area", "employer"); } catch { /* storage is off */ }
+    el.innerHTML = u ? `<span class="hide-m">${esc(u.email || "")}</span> <button class="linkbtn" type="button">Sign out</button>` : "";
+    const b = el.querySelector("button"); if (b) b.onclick = async () => { await logOut(); if (!location.pathname.endsWith("/employer.html")) location.href = "employer.html"; };
+  });
+}
+
 export function toast(msg) {
   let t = document.querySelector(".toast");
   if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }

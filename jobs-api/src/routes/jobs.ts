@@ -1,12 +1,13 @@
 // Public jobs board + employer submissions + reports
 import { createHash } from "node:crypto";
 import { Router } from "express";
+import { z } from "zod";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import type mysql from "mysql2/promise";
 import { exec, query, tx } from "../db.js";
 import { config } from "../config.js";
 import { HttpError, wrap } from "../errors.js";
-import { requireAuth } from "../auth.js";
+import { optionalAuth, requireAuth } from "../auth.js";
 import { pingJob } from "../indexing.js";
 import { SITE } from "../notify.js";
 import { isEmployerJob, mailAdmin, mailEmployer, type JobInfo } from "../jobMail.js";
@@ -239,12 +240,13 @@ jobsRouter.get("/my/jobs", requireAuth, wrap(async (req, res) => {
   const rows = await query(`${SELECT_JOB} WHERE j.posted_by_uid = ? ORDER BY j.created_at DESC LIMIT 100`, [req.user!.uid]);
   const ids = rows.map(r => r.id);
   const sk = await skillsFor(ids), edits = await editsFor(ids);
+  const stats = new Map((ids.length ? await query("SELECT job_id, SUM(views) AS v, SUM(applies) AS a FROM job_stats WHERE job_id IN (?) GROUP BY job_id", [ids]) : []).map(s => [s.job_id, { views: Number(s.v), applies: Number(s.a) }]));
   res.set("Cache-Control", "private, no-store");
   res.json({ items: rows.map(r => {
     if (r.status === "approved" && isPast(r.expires_at)) r.status = "expired";
     const e = r.status === "approved" ? edits.get(r.id) : undefined;
     return { ...jobOut(r, sk.get(r.id)), rejectReason: r.status === "rejected" ? r.reject_reason : null,
-      edit: e ? { status: e.status, reason: e.reason } : null, canRenew: canRenew(r) };
+      edit: e ? { status: e.status, reason: e.reason } : null, canRenew: canRenew(r), stats: stats.get(r.id) ?? { views: 0, applies: 0 } };
   }) });
 }));
 
@@ -329,6 +331,21 @@ jobsRouter.delete("/my/jobs/:id", requireAuth, wrap(async (req, res) => {
   await query("DELETE FROM jobs WHERE id = ?", [r.id]);
   if (r.status === "approved") pingJob(r.public_id, "URL_DELETED");
   res.json({ ok: true, message: "Job deleted." });
+}));
+
+// ---------- View and apply counts ----------
+
+const eventLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false, handler: (_req, res) => res.status(204).end() });
+jobsRouter.post("/jobs/:id/event", eventLimiter, optionalAuth, wrap(async (req, res) => {
+  const { kind } = z.object({ kind: z.enum(["view", "apply"]) }).parse(req.body);
+  const [job] = await query(`SELECT j.id, j.posted_by_uid FROM jobs j WHERE j.public_id = ? AND ${LIVE}`, [String(req.params.id).slice(0, 12)]);
+  const uid = req.user?.uid;
+  // The employer's own visits and the admin's don't count
+  if (job && !(uid && (uid === job.posted_by_uid || config.adminUids.includes(uid)))) {
+    const col = kind === "view" ? "views" : "applies";
+    await query(`INSERT INTO job_stats (job_id, day, ${col}) VALUES (?, UTC_DATE(), 1) ON DUPLICATE KEY UPDATE ${col} = ${col} + 1`, [job.id]);
+  }
+  res.status(204).end();
 }));
 
 // ---------- Reports ----------

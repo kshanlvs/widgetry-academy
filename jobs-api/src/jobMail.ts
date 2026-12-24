@@ -11,7 +11,7 @@ let override: Mailer | null = null;
 export function setJobMailer(m: Mailer | null) { override = m; }
 
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
-const MY_JOBS = `${SITE}/post-job.html`;
+const MY_JOBS = `${SITE}/employer.html`;
 const ADMIN_JOBS = `${SITE}/admin.html`;
 const REPLY_TO = () => process.env.ADMIN_NOTIFY_EMAIL || "kishantechdev@gmail.com";
 const day = (d: Date) => d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
