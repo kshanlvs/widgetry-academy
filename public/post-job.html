@@ -83,7 +83,7 @@
         <label>Your work email<input id="contactEmail" type="email" maxlength="200" required autocomplete="email"></label>
       </div>
     </fieldset>
-    <label class="check" style="font-weight:600"><input type="checkbox" id="agree" required> <span>This is a genuine role, candidates will never be asked to pay, and I accept the <a href="jobs-terms.html" target="_blank">posting rules</a>.</span></label>
+    <label class="check" style="font-weight:600"><input type="checkbox" id="agree" required> <span>I accept the <a href="jobs-terms.html" target="_blank" rel="noopener">Terms and posting rules</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. This is a genuine role, and candidates will never be asked to pay.</span></label>
     <p class="err" id="err" hidden></p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="bSubmit" type="submit">Submit for review</button><span class="muted small">Free · goes live after a quick review · listed for 30 days</span></div>
   </form>
@@ -209,7 +209,7 @@ let sent = false;
 const num = id => { const v = $(id).value.trim(); return v === "" ? null : Number(v); };
 $("fJob").addEventListener("submit", async e => {
   e.preventDefault(); $("err").hidden = true;
-  if (!$("agree").checked) { $("err").textContent = "Please confirm the posting rules."; $("err").hidden = false; return; }
+  if (!$("agree").checked) { $("err").textContent = "Please tick the box to accept the Terms and posting rules."; $("err").hidden = false; $("agree").focus(); return; }
   const body = {
     companyName: $("companyName").value, companyWebsite: $("companyWebsite").value, title: $("title").value,
     jobType: $("jobType").value, workMode: $("workMode").value, level: $("level").value, city: $("city").value,

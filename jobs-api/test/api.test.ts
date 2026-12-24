@@ -8,6 +8,8 @@ import { createApp } from "../src/app.js";
 import { pool } from "../src/db.js";
 import { migrate } from "../src/migrate.js";
 import { setSender } from "../src/notify.js";
+import { readFile } from "node:fs/promises";
+import { JOB_TERMS_VERSION } from "../src/routes/jobs.js";
 import { sendJobReminders, setJobMailer } from "../src/jobMail.js";
 import { createHmac } from "node:crypto";
 import { setPaymentServices, type Registration } from "../src/payments.js";
@@ -325,6 +327,13 @@ test("job posts: emails, reviewed changes to live jobs, renew, repost, double su
     const p = await call("POST", "/jobs", form, emp), id = p.body.id; await wait();
     assert.equal(got(BOSS, "New job to review"), 1); assert.equal(got("login@mail.test", "We received your job"), 1);
     assert.equal(got("hr@mail.test", ""), 0, "an unchecked contact address gets nothing");
+    // Nothing is posted without accepting the terms, and acceptance is on record
+    assert.equal((await call("POST", "/jobs", { ...form, agree: undefined }, emp)).status, 400);
+    const [acc] = await pool.query("SELECT t.uid, t.version FROM job_terms_acceptances t JOIN jobs j ON j.id = t.job_id WHERE j.public_id = ?", [id]);
+    assert.deepEqual((acc as any[]).map(x => [x.uid, x.version]), [["mailemp", JOB_TERMS_VERSION]]);
+    const page = await readFile(new URL("../../public/jobs-terms.html", import.meta.url), "utf8");
+    const shown = new Date(JOB_TERMS_VERSION + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+    assert.ok(page.includes(`Last updated: ${shown}`), "JOB_TERMS_VERSION matches the terms page");
     // The same form again is the same job
     assert.equal((await call("POST", "/jobs", form, emp)).body.id, id); await wait();
     assert.equal(got(BOSS, "New job to review"), 1);
@@ -376,9 +385,10 @@ test("job posts: emails, reviewed changes to live jobs, renew, repost, double su
     // Expired: shown as expired straight away, reposted with one tap, reviewed again
     await pool.query("UPDATE jobs SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE public_id = ?", [id]);
     assert.equal((await mine()).status, "expired");
+    assert.equal((await call("POST", `/my/jobs/${id}/repost`, undefined, emp)).status, 400, "reposting needs the terms too");
     assert.equal((await call("PUT", "/my/jobs/" + id, live, emp)).status, 409);
-    assert.equal((await call("POST", `/my/jobs/${id}/repost`, undefined, emp)).body.status, "pending");
-    assert.equal((await call("POST", `/my/jobs/${id}/repost`, undefined, emp)).status, 409);
+    assert.equal((await call("POST", `/my/jobs/${id}/repost`, { agree: true }, emp)).body.status, "pending");
+    assert.equal((await call("POST", `/my/jobs/${id}/repost`, { agree: true }, emp)).status, 409);
     assert.equal((await call("GET", "/jobs/" + id)).status, 404); await wait();
     assert.equal(got(BOSS, "Job posted again"), 1);
 

@@ -193,6 +193,14 @@ const postLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHea
 const editLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false, skipFailedRequests: true, keyGenerator: byUser,
   handler: (_req, res) => res.status(429).json({ error: "You've made many changes in the last hour. Please try again later." }) });
 
+/** The "Last updated" date of public/jobs-terms.html. Change both together (a test checks it). */
+export const JOB_TERMS_VERSION = "2026-10-15";
+function mustAccept(body: any) {
+  if (body?.agree !== true) throw new HttpError(400, "Please accept the Terms and posting rules to continue.");
+}
+const recordAcceptance = (jobId: number, uid: string) =>
+  query("INSERT INTO job_terms_acceptances (job_id, uid, version, accepted_at) VALUES (?, ?, ?, UTC_TIMESTAMP())", [jobId, uid, JOB_TERMS_VERSION]);
+
 const RENEW_WITHIN_DAYS = 7;
 const isPast = (d: unknown) => !!d && new Date(d as string) <= new Date();
 const info = (r: any): JobInfo => ({ title: r.title, company: r.company_name, publicId: r.public_id });
@@ -218,6 +226,7 @@ export async function editsFor(ids: number[]) {
 }
 
 jobsRouter.post("/jobs", requireAuth, postLimiter, wrap(async (req, res) => {
+  mustAccept(req.body);
   const j = jobInput.parse(req.body);
   await assertCategories([j.category]);
   const u = req.user!;
@@ -228,7 +237,8 @@ jobsRouter.post("/jobs", requireAuth, postLimiter, wrap(async (req, res) => {
   if (same) return void res.status(201).json({ id: same.public_id, status: "pending", message });
   const [{ n }] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM jobs WHERE posted_by_uid = ? AND status = 'pending'", [u.uid]);
   if (Number(n) >= 10) throw new HttpError(429, "You already have 10 jobs waiting for review. Please wait for them to be reviewed.");
-  const { publicId: id } = await createJob(j, { uid: u.uid, approved: false });
+  const { id: jobId, publicId: id } = await createJob(j, { uid: u.uid, approved: false });
+  await recordAcceptance(jobId, u.uid);
   res.status(201).json({ id, status: "pending", message });
   const about = { title: j.title, company: j.companyName, publicId: id };
   void mailAdmin("new", about, j.contactEmail);
@@ -273,8 +283,10 @@ jobsRouter.get("/my/jobs/:id", requireAuth, wrap(async (req, res) => {
 jobsRouter.put("/my/jobs/:id", requireAuth, editLimiter, wrap(async (req, res) => {
   const r = await ownJob(req.user!.uid, String(req.params.id));
   if (r.status === "filled" || r.status === "expired") throw new HttpError(409, "This job is closed. Press Repost first, then edit it.");
+  mustAccept(req.body);
   const j = jobInput.parse(req.body);
   await assertCategories([j.category]);
+  await recordAcceptance(r.id, req.user!.uid);
   if (r.status === "approved") {
     const { agree: _agree, ...form } = j;
     await query("INSERT INTO job_edits (job_id, form, status, submitted_at) VALUES (?, ?, 'pending', UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE form = VALUES(form), status = 'pending', reject_reason = NULL, submitted_at = VALUES(submitted_at)", [r.id, JSON.stringify(form)]);
@@ -306,12 +318,14 @@ jobsRouter.post("/my/jobs/:id/renew", requireAuth, editLimiter, wrap(async (req,
 jobsRouter.post("/my/jobs/:id/repost", requireAuth, postLimiter, wrap(async (req, res) => {
   const u = req.user!, r = await ownJob(u.uid, String(req.params.id));
   if (r.status !== "filled" && r.status !== "expired") throw new HttpError(409, "This job is already live or in review.");
+  mustAccept(req.body);
   const [{ n }] = await query<{ n: number }>("SELECT COUNT(*) AS n FROM jobs WHERE posted_by_uid = ? AND status = 'pending'", [u.uid]);
   if (Number(n) >= 10) throw new HttpError(429, "You already have 10 jobs waiting for review. Please wait for them to be reviewed.");
   const e = (await editsFor([r.id])).get(r.id);
   if (e?.status === "pending") await updateJob(r.id, e.form);   // changes that were still waiting when it closed
   await query("DELETE FROM job_edits WHERE job_id = ?", [r.id]);
   await query("UPDATE jobs SET status = 'pending', reject_reason = NULL, approved_at = NULL, expires_at = NULL, updated_at = NOW() WHERE id = ?", [r.id]);
+  await recordAcceptance(r.id, u.uid);
   if (r.wasLive) pingJob(r.public_id, "URL_DELETED");
   res.json({ ok: true, status: "pending", message: "Posted again. It will be live after a quick review, usually within 24 hours." });
   void mailAdmin("repost", info(r), r.contact_email);

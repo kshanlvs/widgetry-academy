@@ -74,10 +74,11 @@ adminRouter.get("/jobs", wrap(async (req, res) => {
     FROM jobs j JOIN companies c ON c.id = j.company_id ${where.length ? "WHERE " + where.join(" AND ") : ""}
     ORDER BY j.created_at DESC LIMIT 50 OFFSET ?`, [...params, (f.page - 1) * 50]);
   const sk = await skillsFor(rows.map(r => r.id)), edits = await editsFor(rows.map(r => r.id));
+  const terms = new Map((rows.length ? await query("SELECT job_id, MAX(accepted_at) AS at FROM job_terms_acceptances WHERE job_id IN (?) GROUP BY job_id", [rows.map(r => r.id)]) : []).map(t => [t.job_id, t.at]));
   const waiting = (r: any) => { const e = edits.get(r.id); return r.status === "approved" && e?.status === "pending" ? { form: e.form, rev: e.rev, submittedAt: e.submittedAt } : null; };
   res.json({ items: rows.map(r => ({
     ...jobOut(r, sk.get(r.id), true),
-    edit: waiting(r), rev: formRev(jobForm(r, sk.get(r.id) ?? [])),
+    termsAcceptedAt: terms.get(r.id) ?? null, edit: waiting(r), rev: formRev(jobForm(r, sk.get(r.id) ?? [])),
     contact: { name: r.contact_name, email: r.contact_email }, postedByUid: r.posted_by_uid,
     rejectReason: r.reject_reason, createdAt: r.created_at, openReports: Number(r.open_reports),
     raw: { category: r.category, companyName: r.company_name, companyWebsite: r.company_website, title: r.title, jobType: r.job_type, workMode: r.work_mode,
