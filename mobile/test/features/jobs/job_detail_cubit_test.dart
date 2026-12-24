@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:widgetry_academy/core/error/failures.dart';
 import 'package:widgetry_academy/core/result/result.dart';
 import 'package:widgetry_academy/core/utils/link_launcher.dart';
+import 'package:widgetry_academy/features/jobs/domain/repositories/jobs_repository.dart';
 import 'package:widgetry_academy/features/jobs/domain/usecases/jobs_usecases.dart';
 import 'package:widgetry_academy/features/jobs/presentation/cubit/job_detail_cubit.dart';
 
@@ -17,6 +18,8 @@ class MockToggleSavedJob extends Mock implements ToggleSavedJob {}
 
 class MockReportJob extends Mock implements ReportJob {}
 
+class MockCountJobEvent extends Mock implements CountJobEvent {}
+
 class MockLinks extends Mock implements LinkLauncher {}
 
 void main() {
@@ -24,11 +27,13 @@ void main() {
   late MockIsJobSaved isSaved;
   late MockToggleSavedJob toggle;
   late MockReportJob report;
+  late MockCountJobEvent count;
   late MockLinks links;
 
   setUpAll(() {
     registerFallbackValue(job('fallback'));
     registerFallbackValue(const ReportJobParams(jobId: 'x', reason: 'other'));
+    registerFallbackValue(const CountJobEventParams('x', JobEvent.view));
   });
 
   setUp(() {
@@ -36,10 +41,12 @@ void main() {
     isSaved = MockIsJobSaved();
     toggle = MockToggleSavedJob();
     report = MockReportJob();
+    count = MockCountJobEvent();
+    when(() => count(any())).thenAnswer((_) async => const Success(unit));
     links = MockLinks();
   });
 
-  JobDetailCubit build() => JobDetailCubit(get, isSaved, toggle, report, links);
+  JobDetailCubit build() => JobDetailCubit(get, isSaved, toggle, report, count, links);
 
   blocTest<JobDetailCubit, JobDetailState>(
     'load shows the job and whether it is saved',
@@ -50,6 +57,7 @@ void main() {
     build: build,
     act: (c) => c.load('j1'),
     expect: () => [JobDetailState(status: DetailStatus.ready, job: job('j1'), saved: true)],
+    verify: (_) => verify(() => count(const CountJobEventParams('j1', JobEvent.view))).called(1),
   );
 
   blocTest<JobDetailCubit, JobDetailState>(
@@ -70,7 +78,10 @@ void main() {
     seed: () => JobDetailState(status: DetailStatus.ready, job: job('j', applyUrl: 'https://careers.acme.in/1')),
     act: (c) => c.apply(),
     expect: () => <JobDetailState>[],
-    verify: (_) => verify(() => links.openInApp('https://careers.acme.in/1')).called(1),
+    verify: (_) {
+      verify(() => links.openInApp('https://careers.acme.in/1')).called(1);
+      verify(() => count(const CountJobEventParams('j', JobEvent.apply))).called(1);
+    },
   );
 
   blocTest<JobDetailCubit, JobDetailState>(
@@ -88,7 +99,10 @@ void main() {
     seed: () => JobDetailState(status: DetailStatus.ready, job: job('j', applyUrl: 'https://x.in', status: 'filled')),
     act: (c) => c.apply(),
     expect: () => <JobDetailState>[],
-    verify: (_) => verifyNever(() => links.openInApp(any())),
+    verify: (_) {
+      verifyNever(() => links.openInApp(any()));
+      verifyNever(() => count(any()));
+    },
   );
 
   blocTest<JobDetailCubit, JobDetailState>(

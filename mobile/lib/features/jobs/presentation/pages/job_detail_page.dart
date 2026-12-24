@@ -114,6 +114,14 @@ class _Body extends StatelessWidget {
           Text('Verified', style: t.bodySmall?.copyWith(color: p.accent, fontWeight: FontWeight.w600)),
         ],
       ]),
+      if (!job.company.verified && job.company.emailDomain != null) ...[
+        const SizedBox(height: 4),
+        Row(children: [
+          Icon(Icons.mark_email_read_outlined, size: 16, color: p.accent),
+          const SizedBox(width: 5),
+          Flexible(child: Text('Email confirmed at ${job.company.emailDomain}', style: t.bodySmall?.copyWith(color: p.accent, fontWeight: FontWeight.w600))),
+        ]),
+      ],
       const SizedBox(height: Space.md),
       Row(children: [
         CategoryBadge(slug: job.category, name: catName),
