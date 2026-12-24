@@ -34,7 +34,7 @@ void main() {
   });
 
   test('other https links open in the browser; anything else opens jobs', () {
-    final t = PushService.targetFor({'type': 'myjobs', 'link': 'https://widgetryacademy.in/post-job.html'});
+    final t = PushService.targetFor({'type': 'announcement', 'link': 'https://widgetryacademy.in/post-job.html'});
     expect(t.route, isNull);
     expect(t.url, 'https://widgetryacademy.in/post-job.html');
     expect(PushService.targetFor({}).route, '/jobs');
@@ -42,5 +42,6 @@ void main() {
 
   test('employer messages open the employer area', () {
     expect(PushService.targetFor({'type': 'myjobs', 'link': 'https://widgetryacademy.in/employer.html'}).url, 'https://widgetryacademy.in/employer.html');
+    expect(PushService.targetFor({'type': 'myjobs', 'link': 'https://widgetryacademy.in/post-job.html'}).url, 'https://widgetryacademy.in/employer.html', reason: 'older messages too');
   });
 }
