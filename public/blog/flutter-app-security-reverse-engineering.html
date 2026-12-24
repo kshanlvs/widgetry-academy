@@ -95,7 +95,7 @@
 flutter build ipa --obfuscate --split-debug-info=build/symbols
 </code></pre>
 <p>Keep the <code>build/symbols</code> folder safe (not in a public repo): you need it to read crash reports, using <code>flutter symbolize</code>.</p>
-<p>Know the limits. The <a href="https://docs.flutter.dev/deployment/obfuscate" target="_blank" rel="noopener">>Flutter documentation</a> is clear that obfuscation <strong>does not encrypt resources</strong> and <strong>does not make secrets safe</strong>. It also works only in release builds, and code that depends on class names (like <code>runtimeType.toString()</code>) can break. Treat it as a speed bump, not a lock.</p>
+<p>Know the limits. The <a href="https://docs.flutter.dev/deployment/obfuscate" target="_blank" rel="noopener">Flutter documentation</a> is clear that obfuscation <strong>does not encrypt resources</strong> and <strong>does not make secrets safe</strong>. It also works only in release builds, and code that depends on class names (like <code>runtimeType.toString()</code>) can break. Treat it as a speed bump, not a lock.</p>
 <h2 id="4-shrink-and-protect-the-android-side">4. Shrink and protect the Android side</h2>
 <p>Android release builds also run <strong>R8</strong>, which shrinks and renames the Java and Kotlin code from your plugins. Keep it on, and add “keep” rules only for the plugins that need them (payment SDKs often do). Test your release build on a real phone before every upload, because missing keep rules show up as crashes only in release.</p>
 <h2 id="5-store-sensitive-data-securely">5. Store sensitive data securely</h2>
@@ -114,7 +114,7 @@ flutter build ipa --obfuscate --split-debug-info=build/symbols
 <h2 id="7-check-that-requests-come-from-your-real-app">7. Check that requests come from your real app</h2>
 <p>Your API can ask Google and Apple to vouch for the app and the device:</p>
 <ul>
-<li><strong>Firebase App Check</strong> blocks requests to your Firebase resources that don’t come from your registered app. It uses <strong>Play Integrity</strong> on Android and <strong>DeviceCheck</strong> or <strong>App Attest</strong> on iOS (<a href="https://firebase.google.com/docs/app-check/flutter/default-providers" target="_blank" rel="noopener">>Firebase docs</a>).</li>
+<li><strong>Firebase App Check</strong> blocks requests to your Firebase resources that don’t come from your registered app. It uses <strong>Play Integrity</strong> on Android and <strong>DeviceCheck</strong> or <strong>App Attest</strong> on iOS (<a href="https://firebase.google.com/docs/app-check/flutter/default-providers" target="_blank" rel="noopener">Firebase docs</a>).</li>
 <li>With your own backend, you can verify <strong>Play Integrity</strong> results on your server before serving sensitive requests.</li>
 </ul>
 <p>This won’t stop every attack, but it makes scripted abuse of your API far harder.</p>
@@ -134,7 +134,7 @@ flutter build ipa --obfuscate --split-debug-info=build/symbols
 <li>Keep packages updated, and prefer well-maintained ones from verified publishers on pub.dev. Every package you add is code you’re trusting with your users’ data.</li>
 </ul>
 <h2 id="how-this-maps-to-the-owasp-mobile-top-10">How this maps to the OWASP Mobile Top 10</h2>
-<p>The <a href="https://owasp.org/www-project-mobile-top-10/" target="_blank" rel="noopener">>OWASP Mobile Top 10 (2024)</a> is the industry’s list of the most common mobile app security risks. The steps above cover all ten:</p>
+<p>The <a href="https://owasp.org/www-project-mobile-top-10/" target="_blank" rel="noopener">OWASP Mobile Top 10 (2024)</a> is the industry’s list of the most common mobile app security risks. The steps above cover all ten:</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
@@ -217,7 +217,7 @@ flutter build ipa --obfuscate --split-debug-info=build/symbols
       <div class="sidecta"><b>Widgetry Jobs</b><p>Flutter, Android and iOS jobs, checked by engineers.</p><a href="../jobs.html">Browse jobs →</a><a href="../resume-builder.html">Free ATS resume →</a></div>
     </aside>
   </div>
-  <section class="related"><h2>Keep reading</h2><div class="cards"><a class="pcard" href="why-learn-flutter-2026.html"><span class="tag">Careers</span><b>Why Learn Flutter in 2026? Scope, Future and Career Value in India</b><p>Is Flutter still worth learning in 2026? What changed this year, who uses it, how it compares, and its real job scope in India, with sources.</p><span class="more">Read →</span></a><a class="pcard" href="flutter-clean-architecture.html"><span class="tag">Learning</span><b>Flutter Clean Architecture Explained: Layers, Folder Structure and a Real Example</b><p>What clean architecture means in Flutter, the domain, data and presentation layers, a feature-first folder structure, and a full example with Bloc and tests.</p><span class="more">Read →</span></a><a class="pcard" href="flutter-bloc-tutorial.html"><span class="tag">Learning</span><b>Flutter Bloc Tutorial for Beginners: Cubit, Bloc and Testing, With a Real Example</b><p>Learn Flutter Bloc step by step: Cubit vs Bloc, events and states, BlocBuilder and BlocListener, loading data from a repository, and testing with bloc_test.</p><span class="more">Read →</span></a></div></section>
+  <section class="related"><h2>Keep reading</h2><div class="cards"><a class="pcard" href="will-ai-replace-software-engineers.html"><span class="tag">Careers</span><b>Will AI Take Engineers&#x27; Jobs? AI Writes Code, Humans Still Decide</b><p>AI now writes a lot of code. See what the 2026 data says about engineering jobs, what is really changing and which skills still need a human.</p><span class="more">Read →</span></a><a class="pcard" href="how-to-build-an-app-with-ai.html"><span class="tag">Learning</span><b>How to Build an App With AI: Tell It What to Do, Then Check Its Work</b><p>A simple method to build apps with AI coding tools. Write a clear brief, work in small steps, review the code, and keep the decisions yourself.</p><span class="more">Read →</span></a><a class="pcard" href="app-ideas-to-build.html"><span class="tag">Learning</span><b>25 App Ideas to Build in 2027: From Beginner to Portfolio-Ready</b><p>25 practical app ideas with what each one teaches you, sorted from beginner to advanced, plus how to pick one and finish it.</p><span class="more">Read →</span></a></div></section>
 </main>
 <footer class="bfoot"><div class="bwrap">
   <span>© 2026 Widgetry Academy · Kolkata, India</span>

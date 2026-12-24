@@ -81,7 +81,7 @@ def render_body(md_text):
     body = md.convert(md_text)
     toc = [(t["id"], t["name"]) for t in md.toc_tokens]
     # External links open safely in a new tab; internal ones stay
-    body = re.sub(r'<a href="(https?://(?!widgetryacademy\.in)[^"]+)"', r'<a href="\1" target="_blank" rel="noopener">', body)
+    body = re.sub(r'<a href="(https?://(?!widgetryacademy\.in)[^"]+)"', r'<a href="\1" target="_blank" rel="noopener"', body)
     # Tables scroll on small screens
     body = body.replace("<table>", '<div class="tablewrap"><table>').replace("</table>", "</table></div>")
     words = len(re.sub(r"<[^>]+>", " ", body).split())
