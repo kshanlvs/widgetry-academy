@@ -41,7 +41,7 @@
 
   <section class="formcard" id="mineBox" hidden>
     <h2 style="font-size:20px">Your posted jobs</h2>
-    <p class="muted small" style="margin:0">Edit a job any time (it goes back to a quick review), mark it filled when you've hired, or delete it.</p>
+    <p class="muted small" style="margin:0">Edit a job any time: a live job stays up while we check your changes. Mark it filled when you've hired, or repost a closed one.</p>
     <div class="mine" id="mine"></div>
   </section>
 
@@ -155,13 +155,20 @@ async function loadMine() {
     $("mineBox").hidden = !r.items.length;
     $("mine").innerHTML = r.items.map(j => {
       const [cls, txt] = STATUS[j.status] || ["mute", j.status];
-      return `<div class="it"><div style="min-width:0"><b>${esc(j.title)}</b><div class="muted small">${esc(j.company.name)} · submitted ${timeAgo(j.postedAt)}${j.rejectReason ? ` · <span style="color:var(--bad)">${esc(j.rejectReason)}</span>` : ""}</div></div>
+      return `<div class="it"><div style="min-width:0"><b>${esc(j.title)}</b><div class="muted small">${esc(j.company.name)} · submitted ${timeAgo(j.postedAt)}${j.rejectReason ? ` · <span style="color:var(--bad)">${esc(j.rejectReason)}</span>` : ""}${j.status === "approved" && j.expiresAt ? ` · closes ${new Date(j.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}</div>${j.edit ? `<div class="small" ${j.edit.status === "rejected" ? 'style="color:var(--bad)"' : ""}>${j.edit.status === "pending" ? "Your changes are in review. The job is live as it was." : `Your changes weren't approved. The job is live as it was.${j.edit.reason ? " " + esc(j.edit.reason) : ""}`}</div>` : ""}</div>
         <div class="acts"><span class="badge ${cls}">${txt}</span>${j.status === "approved" ? `<a class="small" href="job.html?id=${encodeURIComponent(j.id)}">View</a>` : ""}
-          ${j.status === "filled" || j.status === "expired" ? "" : `<button class="btn ghost small" type="button" data-edit="${esc(j.id)}">Edit</button>`}
+          ${j.canRenew ? `<button class="btn small" type="button" data-renew="${esc(j.id)}">Renew for 30 days</button>` : ""}
+          ${j.status === "filled" || j.status === "expired" ? `<button class="btn small" type="button" data-repost="${esc(j.id)}">Repost</button>` : `<button class="btn ghost small" type="button" data-edit="${esc(j.id)}">Edit</button>`}
           ${j.status === "approved" ? `<button class="btn ghost small" type="button" data-fill="${esc(j.id)}">Mark filled</button>` : ""}
           <button class="btn danger small" type="button" data-del="${esc(j.id)}" data-t="${esc(j.title)}">Delete</button></div></div>`;
     }).join("");
     $("mine").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
+    const act = (attr, path) => $("mine").querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try { const r = await api(`/my/jobs/${encodeURIComponent(b.dataset[attr])}/${path}`, { method: "POST", auth: true }); toast(r.message); loadMine(); }
+      catch (x) { toast(x.message); b.disabled = false; }
+    });
+    act("renew", "renew"); act("repost", "repost");
     $("mine").querySelectorAll("[data-fill]").forEach(b => b.onclick = async () => {
       if (!confirm("Mark this job as filled? Candidates will no longer be able to apply.")) return;
       try { const r = await api("/my/jobs/" + encodeURIComponent(b.dataset.fill), { method: "PATCH", body: { status: "filled" }, auth: true }); toast(r.message); loadMine(); }
@@ -172,11 +179,17 @@ async function loadMine() {
       try { await api("/my/jobs/" + encodeURIComponent(b.dataset.del), { method: "DELETE", auth: true }); if (editingId === b.dataset.del) stopEdit(); toast("Job deleted"); loadMine(); }
       catch (x) { toast(x.message); }
     });
-  } catch { /* list is optional */ }
+  } catch (x) {
+    // Say so: an employer who sees nothing may think their jobs are gone and post them again
+    $("mineBox").hidden = false;
+    $("mine").innerHTML = `<p class="small" style="margin:0">We couldn't load your posted jobs. ${esc(x.message)} <button class="btn ghost small" type="button" id="bRetryMine">Try again</button></p>`;
+    $("bRetryMine").onclick = loadMine;
+  }
 }
 
 const FIELDS = ["companyName", "companyWebsite", "title", "jobType", "workMode", "level", "city", "salaryMin", "salaryMax", "salaryPeriod", "description", "applyUrl", "applyEmail", "contactName", "contactEmail"];
 async function startEdit(id) {
+  if (!editingId) saveDraft();
   try {
     const r = await api("/my/jobs/" + encodeURIComponent(id), { auth: true });
     for (const k of FIELDS) $(k).value = r.form[k] ?? "";
@@ -194,11 +207,36 @@ function stopEdit() {
   for (const id of ["title", "description", "salaryMin", "salaryMax", "applyUrl", "applyEmail"]) $(id).value = "";
   $("agree").checked = false; $("descCount").textContent = "0 / 8000";
 }
+
+// A new job that isn't sent yet is kept on this device, so a refresh or a lost connection doesn't lose it
+const DRAFT = "wj_job_draft";
+let draftUid = null, draftT;
+function saveDraft() {
+  clearTimeout(draftT);
+  if (editingId || !draftUid) return;
+  try {
+    if (!$("title").value.trim() && !$("description").value.trim()) return localStorage.removeItem(DRAFT);
+    localStorage.setItem(DRAFT, JSON.stringify({ uid: draftUid, category, skills, form: Object.fromEntries(FIELDS.map(k => [k, $(k).value])) }));
+  } catch { /* storage is off: the form still works */ }
+}
+function clearDraft() { clearTimeout(draftT); try { localStorage.removeItem(DRAFT); } catch { /* same */ } }
+function restoreDraft(uid) {
+  if (draftUid === uid) return; draftUid = uid;
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT) || "null");
+    if (!d || d.uid !== uid || $("title").value || $("description").value) return;
+    for (const k of FIELDS) if (d.form[k]) $(k).value = d.form[k];
+    setCategory(d.category || category, false); skills = d.skills || skills; drawSkills(); cityState();
+    $("descCount").textContent = $("description").value.length + " / 8000";
+    toast("We kept the job you were writing");
+  } catch { /* unreadable draft: start fresh */ }
+}
+$("fJob").addEventListener("input", () => { clearTimeout(draftT); draftT = setTimeout(saveDraft, 400); });
 $("bCancelEdit").onclick = stopEdit;
 
 onUser(u => {
   $("gate").hidden = !!u; $("fJob").hidden = !u;
-  if (u) { if (!$("contactEmail").value) $("contactEmail").value = u.email || ""; if (!$("contactName").value) $("contactName").value = u.displayName || ""; loadMine(); }
+  if (u) { restoreDraft(u.uid); if (!$("contactEmail").value) $("contactEmail").value = u.email || ""; if (!$("contactName").value) $("contactName").value = u.displayName || ""; loadMine(); }
   else $("mineBox").hidden = true;
 });
 $("bGoogle").onclick = async () => { $("gErr").hidden = true; try { await googleSignIn(); } catch (e) { $("gErr").textContent = e.message; $("gErr").hidden = false; } };
@@ -218,6 +256,7 @@ $("fJob").addEventListener("submit", async e => {
   try {
     const r = wasEdit ? await api("/my/jobs/" + encodeURIComponent(editingId), { method: "PUT", body, auth: true })
                       : await api("/jobs", { method: "POST", body, auth: true });
+    if (!wasEdit) clearDraft();
     stopEdit();
     $("ok").textContent = r.message; $("ok").hidden = false;
     toast(wasEdit ? "Changes sent for review" : "Job submitted for review"); loadMine();

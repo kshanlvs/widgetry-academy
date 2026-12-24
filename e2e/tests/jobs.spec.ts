@@ -78,3 +78,39 @@ test("an employer posts a job; it is reviewed, then goes live", async ({ page, e
   await page.goto("/jobs.html?cat=all&q=E2E");
   await expect(page.locator("#results .jcard")).toHaveCount(1);
 });
+
+test("a live job stays up while changes are reviewed; closed jobs can be reposted; a draft survives a refresh", async ({ page, errors }) => {
+  await signIn(page, USERS.employer);
+  const form = { companyName: "E2E Repost", title: "Flutter Repost Dev", jobType: "full_time", workMode: "remote", level: "mid", applyUrl: "https://e2e-studio.example.com/jobs/2", contactEmail: "asha@e2e-studio.example.com", skills: ["Flutter"],
+    description: "Build and ship features for our Flutter app with Bloc and REST APIs, write tests and work with our design team every sprint.", agree: true };
+  const { body: { id } } = await api("POST", "/jobs", form, USERS.employer);
+  await api("PATCH", `/admin/jobs/${id}`, { status: "approved" }, USERS.admin);
+
+  await page.goto("/post-job.html");
+  const row = page.locator("#mine .it", { hasText: "Flutter Repost" });
+  await row.getByRole("button", { name: "Edit" }).click();
+  await expect(page.locator("#editTitle")).toHaveText("Flutter Repost Dev");
+  await page.fill("#title", "Flutter Repost Lead");
+  await page.check("#agree");
+  await page.click("#bSubmit");
+  await expect(page.locator("#ok")).toContainText("stays live");
+  await expect(row).toContainText("Your changes are in review");
+  expect((await api("GET", `/jobs/${id}`)).body.title).toBe("Flutter Repost Dev");
+
+  const card = (await api("GET", "/admin/jobs?status=pending&q=Repost", undefined, USERS.admin)).body.items[0];
+  expect((await api("POST", `/admin/jobs/${id}/edit`, { approve: true, rev: card.edit.rev }, USERS.admin)).status).toBe(200);
+  expect((await api("GET", `/jobs/${id}`)).body.title).toBe("Flutter Repost Lead");
+
+  await page.reload();
+  page.once("dialog", d => d.accept());
+  await row.getByRole("button", { name: "Mark filled" }).click();
+  await row.getByRole("button", { name: "Repost" }).click();
+  await expect(row).toContainText("In review");
+
+  await page.fill("#title", "Half-written job");
+  await page.waitForTimeout(700);
+  await page.reload();
+  await expect(page.locator("#title")).toHaveValue("Half-written job");
+  expect(errors).toEqual([]);
+  await api("DELETE", `/my/jobs/${id}`, undefined, USERS.employer);
+});

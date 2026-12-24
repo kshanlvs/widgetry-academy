@@ -447,7 +447,7 @@ legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.0
     <div class="jl" id="jList"><p class="small">Loading…</p></div>
     <h2 style="font-size:17px;margin:26px 0 10px">Open reports</h2>
     <div class="jl" id="jReports"></div>
-    <p class="small" style="margin-top:12px">Approving a job makes it live for 30 days. Jobs reported by 3 different people go back to "In review" automatically. Public page: <a href="jobs.html" target="_blank">jobs.html</a></p>
+    <p class="small" style="margin-top:12px">You get an email when a job needs review. Approving a job makes it live for 30 days. Jobs reported by 3 different people go back to "In review" automatically. Public page: <a href="jobs.html" target="_blank">jobs.html</a></p>
   </section>
 
   <section id="tapp" hidden>
@@ -1058,9 +1058,10 @@ async function loadJobStats() {
   try {
     const s = await japi("/admin/stats");
     const n = k => s.jobs[k] || 0;
-    $("jkP").textContent = n("pending"); $("jkA").textContent = n("approved"); $("jkR").textContent = n("rejected");
+    const review = n("pending") + (s.pendingEdits || 0);
+    $("jkP").textContent = review; $("jkA").textContent = n("approved"); $("jkR").textContent = n("rejected");
     $("jkF").textContent = n("filled") + n("expired"); $("jkRep").textContent = s.openReports;
-    $("cJobs").textContent = n("pending"); $("cTal").textContent = Object.values(s.candidates).reduce((a, b) => a + b, 0);
+    $("cJobs").textContent = review; $("cTal").textContent = Object.values(s.candidates).reduce((a, b) => a + b, 0);
     $("jOff").hidden = true;
   } catch (x) { $("cJobs").textContent = "–"; $("cTal").textContent = "–"; jOffline(x); }
 }
@@ -1082,6 +1083,17 @@ async function loadJobs() {
     $("jReports").querySelectorAll("[data-rep]").forEach(b => b.onclick = async () => { try { await japi(`/admin/reports/${b.dataset.rep}`, { method: "PATCH", body: { status: "closed" } }); loadJobs(); } catch (x) { say(x.message, true); } });
   } catch { $("jReports").innerHTML = ""; }
 }
+const JF_LABEL = { category: "Category", companyName: "Company", companyWebsite: "Website", title: "Title", jobType: "Type", workMode: "Mode", level: "Level", city: "City", salaryMin: "Min salary", salaryMax: "Max salary", salaryPeriod: "Salary per", description: "Description", skills: "Skills", applyUrl: "Apply link", applyEmail: "Apply email", contactName: "Contact name", contactEmail: "Contact email" };
+/** What an employer wants to change on a live job, old and new side by side. */
+function editBox(j) {
+  if (!j.edit) return "";
+  const show = v => Array.isArray(v) ? [...v].sort().join(", ") : v == null || v === "" ? "—" : String(v);
+  const now = { ...j.raw, skills: j.skills };
+  const rows = Object.keys(JF_LABEL).filter(k => show(now[k]) !== show(j.edit.form[k]))
+    .map(k => `<div style="margin-top:8px"><b>${JF_LABEL[k]}</b><div class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">Now: ${esc(show(now[k]))}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">New: ${esc(show(j.edit.form[k]))}</div></div>`);
+  return `<div class="pitch" style="white-space:normal" data-edit-box><b>Changes waiting for your approval</b> <span class="small">sent ${jdate(j.edit.submittedAt)}. The job stays live as it is until you decide.</span>${rows.join("") || '<div class="small">Nothing is different from the live job.</div>'}
+    <div class="acts" style="margin-top:12px"><button class="btn" data-id="${j.id}" data-act="editok">Approve changes</button><button class="btn ghost" data-id="${j.id}" data-act="editno">Refuse changes</button></div></div>`;
+}
 function jobCard(j) {
   const sal = j.salary ? `₹${(j.salary.min ?? "").toLocaleString("en-IN")}${j.salary.max != null ? "–" + j.salary.max.toLocaleString("en-IN") : "+"} / ${j.salary.period}` : "No salary given";
   const btn = (act, label, cls = "ghost") => `<button class="btn ${cls}" data-id="${j.id}" data-act="${act}">${label}</button>`;
@@ -1098,13 +1110,16 @@ function jobCard(j) {
     ${j.skills.length ? `<div class="tags">${j.skills.map(s => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
     ${j.rejectReason ? `<div class="small" style="color:var(--bad)">Rejected: ${esc(j.rejectReason)}</div>` : ""}
     <details><summary>Description</summary><p>${esc(j.description)}</p></details>
+    ${editBox(j)}
     <div class="acts">${acts.join("")}${j.status === "approved" ? `<a class="btn ghost" href="job.html?id=${encodeURIComponent(j.id)}" target="_blank">View</a>` : ""}</div>
   </div>`;
 }
 async function jobAction(id, act) {
   const j = jitems.find(x => x.id === id); if (!j) return;
   try {
-    if (act === "approve") await japi(`/admin/jobs/${id}`, { method: "PATCH", body: { status: "approved" } });
+    if (act === "approve") await japi(`/admin/jobs/${id}`, { method: "PATCH", body: { status: "approved", rev: j.rev } });
+    if (act === "editok") await japi(`/admin/jobs/${id}/edit`, { method: "POST", body: { approve: true, rev: j.edit.rev } });
+    if (act === "editno") { const reason = prompt("Reason (sent to the employer):", ""); if (reason === null) return; await japi(`/admin/jobs/${id}/edit`, { method: "POST", body: { approve: false, rev: j.edit.rev, reason } }); }
     if (act === "reject") { const reason = prompt("Reason (shown to the employer):", "Please add more details about the role and salary."); if (reason === null) return; await japi(`/admin/jobs/${id}`, { method: "PATCH", body: { status: "rejected", rejectReason: reason } }); }
     if (act === "filled") await japi(`/admin/jobs/${id}`, { method: "PATCH", body: { status: "filled" } });
     if (act === "extend") await japi(`/admin/jobs/${id}`, { method: "PATCH", body: { extendDays: 30 } });
