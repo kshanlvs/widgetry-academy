@@ -138,8 +138,15 @@ nav.site .wrap{display:flex;align-items:center;gap:12px 28px;min-height:68px;max
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .navlinks a.btn{background:var(--accent);color:var(--accent-ink);padding:9px 18px;font-size:15px;font-weight:700;min-height:44px}
 .navlinks a.btn:hover{color:var(--accent-ink)}
+.navlinks a.btn.emp,.navlinks a.btn.emp:hover{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.navlinks a.btn.emp:hover{border-color:var(--accent)}
+.hiring{background:var(--soft);border-block:1px solid var(--line)}
+.hiring .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px 40px;flex-wrap:wrap;padding-block:36px}
+.hiring h2{margin:0;font-size:clamp(22px,2.6vw,30px)}
+.hiring p{margin:8px 0 0;max-width:56ch}
+.hiring .acts{display:flex;gap:10px;flex-wrap:wrap}
 .navtoggle{display:none;align-items:center;gap:8px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;height:44px;padding:0 14px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;margin-left:auto}
-@media (max-width:1040px){
+@media (max-width:1220px){
   .navtoggle{display:inline-flex}
   .navlinks{display:none}
   .navlinks.open{display:flex;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 20px 20px;box-shadow:0 18px 30px -18px rgba(8,30,24,.4);max-height:calc(100dvh - 70px);overflow-y:auto}
@@ -687,13 +694,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
       <a href="#how">How it works</a>
       <a href="mentor.html">Mentors</a>
       <a href="jobs.html">Jobs</a>
-      <a href="resume-builder.html">Free resume</a>
       <div class="navmore" id="navMore"><button type="button" aria-expanded="false" aria-controls="navMoreList">More</button>
         <div id="navMoreList">
           <a href="#why">Why Widgetry</a>
           <a href="#schedule">Syllabus</a>
           <a href="#fees">Fees</a>
           <a href="#faq">FAQ</a>
+          <a href="resume-builder.html">Free resume</a>
           <a href="mock-interview.html">Mock interview</a>
           <a href="app-mentorship.html">App mentorship</a>
           <a href="exam.html">Exam Center</a>
@@ -703,6 +710,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
       <a href="pages/login.html?next=%2F%23fees" id="navLogin" class="navout" hidden>Log in</a>
       <a href="pages/dashboard.html" id="navMine" class="navout" hidden>My courses</a>
       <a href="#" id="navOut" class="navout" hidden>Log out</a>
+      <a class="btn emp" href="employer.html">Employer login</a>
       <a class="btn" href="#register">Reserve seat</a>
     </div>
   </div>
@@ -1095,11 +1103,19 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   </div>
 </section>
 
+<section class="hiring" aria-labelledby="hiringTitle" style="padding:0">
+  <div class="wrap">
+    <div><h2 id="hiringTitle">Hiring app developers?</h2>
+      <p>Post Flutter, Android, iOS and React Native jobs for free, and manage them from your own employer page.</p></div>
+    <div class="acts"><a class="btn" href="post-job.html">Post a job</a><a class="btn ghost" href="employer.html">Employer login</a></div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <span>© 2026 Widgetry Academy · Kolkata, India<br><span style="font-size:13px;opacity:.85">Registered MSME (Udyam): UDYAM-WB-22-0009252</span></span>
     <nav class="flinks"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refund policy</a><a href="contact.html">Contact</a>
-    <a href="apps.html">My apps</a><a href="jobs.html">Flutter jobs</a><a href="resume-builder.html">Free resume builder</a><a href="blog/">Blog</a><a href="mentor.html">Our mentors</a><a href="pages/apply-mentor.html">Become a mentor</a>
+    <a href="apps.html">My apps</a><a href="jobs.html">Flutter jobs</a><a href="employer.html">Employer login</a><a href="resume-builder.html">Free resume builder</a><a href="blog/">Blog</a><a href="mentor.html">Our mentors</a><a href="pages/apply-mentor.html">Become a mentor</a>
     <a href="https://play.google.com/store/apps/details?id=in.widgetryacademy.app" target="_blank" rel="noopener">Get the Android app</a>
     </nav>
   </div>
@@ -1477,7 +1493,9 @@ onAuthStateChanged(auth, async u => {
   if (u) { try { const snap = await getDoc(doc(db, "registrations", u.uid)); if (snap.exists()) me.reg = snap.data(); } catch (_) {} }
   // Signed-in students land on their dashboard when they open the plain homepage. Links into the page (e.g. /#fees, the course buttons) and ?home=1 stay on the homepage so they can still pay.
   if (u && !location.hash && !new URLSearchParams(location.search).has("home")) {
-    location.replace("/pages/dashboard.html");
+    // Employers (who used the employer area last and aren't registered as students) go to their jobs
+    let area = ""; try { area = localStorage.getItem("wa_area"); } catch (_) {}
+    location.replace(area === "employer" && !me.reg ? "/employer.html" : "/pages/dashboard.html");
     return;
   }
   me.ready = true; render();

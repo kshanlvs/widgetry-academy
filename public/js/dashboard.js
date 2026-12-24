@@ -4,6 +4,7 @@ import { progressHtml, sessionDotsHtml } from "./batch-ui.js";
 import { badgeSVG } from "./exam-badge.js";
 import { esc, fetchCourses, inr } from "./catalog.js";
 import "./demo-dialog.js";
+try { localStorage.setItem("wa_area", "student"); } catch { /* storage is off */ }   // the plain homepage opens this page next time
 
 const $ = id => document.getElementById(id);
 const IST = { timeZone: "Asia/Kolkata" };

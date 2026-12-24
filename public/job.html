@@ -17,7 +17,7 @@
     <a href="resume-builder.html">Free resume</a>
     <a href="ats-checker.html">ATS checker</a>
     <a href="mock-interview.html" class="hide-m">Mock interview</a><a href="exam.html" class="hide-m">Exam Center</a>
-    <a href="post-job.html">Post a job</a>
+    <a href="employer.html">Employer login</a>
     <a href="talent.html" class="hide-m">Talent Network</a>
     <a href="./" class="hide-m">Academy</a>
     <span class="who" id="who"></span>
@@ -40,7 +40,7 @@
 
 <footer class="jfoot"><div class="wrap">
   <span>© 2026 Widgetry Jobs · a part of <a href="./">Widgetry Academy</a> · Kolkata, India</span>
-  <nav><a href="blog/">Blog</a><a href="jobs-terms.html">Posting rules & terms</a><a href="privacy.html">Privacy</a><a href="contact.html">Contact</a></nav>
+  <nav><a href="blog/">Blog</a><a href="post-job.html">Post a job</a><a href="jobs-terms.html">Posting rules & terms</a><a href="privacy.html">Privacy</a><a href="contact.html">Contact</a></nav>
 </div></footer>
 
 <script type="module">
@@ -96,7 +96,7 @@ function render(j) {
     </article>
     <aside class="sticky" style="display:grid;gap:14px">
       <div class="card" style="display:grid;gap:14px">
-        ${open ? (url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener nofollow">Apply on company site ↗</a>` : "") + (mail ? `<a class="btn ${url ? "ghost" : ""}" href="${esc(mailHref)}">Apply by email</a>` : "")
+        ${open ? (url ? `<a class="btn" data-apply href="${esc(url)}" target="_blank" rel="noopener nofollow">Apply on company site ↗</a>` : "") + (mail ? `<a class="btn ${url ? "ghost" : ""}" data-apply href="${esc(mailHref)}">Apply by email</a>` : "")
                : `<a class="btn" href="jobs.html">See open jobs</a>`}
         ${open ? `<a class="btn ghost" href="ats-checker.html?job=${encodeURIComponent(j.id)}" style="font-size:14.5px">📊 Check my resume for this job</a><p class="muted small" style="margin:-6px 0 0;font-size:13px">Free ATS score and the keywords you're missing, before you apply.</p>` : ""}
         <dl class="facts">
@@ -127,6 +127,16 @@ function render(j) {
   };
   $("bReport").onclick = () => { $("rErr").hidden = true; $("dReport").showModal(); };
   if (open) jobPosting(j); else noindex();
+  if (open) {
+    // Counts for the employer. Once per visit; nothing about the visitor is stored.
+    const count = kind => {
+      const key = `wj_${kind}_${j.id}`;
+      try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* storage is off: count it */ }
+      api(`/jobs/${j.id}/event`, { method: "POST", body: { kind } }).catch(() => {});
+    };
+    count("view");
+    $("view").querySelectorAll("[data-apply]").forEach(a => a.addEventListener("click", () => count("apply")));
+  }
 }
 
 $("fReport").addEventListener("submit", async e => {

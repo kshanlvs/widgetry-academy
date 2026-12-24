@@ -64,7 +64,9 @@ test("an employer posts a job; it is reviewed, then goes live", async ({ page, e
   await page.click("#bAddSkill");
   await page.check("#agree");
   await page.click("#bSubmit");
-  await expect(page.locator("#ok")).toBeVisible();
+  await expect(page).toHaveURL(/employer\.html/);
+  await expect(page.locator("#flash")).toContainText("sent for review");
+  await expect(page.locator(".ejob", { hasText: "Senior Flutter Engineer" })).toContainText("In review");
   expect(errors).toEqual([]);
 
   // Not public until reviewed
@@ -86,14 +88,14 @@ test("a live job stays up while changes are reviewed; closed jobs can be reposte
   const { body: { id } } = await api("POST", "/jobs", form, USERS.employer);
   await api("PATCH", `/admin/jobs/${id}`, { status: "approved" }, USERS.admin);
 
-  await page.goto("/post-job.html");
-  const row = page.locator("#mine .it", { hasText: "Flutter Repost" });
-  await row.getByRole("button", { name: "Edit" }).click();
+  await page.goto("/employer.html");
+  const row = page.locator(".ejob", { hasText: "Flutter Repost" });
+  await expect(row).toContainText("Live");
+  await row.getByRole("link", { name: "Edit" }).click();
   await expect(page.locator("#editTitle")).toHaveText("Flutter Repost Dev");
   await page.fill("#title", "Flutter Repost Lead");
   await page.check("#agree");
   await page.click("#bSubmit");
-  await expect(page.locator("#ok")).toContainText("stays live");
   await expect(row).toContainText("Your changes are in review");
   expect((await api("GET", `/jobs/${id}`)).body.title).toBe("Flutter Repost Dev");
 
@@ -102,15 +104,52 @@ test("a live job stays up while changes are reviewed; closed jobs can be reposte
   expect((await api("GET", `/jobs/${id}`)).body.title).toBe("Flutter Repost Lead");
 
   await page.reload();
-  page.once("dialog", d => d.accept());
-  await row.getByRole("button", { name: "Mark filled" }).click();
+  await row.getByRole("button", { name: "Mark as filled" }).click();
+  await page.click("#dGo");
+  await expect(row).toContainText("Closed because you hired someone");
   await row.getByRole("button", { name: "Repost" }).click();
+  await page.click("#dGo");
   await expect(row).toContainText("In review");
+  await row.getByRole("link", { name: "Post similar" }).click();
+  await expect(page.locator("#title")).toHaveValue("Flutter Repost Lead");
+  await expect(page.locator("#bSubmit")).toHaveText("Submit for review");
 
+  await page.goto("/post-job.html");
   await page.fill("#title", "Half-written job");
   await page.waitForTimeout(700);
   await page.reload();
   await expect(page.locator("#title")).toHaveValue("Half-written job");
+  expect(errors).toEqual([]);
+  await page.goto("/employer.html");
+  await row.getByRole("button", { name: "Delete" }).click();
+  await page.click("#dGo");
+  await expect(row).toHaveCount(0);
+});
+
+test("employers have their own login; views and apply clicks are counted for them", async ({ page, errors }) => {
+  await page.goto("/?home=1");
+  await page.locator("#navlinks").getByRole("link", { name: "Employer login" }).click();
+  await expect(page.locator("h1:visible")).toHaveText("Employer login");
+  await page.getByRole("link", { name: "Log in with email" }).click();
+  await expect(page.locator("#title")).toHaveText("Employer login");
+
+  const { body: { id } } = await api("POST", "/jobs", { companyName: "E2E Counts", title: "Counted Flutter Dev", jobType: "full_time", workMode: "remote", level: "mid", applyEmail: "jobs@e2e-studio.example.com", contactEmail: "asha@e2e-studio.example.com", skills: ["Flutter"],
+    description: "Build and ship features for our Flutter app with Bloc and REST APIs, write tests and work with our design team every sprint.", agree: true }, USERS.employer);
+  await api("PATCH", `/admin/jobs/${id}`, { status: "approved" }, USERS.admin);
+  await page.goto(`/job.html?id=${id}`);
+  await page.getByRole("link", { name: "Apply by email" }).dispatchEvent("click");
+  await page.waitForTimeout(500);
+  await page.reload();   // the same visit counts once
+  await page.waitForTimeout(500);
+  await signIn(page, USERS.employer);
+  await page.goto(`/job.html?id=${id}`);   // the employer's own visit doesn't count
+  await page.waitForTimeout(500);
+  await page.goto("/employer.html");
+  const stats = page.locator(".ejob", { hasText: "Counted Flutter Dev" }).locator(".estats");
+  await expect(stats).toContainText(/Views\s*1\s*Apply clicks\s*1/);
+  // The plain homepage brings an employer back to their jobs
+  await page.goto("/");
+  await expect(page).toHaveURL(/employer\.html/);
   expect(errors).toEqual([]);
   await api("DELETE", `/my/jobs/${id}`, undefined, USERS.employer);
 });
