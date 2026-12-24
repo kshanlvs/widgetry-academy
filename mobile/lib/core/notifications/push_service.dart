@@ -153,6 +153,8 @@ class PushService {
       case 'jobs':
         final cat = '${data['category'] ?? ''}';
         return PushTarget(route: cat.isEmpty ? '/jobs' : '/jobs?cat=$cat');
+      case 'myjobs':
+        return const PushTarget(url: AppConfig.employerUrl);
       case 'profile':
         return const PushTarget(route: '/profile');
       case 'resume':

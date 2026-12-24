@@ -39,4 +39,8 @@ void main() {
     expect(t.url, 'https://widgetryacademy.in/post-job.html');
     expect(PushService.targetFor({}).route, '/jobs');
   });
+
+  test('employer messages open the employer area', () {
+    expect(PushService.targetFor({'type': 'myjobs', 'link': 'https://widgetryacademy.in/employer.html'}).url, 'https://widgetryacademy.in/employer.html');
+  });
 }

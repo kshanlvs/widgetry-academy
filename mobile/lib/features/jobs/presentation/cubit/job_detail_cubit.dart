@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:widgetry_academy/core/utils/link_launcher.dart';
 import 'package:widgetry_academy/features/jobs/domain/entities/job.dart';
+import 'package:widgetry_academy/features/jobs/domain/repositories/jobs_repository.dart';
 import 'package:widgetry_academy/features/jobs/domain/usecases/jobs_usecases.dart';
 
 enum DetailStatus { loading, ready, failure }
@@ -31,11 +34,12 @@ class JobDetailState extends Equatable {
 
 @injectable
 class JobDetailCubit extends Cubit<JobDetailState> {
-  JobDetailCubit(this._get, this._isSaved, this._toggle, this._report, this._links) : super(const JobDetailState());
+  JobDetailCubit(this._get, this._isSaved, this._toggle, this._report, this._count, this._links) : super(const JobDetailState());
   final GetJobDetail _get;
   final IsJobSaved _isSaved;
   final ToggleSavedJob _toggle;
   final ReportJob _report;
+  final CountJobEvent _count;
   final LinkLauncher _links;
 
   Future<void> load(String id) async {
@@ -44,7 +48,11 @@ class JobDetailCubit extends Cubit<JobDetailState> {
     final r = await _get(id);
     r.fold(
       (f) => emit(state.copyWith(status: DetailStatus.failure, error: f.message)),
-      (job) => emit(state.copyWith(status: DetailStatus.ready, job: job, saved: saved)),
+      (job) {
+        emit(state.copyWith(status: DetailStatus.ready, job: job, saved: saved));
+        // In the background: counting never delays or breaks the page
+        if (job.isOpen) unawaited(_count(CountJobEventParams(job.id, JobEvent.view)));
+      },
     );
   }
 
@@ -59,6 +67,7 @@ class JobDetailCubit extends Cubit<JobDetailState> {
   Future<void> apply() async {
     final job = state.job;
     if (job == null || !job.canApply) return;
+    unawaited(_count(CountJobEventParams(job.id, JobEvent.apply)));
     final ok = (job.applyUrl ?? '').isNotEmpty
         ? await _links.openInApp(job.applyUrl!)
         : await _links.email(job.applyEmail!, subject: 'Application: ${job.title} (via Widgetry Jobs)');
