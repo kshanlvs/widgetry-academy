@@ -4,6 +4,42 @@
  "home_page_url": "https://widgetryacademy.in/blog/",
  "items": [
   {
+   "id": "will-ai-replace-software-engineers",
+   "url": "https://widgetryacademy.in/blog/will-ai-replace-software-engineers.html",
+   "title": "Will AI Take Engineers' Jobs? AI Writes Code, Humans Still Decide",
+   "summary": "AI now writes a lot of code. See what the 2026 data says about engineering jobs, what is really changing and which skills still need a human.",
+   "date_published": "2026-12-24",
+   "date_modified": "2026-12-24",
+   "tags": [
+    "Careers"
+   ],
+   "reading_minutes": 5
+  },
+  {
+   "id": "how-to-build-an-app-with-ai",
+   "url": "https://widgetryacademy.in/blog/how-to-build-an-app-with-ai.html",
+   "title": "How to Build an App With AI: Tell It What to Do, Then Check Its Work",
+   "summary": "A simple method to build apps with AI coding tools. Write a clear brief, work in small steps, review the code, and keep the decisions yourself.",
+   "date_published": "2026-12-24",
+   "date_modified": "2026-12-24",
+   "tags": [
+    "Learning"
+   ],
+   "reading_minutes": 3
+  },
+  {
+   "id": "app-ideas-to-build",
+   "url": "https://widgetryacademy.in/blog/app-ideas-to-build.html",
+   "title": "25 App Ideas to Build in 2027: From Beginner to Portfolio-Ready",
+   "summary": "25 practical app ideas with what each one teaches you, sorted from beginner to advanced, plus how to pick one and finish it.",
+   "date_published": "2026-12-24",
+   "date_modified": "2026-12-24",
+   "tags": [
+    "Learning"
+   ],
+   "reading_minutes": 4
+  },
+  {
    "id": "flutter-app-security-reverse-engineering",
    "url": "https://widgetryacademy.in/blog/flutter-app-security-reverse-engineering.html",
    "title": "Flutter App Security: How Apps Get Reverse Engineered and How to Protect Yours",
