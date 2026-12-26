@@ -89,8 +89,11 @@ class _JobsViewState extends State<_JobsView> {
                     PopupMenuButton<String>(
                       tooltip: 'More',
                       icon: const Icon(Icons.more_horiz_rounded),
-                      onSelected: (_) => getIt<LinkLauncher>().openInApp(AppConfig.postJobUrl),
-                      itemBuilder: (_) => const [PopupMenuItem(value: 'post', child: Text('Post a job (employers)'))],
+                      onSelected: (v) => getIt<LinkLauncher>().openInApp(v == 'mine' ? AppConfig.employerUrl : AppConfig.postJobUrl),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'post', child: Text('Post a job (employers)')),
+                        PopupMenuItem(value: 'mine', child: Text('Employer login: my posted jobs')),
+                      ],
                     ),
                     const SizedBox(width: Space.xs),
                   ],

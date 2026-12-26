@@ -31,7 +31,7 @@ class JobModel {
         id: j.id,
         title: j.title,
         category: j.category,
-        company: CompanyModel(name: j.company.name, website: j.company.website, verified: j.company.verified),
+        company: CompanyModel(name: j.company.name, website: j.company.website, verified: j.company.verified, emailDomain: j.company.emailDomain),
         type: j.type,
         mode: j.mode,
         level: j.level,
@@ -67,7 +67,7 @@ class JobModel {
         id: id,
         title: title,
         category: category,
-        company: JobCompany(name: company.name, website: company.website, verified: company.verified),
+        company: JobCompany(name: company.name, website: company.website, verified: company.verified, emailDomain: company.emailDomain),
         type: type,
         mode: mode,
         level: level,
@@ -86,11 +86,12 @@ class JobModel {
 
 @JsonSerializable()
 class CompanyModel {
-  const CompanyModel({required this.name, this.website, this.verified = false});
+  const CompanyModel({required this.name, this.website, this.verified = false, this.emailDomain});
   factory CompanyModel.fromJson(Map<String, dynamic> json) => _$CompanyModelFromJson(json);
   final String name;
   final String? website;
   final bool verified;
+  final String? emailDomain;
   Map<String, dynamic> toJson() => _$CompanyModelToJson(this);
 }
 

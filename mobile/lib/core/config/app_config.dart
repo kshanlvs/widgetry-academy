@@ -28,6 +28,9 @@ abstract final class AppConfig {
   static const String termsUrl = '$siteUrl/jobs-terms.html';
   static const String contactUrl = '$siteUrl/contact.html';
   static const String postJobUrl = '$siteUrl/post-job.html';
+
+  /// The employer area: log in, track, edit, renew or close posted jobs.
+  static const String employerUrl = '$siteUrl/employer.html';
   static const String refundUrl = '$siteUrl/refund.html';
   static const String whatsappNumber = '918617692683';
 

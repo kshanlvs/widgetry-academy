@@ -1,12 +1,15 @@
 import 'package:equatable/equatable.dart';
 
 class JobCompany extends Equatable {
-  const JobCompany({required this.name, this.website, this.verified = false});
+  const JobCompany({required this.name, this.website, this.verified = false, this.emailDomain});
   final String name;
   final String? website;
   final bool verified;
+
+  /// Set when the poster confirmed an email address at the company website's own domain (e.g. "acme.com").
+  final String? emailDomain;
   @override
-  List<Object?> get props => [name, website, verified];
+  List<Object?> get props => [name, website, verified, emailDomain];
 }
 
 class JobSalary extends Equatable {

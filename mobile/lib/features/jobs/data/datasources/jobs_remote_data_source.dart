@@ -9,6 +9,7 @@ abstract interface class JobsRemoteDataSource {
   Future<({List<JobModel> items, int total, int page, int pageSize})> search(JobFilter filter, int page, int pageSize);
   Future<JobModel> job(String id);
   Future<void> report(String id, String reason, String? details);
+  Future<void> event(String id, String kind);
 }
 
 @LazySingleton(as: JobsRemoteDataSource)
@@ -32,5 +33,10 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
   @override
   Future<void> report(String id, String reason, String? details) async {
     await _api.post('/jobs/${Uri.encodeComponent(id)}/report', body: {'reason': reason, if (details != null && details.trim().isNotEmpty) 'details': details.trim()});
+  }
+
+  @override
+  Future<void> event(String id, String kind) async {
+    await _api.post('/jobs/${Uri.encodeComponent(id)}/event', body: {'kind': kind});
   }
 }

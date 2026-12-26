@@ -57,6 +57,22 @@ class ReportJob implements UseCase<Unit, ReportJobParams> {
   Future<Result<Unit>> call(ReportJobParams p) => _repo.report(p.jobId, reason: p.reason, details: p.details);
 }
 
+class CountJobEventParams extends Equatable {
+  const CountJobEventParams(this.jobId, this.event);
+  final String jobId;
+  final JobEvent event;
+  @override
+  List<Object?> get props => [jobId, event];
+}
+
+@injectable
+class CountJobEvent implements UseCase<Unit, CountJobEventParams> {
+  const CountJobEvent(this._repo);
+  final JobsRepository _repo;
+  @override
+  Future<Result<Unit>> call(CountJobEventParams p) => _repo.countEvent(p.jobId, p.event);
+}
+
 @injectable
 class GetSavedJobs implements UseCase<List<Job>, NoParams> {
   const GetSavedJobs(this._repo);

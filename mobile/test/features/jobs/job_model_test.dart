@@ -9,7 +9,7 @@ void main() {
       'id': 'k3x9',
       'title': 'SDE 2 - Flutter',
       'category': 'flutter',
-      'company': {'name': 'slice', 'website': 'https://sliceit.com', 'verified': true},
+      'company': {'name': 'slice', 'website': 'https://sliceit.com', 'verified': true, 'emailDomain': 'sliceit.com'},
       'type': 'full_time',
       'mode': 'onsite',
       'level': 'mid',
@@ -24,6 +24,7 @@ void main() {
       'apply': {'url': 'https://careers.sliceit.com/1', 'email': null},
     }).toEntity();
     expect(j.company.verified, isTrue);
+    expect(j.company.emailDomain, 'sliceit.com');
     expect(j.salary, isNull);
     expect(j.postedAt, DateTime.utc(2026, 10, 10, 6, 30));
     expect(j.canApply, isTrue);

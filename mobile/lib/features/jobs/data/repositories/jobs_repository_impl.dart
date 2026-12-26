@@ -33,6 +33,14 @@ class JobsRepositoryImpl implements JobsRepository {
         return unit;
       });
 
+  final Set<String> _counted = {};
+
+  @override
+  Future<Result<Unit>> countEvent(String jobId, JobEvent event) => guard(() async {
+        if (_counted.add('${event.name}:$jobId')) await _remote.event(jobId, event.name);
+        return unit;
+      });
+
   @override
   Future<Result<List<Job>>> savedJobs() => guard(() async => _local.all().map((m) => m.toEntity()).toList());
 
